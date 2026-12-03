@@ -6,10 +6,11 @@
 
 ## 1. Протокол работы с нейросетью
 
-   1. Перед проектированием или доработкой любого контрола или модуля определи по разделу «3. Карта модулей репозитория», какие исходники нужно изучить.
+   1. **Карта -> Исходник:** В этом файле описаны только базовые принципы и индекс модулей. Перед проектированием, доработкой или использованием любого контрола/модуля определи по разделу «3. Карта модулей репозитория», какие файлы нужны, и **обязательно запроси их** для сверки сигнатур, `prop` и блока примеров в конце файла (не пиши вызовы API по памяти).
    2. Выведи пользователю список прямых raw-ссылок на нужные файлы в одном блоке кода, чтобы пользователь передал их в следующем сообщении.
    3. Пиши код строго в архитектуре bobber: нативный ES-модульный JavaScript без сторонних библиотек и фреймворков, чистый DOM API, EventHandlers, WaitGate, core и controlCore.
    4. В конце каждого нового или обновлённого ключевого файла сохраняй блок комментариев с описанием, параметрами prop и примерами конфигурации.
+   
    
 ## 2. Базовые принципы архитектуры bobber
 
@@ -28,12 +29,13 @@ constructor( prop, opts, parentControl )
 
 ## 2.3. Реестры и автозагрузка (bobber.js)
 
-* bobber.controls.register( 'bobber.myControl', MyControl ) — регистрация контрола. Незарегистрированный тип bobber.myControl автозагружается по пути /control/myControl/index.js (на время загрузки подставляется skeleton).
+* bobber.controls.register( 'bobber.myControl', MyControl ) — регистрация контрола. Незарегистрированный тип bobber.myControl автозагружается по пути /control/myControl/index.js (на время загрузки подставляется асинхронный прокси Skeleton, подробнее см. п. 2.7).
 * bobber.modifiers.register( name, ModifierClass ) — модификаторы из prop.modifiers грузятся из /{path}/modifiers/{name}/index.js.
 * bobber.strategies.register( 'type:name', StrategyClass ) — стратегии грузятся из /{path}/strategies/{type}/{name}.js.
 * bobber.nodeContexter (WeakMap) — связывает DOM-узел [data-control] с инстансом контрола.
 * bobber.elementInstances (WeakMap) — связывает внутренние кнопки и области ([data-role], [data-area]) с инстансом контрола.
 * Автоочистка: глобальный MutationObserver на body при удалении узла автоматически вызывает control.disconnect() и bobber.untrackNodes().
+
 
 ## 2.4. Событийная модель (EventHandlers)
 
@@ -56,8 +58,24 @@ constructor( prop, opts, parentControl )
 
 * Наследуется от BaseControl. В режиме покоя рендерит единый label со значением displayValue.
 * Прогрев без отрисовки детей в DOM выполняется через warmup() + withHeadlessChildren( children => ... ).
-* При atomic = true (по умолчанию) при входе в редактирование (activateEditing) оборачивает дочерние контролы в ControlContextIsolator (this.isolator).
+* При atomic = true (по умолчанию) при входе в редактирование (activateEditing) оборачивает дочерние контролы в ControlContextIsolator (this.isolator, см. п. 2.7).
 * Перехватывает input-before-deactivate у детей с preventStandard(), чтобы переводить фокус между незаполненными детьми (advanceFocusFromChild), валидировать набор (validateComposite()) и фиксировать транзакцию (tryCommit()), либо откатывать по Escape (rollback()).
+
+
+## 2.7. Декларативная раскладка (imap) и ленивая загрузка (Skeleton)
+
+* **Карта раскладки (`imap`)** — рекурсивное описание геометрии формы для `controlCore.displayItems( items, opts, imap, parentNode )`:
+  * **Строка** — ключ контрола в объекте `items`.
+  * **Массив** — последовательный рендер элементов в текущий контейнер.
+  * **Объект** — создание обёрток по ключам вида `tag.class1_class2`: поддерживаются теги `section` и `fieldset`, любой другой токен создаёт `<div>`, а остальные сегменты добавляются в `className` (например, `fieldset`, `grh`, `grv`, `btn-group.gap`).
+* **Асинхронный прокси (`Skeleton`)** — временный контрол-заглушка, который подставляется при автозагрузке незарегистрированного типа и реализует прокси-гейт `wait.controlReady`. После загрузки класса `skeleton.replaceWith( ControlClass )` заменяет DOM-узел и ссылку в `parentControl.controlsList`, передавая резолв `controlReady` реальному контролу (благодаря этому `ControlContextIsolator` и вызовы `callWhenReady` работают прозрачно до окончания загрузки).
+
+## 2.8. Изоляция контекста, оверлеи и уведомления
+
+* **Изоляция контекста (`ControlContextIsolator`)** — транзакционный буфер `shOpts` для безопасного редактирования группы контролов без мутации исходного `opts` (`new ControlContextIsolator( controlsList, opts )` -> `isolator.commit()`).
+* **Оверлеи (`Dialog`, `Tooltip`, `ContextMenu`)** — модальные окна на нативном `<dialog>` + `Page.layers` и позиционируемые поповеры (`popover="manual"` + CSS Anchor Positioning).
+* **Уведомления и логгер (`toaster`, `Logger`)** — глобальный синглтон всплывающих уведомлений (`toaster.success`, `danger`, `warning`, `info`, `send`), автоматически выводящий тосты в верхний слой `Page.layers.active` (либо в заданный `target`). Поддерживает отложенные очереди (`toaster.queue.start()` / `flush()`) и пакетный вывод накопительного лога `Logger` (`toaster.sendLogger( logger )`).
+
 
 ## 3. Карта модулей репозитория
 
