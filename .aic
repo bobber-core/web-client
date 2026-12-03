@@ -121,8 +121,7 @@ https://raw.githubusercontent.com/bobber-core/web-client/main/control/refInput/i
 https://raw.githubusercontent.com/bobber-core/web-client/main/control/dateInput/index.js
 * QuantityUnit (прикладной композит: число + единица измерения):
 https://raw.githubusercontent.com/bobber-core/web-client/main/control/quantityUnit/index.js
-* Composite (классический master-slave композит):
-https://raw.githubusercontent.com/bobber-core/web-client/main/control/composite/index.js
+
 
 ## Контейнеры, списки и оверлеи
 
