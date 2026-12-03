@@ -1,0 +1,106 @@
+.toast-wrapper {
+
+    position: fixed;
+    z-index: 9999;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    pointer-events: none;
+    padding: 20px;
+    box-sizing: border-box;
+    max-width: 100%;
+
+    /* Точки позиционирования по периметру экрана */
+    &.top-center    { top: 0; left: 50%; transform: translateX(-50%); align-items: center; }
+    &.top-left      { top: 0; left: 0; align-items: flex-start; }
+    &.top-right     { top: 0; right: 0; align-items: flex-end; }
+    &.bottom-center { bottom: 0; left: 50%; transform: translateX(-50%); align-items: center; }
+    &.bottom-left   { bottom: 0; left: 0; align-items: flex-start; }
+    &.bottom-right  { bottom: 0; right: 0; align-items: flex-end; }
+
+    /* Изолированные стили плашек внутри обертки через вложенность */
+    .toast-item {
+
+        min-width: 280px;
+        max-width: 380px;
+        border-radius: var(--block-radius);
+        background: var(--toast-bg);
+        color: var(--toast-color);
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.2);
+		border-width: 1px;
+		border-style: solid;
+		border-color: var(--toast-border-color);
+		border-left-width: 5px;
+		border-left-color: var(--toast-border-left-color);
+        pointer-events: auto;
+        cursor: pointer;
+        user-select: none;
+        
+        /* Схлопывание: в закрытом состоянии высота строго 0 */
+        max-height: 0;
+        opacity: 0;
+        margin-bottom: -10px; /* Компенсируем gap обертки при скрытии */
+        transition: 
+            max-height 0.3s ease, 
+            opacity 0.3s ease, 
+            transform 0.3s ease, 
+            margin 0.3s ease;
+
+        /* Внутренний контейнер текста */
+        .toast-content {
+            padding: 12px 14px;
+            font-family: system-ui, -apple-system, sans-serif;
+            font-size: 14px;
+            line-height: 1.4;
+            white-space: pre-line;
+			tab-size: 4;
+        }
+
+        /* Состояние: Показывается */
+        &.toast-visible {
+            opacity: 1;
+            max-height: var(--toast-height, 100px);
+            margin-bottom: 0;
+            transform: translate(0, 0); /* Сброс сдвигов вылета */
+        }
+
+        /* Состояние: Исчезает (плавное схлопывание высоты) */
+        &.toast-leaving {
+            opacity: 0;
+            max-height: 0;
+            margin-bottom: -10px;
+            transform: scale(0.9);
+        }
+
+        /* Цветовые темы через дизайн-токены */
+        &.toast-warning {
+			--toast-border-left-color: #ffc107;
+			--toast-color: var(--a-warning-color);
+			--toast-border-color: var(--a-warning-br);
+			--toast-bg: var(--a-warning-bg);
+		}
+
+        &.toast-danger  {
+			--toast-border-left-color: #dc3545;
+			--toast-color: var(--a-danger-color);
+			--toast-border-color: var(--a-danger-br);
+			--toast-bg: var(--a-danger-bg);
+		}
+
+        &.toast-success {
+		   --toast-border-left-color: #28a745;
+		   --toast-color: var(--a-success-color);
+           --toast-border-color: var(--a-success-br);
+           --toast-bg: var(--a-success-bg);
+		}
+
+        &.toast-info{
+			--toast-border-left-color: #17a2b8;
+			--toast-color: var(--a-info-color);
+			--toast-border-color: var(--a-info-br);
+			--toast-bg: var(--a-info-bg);
+		}
+
+    }
+
+}

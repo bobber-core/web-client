@@ -1,0 +1,72 @@
+/* /lib/bobber/control/atoms/compositeControl/index.css */
+
+@scope( [data-control].is-composite ) {
+
+	> [data-area="body"] {
+
+		> [data-area="field-group"] {
+
+			/* В состоянии покоя наследует flex, align-items: center, padding: 6px 0 из baseControl */
+
+			/* В режиме редактирования превращается в капсулу для дочерних контролов */
+			:scope.focus & {
+				display: flex;
+				flex-direction: row;
+				align-items: stretch;
+				padding: 0;
+				gap: 0;
+			}
+
+			/* Подсветка всей капсулы при фокусе */
+			&:focus-within {
+				border-color: var(--control-border-color-focus);
+				box-shadow: 0 0 4px 3px rgba(from var(--control-border-color-focus) r g b / 0.2);
+			}
+
+			:scope.is-invalid & {
+				border-color: var(--control-border-color-danger, #dc3545);
+				box-shadow: 0 0 4px 3px rgba(from var(--control-border-color-danger, #dc3545) r g b / 0.2);
+			}
+
+			/* Вертикальный вариант расположения вложенных контролов */
+			:scope.focus[data-orientation="vertical"] & {
+				flex-direction: column;
+			}
+
+			/* Вложенные контролы внутри капсулы (активны только в .focus) */
+			> [data-control] {
+
+				flex: 1 1 0;
+				min-width: 0;
+
+				&.fl1 { flex-grow: 1; }
+				&.fl2 { flex-grow: 2; }
+				&.fl3 { flex-grow: 3; }
+				&.fl4 { flex-grow: 4; }
+
+				/* Разделитель между соседями по горизонтали */
+				& + [data-control] {
+					border-left: 1px solid var(--control-border-color);
+				}
+
+				/* Разделитель по вертикали */
+				:scope[data-orientation="vertical"] & + [data-control] {
+					border-left: none;
+					border-top: 1px solid var(--control-border-color);
+				}
+
+				/* Снимаем внутренние рамки и тени у вложенных field-group */
+				> [data-area="body"] > [data-area="field-group"] {
+					border: none;
+					border-radius: 0;
+					background-color: transparent;
+					box-shadow: none;
+				}
+
+			}
+
+		}
+
+	}
+
+}

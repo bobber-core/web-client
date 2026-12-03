@@ -1,0 +1,31 @@
+/* /lib/bobber/control/composite/index.css */
+
+.control[data-type=composite]{
+
+	> .control-body{
+
+		display: flex;
+		gap: 1rem;
+		flex-direction: row;
+
+		> * {
+
+			flex: 1;
+
+		}
+
+		:is( .f-td > .control ) & {
+
+			gap: 0;
+
+			>*:last-child{
+
+				border-left: 1px solid var(--control-border-color);
+
+			}
+
+		}
+
+	}
+
+}

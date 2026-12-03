@@ -1,0 +1,52 @@
+@scope( [ data-area = selection-popover ] ){
+
+	&:empty{
+
+		display: none;
+
+	}
+
+	&[popover] {
+
+		border: 1px solid var( --control-border-color-focus );
+		background: var(--control-bg-color);
+
+		position: fixed;
+		padding: 0;
+		inset: auto;
+
+		left: anchor(left);
+		width: anchor-size( width );
+
+		/*
+		/ Это заставит список открыться вверх, если снизу не будет места
+		/ в js мы проверям положение списка относительно родителя и устанавливаем
+		/ класс если список был открыт в другую сторону .is-flipped-block
+		*/
+		position-try-fallbacks: flip-block;
+
+		&{ /* bottom */
+			top: anchor(bottom);
+			bottom: unset;
+			border-top-style: dotted;
+			border-bottom-style: solid;
+			box-shadow: 0 4px 9px rgba(0,0,0,.2);
+			border-radius: 0 0 var(--control-border-radius) var(--control-border-radius);
+			margin-top: -1px;
+			margin-bottom: 0;
+		}
+
+		&.is-flipped-block{
+			top: unset;
+			bottom: anchor(top);
+			margin-top: 0;
+			margin-bottom: -1px;
+			border-radius: var(--control-border-radius) var(--control-border-radius) 0 0;
+			border-top-style: solid;
+			border-bottom-style: dotted;
+			box-shadow: 0 -2px 9px rgba(0, 0, 0, .2);
+		}
+
+	}
+
+}

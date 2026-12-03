@@ -1,0 +1,43 @@
+@scope( .overlay-areas ){
+
+    position: fixed;
+    position-anchor: var(--local-anchor);
+
+    top: anchor(top);
+    left: anchor(left);
+    width: anchor-size(width);
+    height: anchor-size(height);
+
+    pointer-events: none;
+    z-index: 1050;
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+	list-style: none !important;
+
+    &>div{
+
+		position: absolute;
+        display: flex;
+        align-items: center;
+        pointer-events: auto;
+        gap: 0.5rem;
+
+        --offset-x: 3rem;
+        --offset-y: 2rem;
+
+        &.p-t-l { top: var(--offset-y); left: var(--offset-x); justify-content: flex-start; }
+        &.p-t-c { top: var(--offset-y); left: 50%; transform: translateX(-50%); justify-content: center; }
+        &.p-t-r { top: var(--offset-y); right: var(--offset-x); justify-content: flex-end; }
+
+        &.p-c-l { top: 50%; left: var(--offset-x); transform: translateY(-50%); justify-content: flex-start; }
+        &.p-c-c { top: 50%; left: 50%; transform: translate(-50%, -50%); justify-content: center; }
+        &.p-c-r { top: 50%; right: var(--offset-x); transform: translateY(-50%); justify-content: flex-end; }
+
+        &.p-b-l { bottom: var(--offset-y); left: var(--offset-x); justify-content: flex-start; }
+        &.p-b-c { bottom: var(--offset-y); left: 50%; transform: translateX(-50%); justify-content: center; }
+        &.p-b-r { bottom: var(--offset-y); right: var(--offset-x); justify-content: flex-end; }
+
+	}
+
+}

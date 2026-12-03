@@ -1,0 +1,90 @@
+
+@scope( .control[data-type=entity-list] ){
+
+	display: flex;
+	flex-direction: column;
+	gap: 1rem;
+
+	min-width: 0; /* Разрешаем контейнеру сжиматься */
+
+	&:has( > .detail ){
+
+		 @media( width <= 500px ){
+
+			.detail{
+
+				display: none !important;
+
+			}
+
+		 }
+
+		 @media( width > 500px ){
+
+			display: grid;
+			grid-template-areas:
+				"h h"
+				"l d";
+			grid-template-columns: 1fr 2fr;
+			grid-template-rows: auto 1fr;
+			column-gap: 1rem;
+			row-gap: 1rem;
+
+		}
+
+	}
+
+	.toolbar{
+
+		grid-area: h;
+
+	}
+
+	.list{
+
+		grid-area: l;
+
+	}
+
+	.detail{
+
+		grid-area: d;
+		min-width: 0; /* Заставляем элемент не раздуваться, а сжиматься до доступной ширины грида */
+
+	}
+
+	.list, .detail{
+
+		&:empty{
+
+			opacity: 0;
+
+		}
+
+		@media ( pointer: fine ){
+
+			scrollbar-width: 5px;
+			scrollbar-color: var(--scrollbar-background) unset;
+			&::-webkit-scrollbar{
+				width: 5px;
+				height: 5px;
+			}
+
+			&::-webkit-scrollbar-track {
+				background-color: var( --scrollbar-background-track );
+			}
+
+			&::-webkit-scrollbar-thumb {
+				cursor: pointer;
+				border-radius: 3px;
+				background-color: var(--scrollbar-background);
+				&:hover{
+					background-color: var(--scrollbar-background-hover);
+				}
+			}
+
+		}
+
+	}
+
+}

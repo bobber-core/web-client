@@ -1,0 +1,36 @@
+@scope( .control[data-type="progressBar"] ){
+
+    display: flex;
+	margin: 0;
+    padding: 0;
+
+	progress{
+
+		appearance: none;
+		-webkit-appearance: none;
+		width: 100%;
+		height: 6px;
+		border: none;
+		background-color: #e0e0e0; /* Фоновый цвет дорожки */
+		border-radius: 3px;
+		overflow: hidden;
+
+		/* Цвет бегущей полосы заполнения для Chrome / WebKit */
+		&::-webkit-progress-value {
+			background-color: #4caf50; /* Фирменный зеленый цвет как у чеков */
+			transition: width 0.2s ease-out; /* Плавное перетекание при апдейте */
+		}
+
+		/* Цвет дорожки для Chrome / WebKit */
+		&::-webkit-progress-bar {
+
+			background-color: #e0e0e0;
+
+		}
+	}
+
+}
+
+
+
+

@@ -1,0 +1,115 @@
+@scope( [data-control] ){
+
+	:scope [data-area=selection-popover]{
+
+		>[data-area=selection-list]{
+
+			max-height: min( 442px, var(--p-max-height, 442px) );
+			overflow-y: auto;
+
+			&:empty{
+				border: 0;
+			}
+
+			@media ( pointer: fine ){
+
+				scrollbar-width: 5px;
+				scrollbar-color: var(--scrollbar-background) unset;
+				&::-webkit-scrollbar{
+					width: 5px;
+					height: 5px;
+				}
+
+				&::-webkit-scrollbar-track {
+					background-color: var( --scrollbar-background-track );
+				}
+
+				&::-webkit-scrollbar-thumb {
+					cursor: pointer;
+					border-radius: 3px;
+					background-color: var(--scrollbar-background);
+					&:hover{
+						background-color: var(--scrollbar-background-hover);
+					}
+				}
+
+			}
+
+			> [data-area=selection-item]{
+
+				display: flex;
+				position: relative;
+
+				width: 100%;
+				height: 40px;
+				padding: 10px;
+				margin: 0;
+
+				font-size: 14px;
+				line-height: 1.42857143;
+
+				color: var(--control-color);
+				background: var(--control-bg-color);
+
+				box-shadow: none;
+
+				border: none;
+				border-radius: 0;
+
+				white-space: nowrap;
+				overflow: hidden;
+				text-overflow: ellipsis;
+				user-select: none;
+
+				transition: border-color ease-in-out .15s, box-shadow ease-in-out .15s;
+
+				&:hover, &.selected{
+
+					cursor: pointer;
+					background: var(--control-bg-color-active);
+					border-color: #344981;
+
+					>a{
+
+						color: var(--control-color-focus);
+
+					}
+
+				}
+
+				&[data-area-type=info]{
+
+					font-style: italic;
+					opacity: .7;
+					cursor: initial;
+
+					&:hover, &.selected >a{
+
+						color: var(--control-color);
+						background: var(--control-bg-color);
+						
+					}
+
+				}
+
+				&[data-area-type=more]{
+
+					text-align: center;
+					justify-content: center;
+
+				}
+
+				> a {
+
+					overflow: hidden;
+					text-overflow: ellipsis;
+
+				}
+
+			}
+
+		}
+
+	}
+
+}

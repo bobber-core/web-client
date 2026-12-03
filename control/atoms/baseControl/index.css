@@ -1,0 +1,383 @@
+/* /lib/bobber/control/atoms/baseControl/index.css */
+
+@scope( [data-control] ){
+
+	display: flex;
+	flex-direction: column;
+	position: relative;
+	line-height: var(--line-height);
+	outline: none;
+
+	transition: border-color 0.2s, box-shadow 0.2s;	
+
+	&[ data-layout=stacked ]{
+
+		gap: .5rem;
+
+		> [ data-area=legend ]{
+
+			width: unset;
+
+		}
+
+	}
+
+	&[ data-layout=inline ], &[ data-layout=adaptive ]{
+
+		flex-direction: row;
+		align-items: baseline;
+		gap: 1rem;
+
+		> [ data-area=legend ]{
+
+			row-gap: 1rem;
+			align-items: flex-start;
+
+		}
+
+		> [ data-area=body ]{
+
+			width: 100%;
+
+		}
+
+		@media (max-width: 500px){
+
+			&:is( [ data-layout=adaptive ] ){
+
+				flex-direction: column;
+				align-items: unset;
+				gap: .5rem;
+
+				> [ data-area=legend ]{
+
+					width: unset;
+
+				}
+
+			}
+
+		}
+
+	}
+
+	> [ data-area=legend ]{
+
+		display: flex;
+		white-space: nowrap;
+		font-size: var( --control-font-size );
+		align-items: center;
+		
+		font-size: 0.9em;
+
+		>label{
+			text-overflow: ellipsis;
+			white-space: nowrap;
+			overflow: hidden; 
+		}
+
+	}
+
+	> [ data-area=body ]{
+
+		width: 100%;
+		min-width: 0;
+		box-sizing: border-box; 
+
+		> [ data-area=field-group ]{
+
+			position: relative;
+
+			display: flex;
+			align-items: center;
+			padding: 6px 0;
+
+			width: 100%;
+			min-width: 0;
+			box-sizing: border-box;
+			outline: none;
+
+			border: 1px solid var( --control-border-color );
+
+			border-radius: var( --control-border-radius );
+
+			background-color: var( --control-bg-color );
+
+			color: var( --control-color );
+
+			transition: border-color 0.2s ease-in-out;
+
+
+			:scope.focus & {
+
+				border-color: var(--control-border-color-focus);
+				box-shadow: 0 0 4px 3px rgba(from var(--control-border-color-focus) r g b / 0.2);
+
+			}
+
+			:scope.is-invalid & {
+
+				border-color: var(--control-border-color-danger, #dc3545);
+				box-shadow: 0 0 4px 3px rgba(from var(--control-border-color-danger, #dc3545) r g b / 0.2);
+
+			}
+
+			:scope[readonly] & {
+
+				background-color: var(--control-bg-color-disabled);
+				opacity: 0.8;
+
+			}
+
+
+			&:has( >[ data-area = selection-popover ]:not(.is-flipped-block):not( :empty ) ) {
+				border-bottom-left-radius: 0;
+				border-bottom-right-radius: 0;
+			}
+
+			&:has( >[ data-area = selection-popover ].is-flipped-block:not( :empty ) ) {
+				border-top-left-radius: 0;
+				border-top-right-radius: 0;
+			}
+
+
+			&.is-loading{
+
+				pointer-events: none;
+
+				position: relative;
+
+			}
+
+
+			> button{
+
+				display: flex;
+				width: initial;
+				color: var( --control-color );
+
+				padding: 6px 12px;
+				margin: 0;
+				font-size: 14px;
+				font-weight: normal;
+
+				background-color: transparent;
+				background-image: none;
+
+				border-width: 0;
+				border-style: solid;
+				border-color: var( --control-border-color );
+
+				align-self: center;
+				justify-content: center;
+				text-align: center;
+				white-space: nowrap;
+				vertical-align: middle;
+				touch-action: manipulation;
+				cursor: pointer;
+				user-select: none;
+
+				opacity: 0.7;
+
+				:scope[readonly] &{
+
+					cursor: initial;
+					opacity: 0.5;
+
+				}
+
+				&:not([data-role]){
+
+					pointer-events: none;
+
+				}
+
+				> .glyphicon{
+
+					font-size: 80%;
+
+				}
+
+				[ data-area=field ] ~ & {
+					border-left-width: 1px;
+				}
+
+				&:has( ~ [ data-area=field ] ) {
+					border-right-width: 1px;
+				}
+
+				&[ data-role=clear ]{
+					opacity: .3;
+					border-left: none;
+					font-size: 10px;
+					margin-bottom: -2px;
+					padding-left: 0;
+	
+				}
+
+			}
+
+			> [ data-area=field ]{
+
+				position: relative;
+
+				display: flex;
+				width: 0;
+				flex-grow: 1;
+				box-sizing: border-box;
+				outline: none;
+
+				font-size: 14px;
+
+				color: var( --control-color );
+				background-color: transparent;
+
+				&[data-type="number"]{
+
+					text-align: right;
+
+				}
+
+
+				> *{
+
+					width: 100%;
+					min-width: 0;
+					line-height: 1.42857143;
+					padding: 4px 12px;
+					margin: 0;
+
+					border: none;
+					border-radius: 0;
+
+					box-shadow: none;
+					user-select: none;
+
+				}
+
+				> label{
+
+					display: inline-block;
+                    flex-grow: 1;
+					white-space: pre;
+					text-overflow: ellipsis;
+					overflow: hidden; 
+
+					:scope.focus & {
+
+						display: none;
+
+					}
+
+					:scope[readonly] & {
+
+						user-select: text;
+
+					}
+
+					&:empty{
+
+						text-align: left;
+
+						opacity: var(--control-placeholder-opacity); /* ++ 2026-11-27 */
+
+						&::before{
+
+							content: "\00a0"; /* Это неразрывный пробел (&nbsp;), добавлено чтобы на пустой строке высота не уменьшалась на 2px */
+
+						}
+
+						&[data-placeholder]::before {
+
+							content: attr(data-placeholder);
+
+							color: var(--control-placeholder-color);
+							/*
+							// -- 2026-11-27 Перенёс выше, т.к. при использовании тут не обесцвечивалось точки при обрезании строки
+							opacity: var(--control-placeholder-opacity);
+							*/
+							
+
+						}
+
+					}
+
+				}
+
+				> input{
+
+					display: block;
+					outline: none;
+
+					[data-type="number"] > &{
+
+						text-align: right;
+
+						appearance: textfield; /* Убираем стандартные браузерные */
+						-moz-appearance: textfield;
+
+						&::-webkit-inner-spin-button,
+						&::-webkit-outer-spin-button{
+							-webkit-appearance: none;
+							margin: 0;
+						}
+
+					}
+
+					&::placeholder{
+						direction: rtl;
+						text-align: left;
+						color: var(--control-placeholder-color);
+						opacity: var(--control-placeholder-opacity);
+					}
+
+					&:focus::placeholder{
+						/* opacity: 0; Убрал посмотреть как с надписью -- 2026-10-16 */
+					}
+
+				}
+
+			}
+
+			> [ data-area=skeleton ]{
+			
+				/* Перенёс в корень */
+			
+			}
+
+		}
+
+	}
+
+}
+
+@scope( [ data-area=skeleton ] ){
+
+	position: absolute;
+	top: 0;
+	left: 0;
+	width: 100%;
+	height: 100%;
+	background-color: var( --control-bg-color-disabled );
+	border-radius: inherit;
+	z-index: 10;
+	overflow: hidden;
+	opacity: .7;
+
+	&::after {
+		content: "";
+		position: absolute;
+		top: 0; left: 0; width: 100%; height: 100%;
+		background: linear-gradient( 90deg, transparent, rgba(255, 255, 255, 0.6), transparent);
+		animation: bobber-inline-shimmer 1.5s infinite;
+	}
+
+}
+
+
+@keyframes bobber-inline-shimmer{
+
+    0% { transform: translateX(-100%); }
+    100% { transform: translateX(100%); }
+
+}

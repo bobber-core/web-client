@@ -1,0 +1,56 @@
+
+@scope( .control.commits-list[data-type=entity-list] ){
+
+	.list{ 
+
+		>li[ data-area = graph-board ]{
+
+			background: #21252b;
+			width: 100%;
+			height: 100%;
+			min-height: 0;
+			border-radius: 4px;
+			list-style: none;
+			overflow-x: auto;
+			padding: 0 1rem;
+
+			/*
+			// Пока отключил, добавлял лишний пиксель справа и снизу
+			scrollbar-width: none;
+			*/
+
+			&::-webkit-scrollbar {
+
+				display: none;
+
+			}
+
+			.authors{
+
+				display: grid;
+				grid-template-columns: repeat( var(--grap-total-tracks), var(--grap-col-width) );
+				gap: var(--grap-gap);
+				position: sticky;
+				top: 0;
+				z-index: 10;
+				padding: 10px 0;
+
+				> * {
+
+					text-align: center;
+					font-weight: bold;
+					font-size: 14px;
+					padding: 5px;
+					border-radius: 4px;
+					color: var( --local-color );
+					background: var( --local-background );
+
+				}
+
+			}
+
+		}
+
+	}
+
+}

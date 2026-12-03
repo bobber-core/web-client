@@ -1,0 +1,32 @@
+@scope( button ){
+
+	&.btn-overlay{
+
+		aspect-ratio: 1 / 1;
+
+		background-color: color-mix(in srgb, #f8f9fa 70%, transparent); 
+
+		border: 1px solid #dee2e6; 
+		border-radius: 50rem;
+
+		box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08), 0 2px 8px rgba(0, 0, 0, 0.05);
+
+		.btn-group:not(.gap) > &{
+			border-radius: 16px;
+		}
+
+		.btn-group.single > &:not(.active){
+
+			display: none;
+
+		}
+
+		i{
+
+			font-size: 16px;
+
+		}
+
+	}
+
+}

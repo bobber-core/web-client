@@ -1,0 +1,86 @@
+
+.drag-element {
+
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5) !important;
+    opacity: 0.9;
+    z-index: 9999;
+
+    position: fixed !important;
+    top: 0 !important;
+    left: 0 !important;
+
+	outline: none !important;
+    inset: auto !important;
+
+    padding: 0 !important;
+	border: 0;
+
+	touch-action: none;
+	user-select: none;
+
+}
+
+
+.drag-trash {
+
+	--list-top: 0;
+
+	position: fixed;
+	top: calc( var(--list-top) + 1rem );
+	bottom: auto;
+ 	left: 0;
+	right: 0;
+	width: fit-content;
+	height: fit-content;
+	margin: 0 auto;
+	padding: 1rem 2rem;
+
+	border: none;
+	border-radius: var(--block-radius);
+
+	background: #ef4444;
+	opacity: 0.85;
+	color: #fff;
+
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	font-family: sans-serif;
+	font-size: 15px;
+	font-weight: 500;
+	box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+
+	transform: translateY(-100%);
+	animation: slideInTrash 0.2s forwards ease-out;
+
+	&.active {
+
+		opacity: 1;
+
+		background: #dc2626;
+
+		font-size: 16px;
+
+		svg {
+
+			transform: scale(1.2) rotate(10deg);
+
+		}
+
+	}
+
+	svg {
+
+		transition: transform 0.2s ease;
+
+	}
+
+}
+
+
+
+@keyframes slideInTrash {
+	to {
+		transform: translateY(0);
+	}
+}

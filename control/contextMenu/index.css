@@ -1,0 +1,179 @@
+
+.context-menu{
+
+    position: fixed;
+    min-width: 160px; /* !!! Задаётся строго в пикселях */
+    display: flex;
+    flex-direction: column;
+	user-select: none;
+	padding: 0;
+	padding: 5px 0;
+	margin: 3px 0 0;
+    font-size: 14px;
+    border: 1px solid var(--control-border-color);
+	box-shadow: 0 6px 12px rgba(0, 0, 0, .175);
+    background: var(--control-bg-color);
+	border-radius: var(--control-border-radius);
+
+    position-area: bottom;  /* Сажаем меню СНИЗУ кнопки и выравниваем по её ПРАВОМУ краю */
+
+    position-try-fallbacks: flip-block; /* УМНЫЙ ПЕРЕВОРОТ: Если снизу экрана нет места — браузер аппаратно отрендерит меню НАВЕРХУ кнопки */
+
+	inset: auto;
+	left: anchor( left );
+
+	&:has(header:first-child){
+
+		/* Если первым идёт заголовок, то паддинг убираем */
+		padding-top: 0;
+
+	}
+
+	&.right{
+
+		left: 0;
+		right: anchor(right);
+
+	}
+
+	&.center{
+
+		margin-left: 8px;
+		margin-right: 8px;
+		inset: auto;
+		justify-self: anchor-center;
+
+	}
+
+	.submenu > &{
+
+		position-area: none;
+		position-anchor: none;
+		position-try-fallbacks: none;
+		margin: 0;
+
+		--menu-offset-x: 40px;  /* !!! Задаётся строго в пикселях */
+		--menu-offset-y: 5px; /* !!! Задаётся строго в пикселях */
+		--menu-direction: 1;
+
+		&[data-submenu-direction=left]{
+
+			--menu-direction: -1;
+
+		}
+
+		top: calc( var(--menu-top) - var(--menu-offset-y) );
+		left: calc( var(--menu-left) + var(--menu-offset-x) * var(--menu-direction) );
+
+	}
+
+	header{
+
+		display: block;
+		text-align: left;
+		padding: 1rem 1.6rem 0.7rem 1.6rem;
+		font-size: 0.9em;
+		font-weight: 600;
+		text-transform: uppercase;
+		letter-spacing: 0.5px;
+		color: var(--light-color);
+		pointer-events: none; /* Чтобы заголовок не реагировал на клики и ховер */
+		user-select: none;
+		min-height: 38px;
+		text-shadow: none;
+		opacity: .7;        
+	}
+
+	hr{
+
+		border: 0;
+		border-top: 1px solid var(--mist-border-c); /* Тонкая линия под цвет границ */
+		margin: 6px 12px;
+
+	}
+
+	button{
+
+		display: flex;
+		align-items: center;
+		padding: 0.6rem 1.6rem;
+		border: none;
+		background: var(--control-bg-color);
+		color: var(--control-color);
+		cursor: pointer;
+		user-select: none;
+		transition: background 0.15s ease;
+		gap: 1rem;
+		text-align: justify;
+
+		min-height: 4rem; 
+
+		&:hover{
+
+			color: var(--control-color-focus);
+			background-color: rgba(from var(--control-bg-color-active) r g b / 0.5);
+
+		}
+
+		&.submenu{
+
+			&:not(:has(> i)){
+
+				justify-content: space-between;
+
+				&:after{
+
+					content: '';
+					display: block;
+					width: 1.5rem;
+					height: 1.5rem;
+					background-color: currentColor; /* красится в цвет текста кнопки! */
+
+					mask: url("data:image/svg+xml,%3Csvg viewBox='0 0 24 24' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") no-repeat center / contain;
+					/*mask: url("data:image/svg+xml,%3csvg viewBox='0 0 16 16' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M1.646 4.646a.5.5 0 0 1 .708 0L8 10.293l5.646-5.647a.5.5 0 0 1 .708.708l-6 6a.5.5 0 0 1-.708 0l-6-6a.5.5 0 0 1 0-.708'/%3e%3c/svg%3e") no-repeat center / contain;*/
+
+					transition: transform 0.1s ease;
+
+				}
+
+			}
+
+			&:has( >.context-menu ){
+
+				&:not(:has(> i)):after{
+
+					transform: rotate(90deg);
+
+				}
+
+				> i{
+
+					transform: rotate(90deg);
+
+				}
+
+			}
+
+		}
+
+		>input{
+
+			&[type=checkbox],
+			&[type=radio]{
+
+				cursor: pointer;
+				pointer-events: none; /* Чекбокс игнорирует клики мышкой */
+
+				&, &+i::before{
+
+					margin-left: auto;
+
+				}
+
+			}
+
+		}
+
+	}
+
+}

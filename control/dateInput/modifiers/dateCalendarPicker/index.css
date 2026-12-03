@@ -1,0 +1,453 @@
+@scope( [data-control] ){
+
+	:scope [data-area=selection-popover],
+	:scope [data-area=date-calendar-host-container]{
+
+		padding: 0;
+
+		>[data-area=calendar-picker]{
+
+			--color-weekend: #d9534f;
+			--color-primary: #212529;
+			--color-secondary: #495057;
+
+			--bg-surface: #fff;
+			
+			--default-color: ;
+			--default-br: #ced4da;
+			--default-bg: #f1f3f5;
+			--default-bgh: #e9ecef;
+
+			--success-color: #1a1b1e;
+			--success-br: #82c91e;
+			--success-bg: #d8f5a2;
+			--success-bgh: ;
+
+
+			display: flex;
+			flex-direction: column;
+			min-width: 260px;
+			padding: 10px;
+			background: var( --bg-surface );
+			color: var( --color-primary );
+			user-select: none;
+			font-size: 13px;
+
+			>[ data-area = header ]{
+
+				display: flex;
+				align-items: center;
+				justify-content: space-between;
+				gap: 4px;
+				margin-bottom: 8px;
+
+				>button{
+
+					&:hover:is( [name] ){
+
+						background: var( --default-bg );
+
+					}
+
+					&:not( [name] ){
+
+						cursor: default;
+
+						user-select: none;
+
+					}
+
+				}
+
+				[ data-role = title ]{
+
+					flex: 1;
+					text-align: center;
+					font-weight: 600;
+					padding: 5px 8px;
+					border-radius: 4px;
+					background: transparent;
+					border: none;
+					color: var( --color-primary );
+
+				}
+
+				[ data-role = nav ]{
+					display: inline-flex;
+					align-items: center;
+					justify-content: center;
+					width: 28px;
+					height: 28px;
+					border: none;
+					background: transparent;
+					border-radius: 4px;
+					cursor: pointer;
+					color: inherit;
+				}
+
+
+
+
+
+			}
+
+			>[ data-area = weekdays ] {
+
+				display: grid;
+				grid-template-columns: repeat(7, 1fr);
+				text-align: center;
+				font-weight: 600;
+				font-size: 11px;
+				margin-bottom: 4px;
+				color: var( --color-secondary );
+
+				>*{
+
+					&.is-weekend{
+
+						color: var( --color-weekend );
+
+					}
+
+				}
+
+			}
+
+			>[ data-area = grid ]{
+
+				display: grid;
+
+				gap: 2px;
+
+				&.years, &.months, &.days{
+
+					>button{
+
+						display: flex;
+						align-items: center;
+						justify-content: center;
+						border: 1px solid transparent;
+						background: transparent;
+						border-radius: 4px;
+						cursor: pointer;
+						color: inherit;
+						font: inherit;
+
+						&:hover {
+							background: var( --default-bg );
+						}
+
+						&.is-muted {
+							color: rgba(from currentColor r g b / 0.3);
+						}
+
+						&.is-weekend {
+							color: var( --color-weekend );
+							&.is-muted{
+								color: rgba(from var( --color-weekend ) r g b / 0.3);
+							}
+						}
+
+						&.is-today{
+							border-color: var( --success-br );
+							font-weight: 600;
+						}
+
+						&.is-selected {
+							background: var( --success-bg );
+							border-color: var( --success-br );;
+							color: var( --success-color );
+							font-weight: 600;
+						}
+
+					}
+
+				}
+
+				&.years, &.months{
+
+					grid-template-columns: repeat( 3, 1fr );
+					gap: 4px;
+
+					>button{
+
+						height: 38px;
+						padding: 0 6px;
+
+					}
+
+				}
+
+				&.days{
+
+					grid-template-columns: repeat( 7, 1fr );
+
+					>button{
+
+						height: 32px;
+
+					}
+
+				}
+
+			}
+
+			>[ data-area = time-tabs ]{
+
+				display: grid;
+				grid-template-columns: repeat( 3, 1fr );
+				gap: 4px;
+				background: var( --default-bg );
+				padding: 3px;
+				border-radius: 4px;
+				margin-bottom: 8px;
+
+				>button{
+
+					border: 1px solid transparent;
+					background: transparent;
+					border-radius: 3px;
+					padding: 4px;
+					font: inherit;
+					color: var( --color-secondary );
+					cursor: pointer;
+					display: flex;
+					flex-direction: column;
+					align-items: center;
+					line-height: 1.2;
+
+					&:hover:not( .is-active ){
+
+						background: rgba(from var( --bg-surface ) r g b / 0.55);
+
+					}
+
+					&.is-active{
+
+						background: var( --bg-surface );
+						border-color: #dee2e6;
+						box-shadow: 0 1px 2px rgba( 0, 0, 0, 0.05 );
+
+					}
+
+					>small{
+
+						font-size: 10px;
+						opacity: 0.75;
+
+					}
+
+					>strong{
+
+						font-size: 14px;
+						font-variant-numeric: tabular-nums;
+						color: var( --color-primary );
+
+					}
+
+				}
+
+			}
+
+			>[ data-area = time-body ]{
+
+				display: flex;
+				flex-direction: column;
+				justify-content: center;
+				min-height: 142px;
+
+				>[ data-area = grid ]{
+
+					display: grid;
+
+					>button{
+
+						display: flex;
+						align-items: center;
+						justify-content: center;
+						border: 1px solid transparent;
+						background: transparent;
+						border-radius: 4px;
+						cursor: pointer;
+						color: inherit;
+						font: inherit;
+						font-size: 12px;
+						font-variant-numeric: tabular-nums;
+
+						&:hover{
+
+							.tens > &{
+							
+								background: rgba(from var( --bg-surface ) r g b / 0.55);
+							
+							}
+							
+							:is( .hours, .ones ) > &:not( .is-selected ){
+
+								background: var( --default-bg );
+
+							}
+
+						}
+
+
+						&.is-ten-active{
+
+							background: rgba(from var( --bg-surface ) r g b / 0.35);
+							border-color: var( --success-br );
+							color: var( --success-color );
+							font-weight: 600;
+
+						}
+
+						&.is-selected{
+
+							background: var( --success-bg );
+							border-color: var( --success-br );
+							color: var( --success-color );
+							font-weight: 600;
+
+						}
+
+					}
+
+					&.hours{
+
+						grid-template-columns: repeat( 6, 1fr );
+						gap: 3px;
+
+						>button{
+
+							height: 32px;
+
+						}
+
+					}
+
+					&.tens{
+
+						grid-template-columns: repeat( 3, 1fr );
+						gap: 4px;
+						padding: 6px;
+						margin-bottom: 8px;
+						background: var( --default-bg );
+						border: 1px solid var( --default-bgh );
+						border-radius: 4px;
+
+						>button{
+
+							height: 28px;
+							font-weight: 500;
+
+						}
+
+					}
+
+					&.ones{
+
+						grid-template-columns: repeat( 5, 1fr );
+
+						gap: 3px;
+
+						>button{
+
+							height: 30px;
+							
+						}
+
+					}
+
+				}
+
+			}
+
+			>[ data-area = footer ]{
+
+				margin-top: 8px;
+				padding-top: 8px;
+				border-top: 1px solid var( --default-bgh );
+				display: flex;
+				gap: 6px;
+
+				>button{
+
+					flex: 1;
+					padding: 6px 10px;
+					border: 1px solid transparent;
+					background: var( --default-bg );
+					color: var( --color-primary );
+					border-radius: 4px;
+					cursor: pointer;
+					font: inherit;
+					font-size: 12px;
+					font-weight: 500;
+					display: inline-flex;
+					align-items: center;
+					justify-content: center;
+					gap: 5px;
+
+					&:hover{
+
+						background: var( --default-bgh );
+
+					}
+
+					&[ data-role = primary ]{
+
+						flex: 2;
+						background: var( --success-bg );
+						border-color: var( --success-br );
+						color: var( --success-color );
+						font-weight: 600;
+
+					}
+
+				}
+
+			}
+
+			>[ data-area = date-switch ]{
+
+				display: flex;
+
+				&:has( >[name=toDate] ){
+
+					margin-bottom: 8px;
+					padding-bottom: 8px;
+					border-bottom: 1px solid var( --default-bgh );
+
+				}
+
+				&:has( >[name=toTime] ){
+
+					margin-top: 8px;
+					padding-top: 8px;
+					border-top: 1px solid var( --default-bgh );
+
+				}
+
+				>button{
+
+					width: 100%;
+					padding: 6px 12px;
+					border: 1px solid var( --default-br );
+					background: var( --default-bg );
+					border-radius: 4px;
+					cursor: pointer;
+					font: inherit;
+
+					&:hover{
+
+						background: var( --default-bgh );
+
+					}
+
+				}
+
+			}
+
+		}
+
+	}
+
+}
