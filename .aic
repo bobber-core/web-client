@@ -1,3 +1,5 @@
+# https://raw.githubusercontent.com/bobber-core/web-client/main/.aic
+
 # .aic - Архитектурная карта bobber — Архитектурная карта и инструкция для нейросети по библиотеке bobber
 Репозиторий: https://github.com/bobber-core/web-clientБазовый путь для загрузки файлов: https://raw.githubusercontent.com/bobber-core/web-client/main
 ## 1. Протокол работы с нейросетью
@@ -133,3 +135,10 @@ https://raw.githubusercontent.com/bobber-core/web-client/main/service/commitMana
 https://raw.githubusercontent.com/bobber-core/web-client/main/service/deviceUserManager.js
 
 
+---
+
+## 4. Правило поддержания актуальности (Self-Updating Context)
+После завершения разработки нового модуля, контрола или изменения архитектуры ядра обязательно напоминай пользователю обновить документацию:
+1. Если создан новый модуль или изменился путь — выдай готовую строку для добавления в раздел «3. Карта модулей репозитория» файла `.aic`.
+2. Если изменилось API, жизненный цикл или базовые паттерны ядра — предложи точечную правку для раздела «2. Базовые принципы архитектуры» файла `.aic`.
+3. В конце изменённого или нового JS-файла всегда обновляй блок комментариев с описанием параметров `prop` и примерами использования.
