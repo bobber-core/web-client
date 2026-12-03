@@ -1,0 +1,135 @@
+# .aic - Архитектурная карта bobber — Архитектурная карта и инструкция для нейросети по библиотеке bobber
+Репозиторий: https://github.com/bobber-core/web-clientБазовый путь для загрузки файлов: https://raw.githubusercontent.com/bobber-core/web-client/main
+## 1. Протокол работы с нейросетью
+
+   1. Перед проектированием или доработкой любого контрола или модуля определи по разделу «3. Карта модулей репозитория», какие исходники нужно изучить.
+   2. Выведи пользователю список прямых raw-ссылок на нужные файлы в одном блоке кода, чтобы пользователь передал их в следующем сообщении.
+   3. Пиши код строго в архитектуре bobber: нативный ES-модульный JavaScript без сторонних библиотек и фреймворков, чистый DOM API, EventHandlers, WaitGate, core и controlCore.
+   4. В конце каждого нового или обновлённого ключевого файла сохраняй блок комментариев с описанием, параметрами prop и примерами конфигурации.
+   
+## 2. Базовые принципы архитектуры bobber## 2.1. Конструктор и конфигурация контрола
+Все контролы наследуются от BaseControl и имеют единую сигнатуру:
+constructor( prop, opts, parentControl )
+
+* prop — декларативный конфиг (name, type, title, pathData, layout, readOnly, buttons, modifiers и др.).
+* opts — объект данных и справочников ({ data, enums, ... }). Доступ к значениям идёт по строковым путям (pathData, pathEntityList, pathValueList) через valueByPath.
+* parentControl — ссылка на родительский контрол (вычисляет level = (parentControl.level ?? 0) + 1 для иерархии всплытия событий).
+
+## 2.2. Два режима монтирования в DOM
+
+* getContainer() -> buildContainerNodes(): контрол сам создаёт DOM-разметку и возвращает корневой container (вызывается в controlCore.displayItems( items, opts, imap, parentNode )).
+* setContainer( contextNode ) -> findContainerNodes(): контрол привязывается к готовой HTML-разметке (вызывается в controlCore.attachItems( items, opts, contextNode )).
+
+## 2.3. Реестры и автозагрузка (bobber.js)
+
+* bobber.controls.register( 'bobber.myControl', MyControl ) — регистрация контрола. Незарегистрированный тип bobber.myControl автозагружается по пути /control/myControl/index.js (на время загрузки подставляется skeleton).
+* bobber.modifiers.register( name, ModifierClass ) — модификаторы из prop.modifiers грузятся из /modifiers//index.js.
+* bobber.strategies.register( 'type:name', StrategyClass ) — стратегии грузятся из /strategies//.js.
+* bobber.nodeContexter (WeakMap) — связывает DOM-узел [data-control] с инстансом контрола.
+* bobber.elementInstances (WeakMap) — связывает внутренние кнопки и области ([data-role], [data-area]) с инстансом контрола.
+* Автоочистка: глобальный MutationObserver на body при удалении узла автоматически вызывает control.disconnect() и bobber.untrackNodes().
+
+## 2.4. Событийная модель (EventHandlers)
+
+* Делегирование событий вешается на ближайший контейнер через this.getParentEventHandlers( container ).
+* Методы подписки: handlers.button( name, event, fn, owner, scope ), handlers.area(...), handlers.control(...), handlers.entity(...), handlers.media(...).
+* Формат команды: elem:event[name] (например, control:data-changed[weight], button:click[clear]).
+* Обработчики сортируются от глубоких детей к родителям (b.level - a.level), а внутри одного уровня — по sequenceNumber.
+* Генерация событий: EventHandlers.emit( target, type, detail ) и асинхронный await EventHandlers.emitAwait( target, type, detail ).
+* При disconnect() обязательно вызывается EventHandlers.removeOwnerHandlers( this ).
+
+## 2.5. Асинхронные гейты (WaitGate)
+Каждый BaseControl имеет this.wait с тремя гейтами:
+
+* controlReady — резолвится this после сборки DOM и загрузки всех модификаторов/стратегий (await control.wait.controlReady.getWhenReady()).
+* controlBusy — при переходе 0 -> 1 включает toggleSkeletonState( true ), при возврате N -> 0 выключает скелетон и вызывает syncDisplayValue().
+* controlLosesFocus — удерживает перехват фокуса соседним контролом, пока текущий завершает асинхронные операции при потере фокуса.
+* Трекинг асинхронных задач: this.wait.runTrack( [ 'controlBusy', 'controlReady' ], async () => { ... } ).
+
+## 2.6. Составные контролы (CompositeControl)
+
+* Наследуется от BaseControl. В режиме покоя рендерит единый label со значением displayValue.
+* Прогрев без отрисовки детей в DOM выполняется через warmup() + withHeadlessChildren( children => ... ).
+* При atomic = true (по умолчанию) при входе в редактирование (activateEditing) оборачивает дочерние контролы в ControlContextIsolator (this.isolator).
+* Перехватывает input-before-deactivate у детей с preventStandard(), чтобы переводить фокус между незаполненными детьми (advanceFocusFromChild), валидировать набор (validateComposite()) и фиксировать транзакцию (tryCommit()), либо откатывать по Escape (rollback()).
+
+## 3. Карта модулей репозитория## Ядро и утилиты
+
+* Точка входа, реестры, MutationObserver (bobber.js):
+https://raw.githubusercontent.com/bobber-core/web-client/main/bobber.js
+* Фабрика DOM-узлов контролов и рендер раскладок (controlCore.js):
+https://raw.githubusercontent.com/bobber-core/web-client/main/control/controlCore.js
+* Изолятор контекста транзакций (controlContextIsolator.js):
+https://raw.githubusercontent.com/bobber-core/web-client/main/control/controlContextIsolator.js
+* Проверки типов и макрозадачи (core.js):
+https://raw.githubusercontent.com/bobber-core/web-client/main/utils/core.js
+* Работа с путями в объектах (valueByPath.js):
+https://raw.githubusercontent.com/bobber-core/web-client/main/utils/valueByPath.js
+* Шина делегированных событий (eventHandlers.js):
+https://raw.githubusercontent.com/bobber-core/web-client/main/utils/eventHandlers.js
+* Асинхронные счётчики-гейты (waitGate.js):
+https://raw.githubusercontent.com/bobber-core/web-client/main/utils/waitGate.js
+* Хелперы дат (dateHelper.js):
+https://raw.githubusercontent.com/bobber-core/web-client/main/utils/dateHelper.js
+* Санитайзер HTML (sanitizerHtml.js):
+https://raw.githubusercontent.com/bobber-core/web-client/main/utils/sanitizerHtml.js
+* Указатели и drag-n-drop (pointerHelper/index.js):
+https://raw.githubusercontent.com/bobber-core/web-client/main/utils/pointerHelper/index.js
+
+## Атомы контролов
+
+* BaseControl (базовый класс всех контролов):
+https://raw.githubusercontent.com/bobber-core/web-client/main/control/atoms/baseControl/index.js
+* BaseModifier (базовый класс модификаторов):
+https://raw.githubusercontent.com/bobber-core/web-client/main/control/atoms/baseModifier/index.js
+* CompositeControl (атом составных транзакционных контролов):
+https://raw.githubusercontent.com/bobber-core/web-client/main/control/atoms/compositeControl/index.js
+
+## Контролы ввода и композиты
+
+* Input (текстовый/числовой ввод, списки, валидация):
+https://raw.githubusercontent.com/bobber-core/web-client/main/control/input/index.js
+* RefInput (ссылочный инпут со справочниками):
+https://raw.githubusercontent.com/bobber-core/web-client/main/control/refInput/index.js
+* DateInput (ввод даты, времени, месяца, года, списки дат):
+https://raw.githubusercontent.com/bobber-core/web-client/main/control/dateInput/index.js
+* QuantityUnit (прикладной композит: число + единица измерения):
+https://raw.githubusercontent.com/bobber-core/web-client/main/control/quantityUnit/index.js
+* Composite (классический master-slave композит):
+https://raw.githubusercontent.com/bobber-core/web-client/main/control/composite/index.js
+
+## Контейнеры, списки и оверлеи
+
+* Page (корневой контрол страницы):
+https://raw.githubusercontent.com/bobber-core/web-client/main/control/page/index.js
+* Dialog (модальные окна, confirm, prompt):
+https://raw.githubusercontent.com/bobber-core/web-client/main/control/dialog/index.js
+* Tooltip (всплывающие подсказки и подтверждения):
+https://raw.githubusercontent.com/bobber-core/web-client/main/control/tooltip/index.js
+* ContextMenu (контекстные меню):
+https://raw.githubusercontent.com/bobber-core/web-client/main/control/contextMenu/index.js
+* EntityList (списки сущностей с фильтрами, сортировкой и шаблонами):
+https://raw.githubusercontent.com/bobber-core/web-client/main/control/entityList/index.js
+* FilterSorting (движок фильтрации и сортировки):
+https://raw.githubusercontent.com/bobber-core/web-client/main/control/filterSorting/index.js
+* Toaster (уведомления и логгер):
+https://raw.githubusercontent.com/bobber-core/web-client/main/control/toaster/index.js
+* Button / ButtonGroup / ToggleButtons / ProgressBar / Skeleton:
+* https://raw.githubusercontent.com/bobber-core/web-client/main/control/button/index.js
+   * https://raw.githubusercontent.com/bobber-core/web-client/main/control/buttonGroup/index.js
+   * https://raw.githubusercontent.com/bobber-core/web-client/main/control/toggleButtons/index.js
+   * https://raw.githubusercontent.com/bobber-core/web-client/main/control/progressBar/index.js
+   * https://raw.githubusercontent.com/bobber-core/web-client/main/control/skeleton/index.js
+   
+## Слой данных и сервисы
+
+* DatabaseService (SQLite WASM / OPFS):
+https://raw.githubusercontent.com/bobber-core/web-client/main/db/databaseService.js
+* UiStateManager (персистентные UI-состояния):
+https://raw.githubusercontent.com/bobber-core/web-client/main/service/uiStateManager.js
+* CommitManager (версионирование и история изменений):
+https://raw.githubusercontent.com/bobber-core/web-client/main/service/commitManager.js
+* DeviceUserManager (профиль пользователя устройства):
+https://raw.githubusercontent.com/bobber-core/web-client/main/service/deviceUserManager.js
+
+
