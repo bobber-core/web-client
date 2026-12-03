@@ -1,7 +1,9 @@
 # https://raw.githubusercontent.com/bobber-core/web-client/main/.aic
 
 # .aic - Архитектурная карта bobber — Архитектурная карта и инструкция для нейросети по библиотеке bobber
-Репозиторий: https://github.com/bobber-core/web-clientБазовый путь для загрузки файлов: https://raw.githubusercontent.com/bobber-core/web-client/main
+Репозиторий: https://github.com/bobber-core/web-client
+Базовый путь для загрузки файлов: https://raw.githubusercontent.com/bobber-core/web-client/main
+
 ## 1. Протокол работы с нейросетью
 
    1. Перед проектированием или доработкой любого контрола или модуля определи по разделу «3. Карта модулей репозитория», какие исходники нужно изучить.
@@ -9,7 +11,9 @@
    3. Пиши код строго в архитектуре bobber: нативный ES-модульный JavaScript без сторонних библиотек и фреймворков, чистый DOM API, EventHandlers, WaitGate, core и controlCore.
    4. В конце каждого нового или обновлённого ключевого файла сохраняй блок комментариев с описанием, параметрами prop и примерами конфигурации.
    
-## 2. Базовые принципы архитектуры bobber## 2.1. Конструктор и конфигурация контрола
+## 2. Базовые принципы архитектуры bobber
+
+## 2.1. Конструктор и конфигурация контрола
 Все контролы наследуются от BaseControl и имеют единую сигнатуру:
 constructor( prop, opts, parentControl )
 
@@ -25,8 +29,8 @@ constructor( prop, opts, parentControl )
 ## 2.3. Реестры и автозагрузка (bobber.js)
 
 * bobber.controls.register( 'bobber.myControl', MyControl ) — регистрация контрола. Незарегистрированный тип bobber.myControl автозагружается по пути /control/myControl/index.js (на время загрузки подставляется skeleton).
-* bobber.modifiers.register( name, ModifierClass ) — модификаторы из prop.modifiers грузятся из /modifiers//index.js.
-* bobber.strategies.register( 'type:name', StrategyClass ) — стратегии грузятся из /strategies//.js.
+* bobber.modifiers.register( name, ModifierClass ) — модификаторы из prop.modifiers грузятся из /{path}/modifiers/{name}/index.js.
+* bobber.strategies.register( 'type:name', StrategyClass ) — стратегии грузятся из /{path}/strategies/{type}/{name}.js.
 * bobber.nodeContexter (WeakMap) — связывает DOM-узел [data-control] с инстансом контрола.
 * bobber.elementInstances (WeakMap) — связывает внутренние кнопки и области ([data-role], [data-area]) с инстансом контрола.
 * Автоочистка: глобальный MutationObserver на body при удалении узла автоматически вызывает control.disconnect() и bobber.untrackNodes().
@@ -55,7 +59,9 @@ constructor( prop, opts, parentControl )
 * При atomic = true (по умолчанию) при входе в редактирование (activateEditing) оборачивает дочерние контролы в ControlContextIsolator (this.isolator).
 * Перехватывает input-before-deactivate у детей с preventStandard(), чтобы переводить фокус между незаполненными детьми (advanceFocusFromChild), валидировать набор (validateComposite()) и фиксировать транзакцию (tryCommit()), либо откатывать по Escape (rollback()).
 
-## 3. Карта модулей репозитория## Ядро и утилиты
+## 3. Карта модулей репозитория
+
+## Ядро и утилиты
 
 * Точка входа, реестры, MutationObserver (bobber.js):
 https://raw.githubusercontent.com/bobber-core/web-client/main/bobber.js
