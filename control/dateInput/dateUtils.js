@@ -18,10 +18,19 @@ const RELATIVE_PRESETS = { // Pеестр относительных дат и �
 		}
 	},
 
+	startOfToday: {
+		title: 'Начало дня',
+		aliases: [ 'начало дня', 'начало сегодня', 'startOfToday' ],
+		formats: [ 'date', 'datetime' ],
+		resolve( now ){
+			return new Date( now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0 );
+		}
+	},
+
 	endOfToday: {
 		title: 'Конец дня',
 		aliases: [ 'конец дня', 'конец сегодня', 'endOfToday' ],
-		formats: [ 'datetime' ],
+		formats: [ 'date', 'datetime' ],
 		resolve( now ){
 			return new Date( now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999 );
 		}
@@ -85,26 +94,6 @@ const RELATIVE_PRESETS = { // Pеестр относительных дат и �
 			return format === 'datetime'
 				? new Date( now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999 )
 				: new Date( now.getFullYear(), now.getMonth() + 1, 0 );
-		}
-	},
-
-	startOfLastMonth: {
-		title: 'Начало прошлого месяца',
-		aliases: [ 'начало прошлого месяца', 'прошлый месяц', 'startOfLastMonth' ],
-		formats: [ 'date', 'datetime', 'month' ],
-		resolve( now ){
-			return new Date( now.getFullYear(), now.getMonth() - 1, 1, 0, 0, 0, 0 );
-		}
-	},
-
-	endOfLastMonth: {
-		title: 'Конец прошлого месяца',
-		aliases: [ 'конец прошлого месяца', 'endOfLastMonth' ],
-		formats: [ 'date', 'datetime', 'month' ],
-		resolve( now, format ){
-			return format === 'datetime'
-				? new Date( now.getFullYear(), now.getMonth(), 0, 23, 59, 59, 999 )
-				: new Date( now.getFullYear(), now.getMonth(), 0 );
 		}
 	},
 

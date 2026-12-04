@@ -21,19 +21,42 @@ import { dateUtils } from '/lib/bobber/control/dateInput/dateUtils.js';
 
 const DEFAULT_RANGE_PRESETS = [
 	{ key: 'today',     title: 'Сегодня',       from: 'today',            to: 'today',          formats: [ 'date' ] },
-	{ key: 'todayTime', title: 'Сегодня',       from: 'today',            to: 'endOfToday',     formats: [ 'datetime' ] },
+	{ key: 'todayTime', title: 'Сегодня',		from: 'startOfToday',	  to: 'endOfToday',		formats: [ 'datetime' ] },
 	{ key: 'yesterday', title: 'Вчера',         from: 'yesterday',        to: 'yesterday',      formats: [ 'date' ] },
 	{ key: 'thisWeek',  title: 'Эта неделя',    from: 'startOfWeek',      to: 'endOfWeek',      formats: [ 'date', 'datetime' ] },
 	{ key: 'thisMonth', title: 'Этот месяц',    from: 'startOfMonth',     to: 'endOfMonth',     formats: [ 'date', 'datetime', 'month' ] },
-	{ key: 'lastMonth', title: 'Прошлый месяц', from: 'startOfLastMonth', to: 'endOfLastMonth', formats: [ 'date', 'datetime', 'month' ] },
 	{ key: 'thisYear',  title: 'Этот год',      from: 'startOfYear',      to: 'endOfYear',      formats: [ 'date', 'datetime', 'month', 'year' ] }
 ];
+
+
+const DEFAULT_BOUND_PRESETS = {
+	date: {
+		from: [ 'startOfToday', 'startOfWeek', 'startOfMonth', 'startOfYear' ],
+		to:   [ 'endOfToday', 'endOfWeek', 'endOfMonth', 'endOfYear' ]
+	},
+	datetime: {
+		from: [ 'startOfToday', 'startOfWeek', 'startOfMonth', 'startOfYear' ],
+		to:   [ 'endOfToday', 'endOfWeek', 'endOfMonth', 'endOfYear' ]
+	},
+	month: {
+		from: [ 'startOfMonth', 'startOfYear' ],
+		to:   [ 'endOfMonth', 'endOfYear' ]
+	},
+	year: {
+		from: [ 'startOfYear' ],
+		to:   [ 'endOfYear' ]
+	}
+};
 
 
 
 let scopeNameClass = 'DateRange';
 
 class DateRange extends CompositeControl {
+
+	nodes = {
+		bar: null
+	};
 
 	constructor( prop, opts, parent ){
 
@@ -75,8 +98,12 @@ class DateRange extends CompositeControl {
 		let pickerContainer = prop.pickerContainer ?? 'tooltip';
 		let pickerPlacement = prop.pickerPlacement ?? 'bottom-center';
 
-		let presetsFrom = prop.presetsFrom ?? prop.presets;
-		let presetsTo   = prop.presetsTo   ?? prop.presets;
+		let format = prop.format ?? 'date';
+		let boundDefaults = DEFAULT_BOUND_PRESETS[ format ] ?? {};
+
+		let presetsFrom = prop.presetsFrom ?? ( prop.presets === true ? boundDefaults.from : prop.presets );
+		let presetsTo   = prop.presetsTo   ?? ( prop.presets === true ? boundDefaults.to   : prop.presets );
+
 
 		let items = {
 
@@ -142,24 +169,26 @@ class DateRange extends CompositeControl {
 
 		}, this, scopeNameClass );
 
-		handlers.button( 'selectRangePreset', 'click', ( button ) => {
+		handlers.control( `${this.prop.name}`, 'input-deactivate-editing', ( el, ctx ) => {
 
-			if( bobber.elementInstances.get( button ) !== this ) return;
+			let childControl = ctx.originalEvent?.detail?.control;
 
-			let presetKey = button.dataset.presetKey;
-			let preset = this.getRangePresets().find( p => p.key === presetKey );
+			if( !childControl || childControl === this ) return;
+			if( !childControl.closestControl?.( this ) ) return;
 
-			if( !preset ) return;
+			this.destroyRangeBar();
 
-			this.applyRangePreset( preset );
-
-		}, this, scopeNameClass );
+		}, this, 'DateRange' );
 
 	}
 
 	renderRangePresetsBar( pickerNode, presets ){
 
-		let bar = controlCore.buildControlArea( 'range-presets', 'div' );
+		let { bar } = this.nodes;
+
+		if( bar ) bobber.abortController.abort( bar );		
+		
+		bar = this.nodes.bar = controlCore.buildControlArea( 'range-presets', 'div' );
 
 		let fromChild = this.getChild( 'from' );
 		let toChild   = this.getChild( 'to' );
@@ -183,9 +212,28 @@ class DateRange extends CompositeControl {
 			}
 
 			bobber.elementInstances.set( btn, this );
+
 			bar.append( btn );
 
 		}
+
+		let { signal } = bobber.abortController.registerNode( bar );
+
+		bar.addEventListener( 'click', e => {
+
+			let btn = e.target.closest( 'button[data-preset-key]' );
+
+			if( !btn ) return;
+
+			e.preventDefault();
+			e.stopPropagation();
+
+			let preset = presets.find( p => p.key === btn.dataset.presetKey );
+			if( !preset ) return;
+
+			this.applyRangePreset( preset );
+
+		}, { signal } );
 
 		// Вставляем панель целых периодов самой первой (над календарём и точечными пресетами)
 		pickerNode.prepend( bar );
@@ -198,6 +246,8 @@ class DateRange extends CompositeControl {
 		let toChild   = this.getChild( 'to' );
 
 		if( !fromChild || !toChild ) return;
+
+		this.destroyRangeBar();
 
 		// Закрываем открытый календарь у активного ребёнка, если он открыт
 		fromChild.modifiers?.dateCalendarPicker?.removePopover?.();
@@ -398,12 +448,28 @@ class DateRange extends CompositeControl {
 
 	}
 
+	disconnect(){
+
+		this.destroyRangeBar();
+
+		super.disconnect();
+
+	}
+
+	destroyRangeBar(){
+
+		bobber.abortController.abort( this.nodes.rangeBar );
+
+		this.nodes.rangeBar = null;
+
+	}
+
 }
 
 bobber.controls.register( 'bobber.dateRange', DateRange );
 
 
-//console.log( '[ DateRange:: Инициализация модуля ]' );
+console.log( '[ DateRange:: Инициализация модуля ]' );
 
 export { DateRange };
 

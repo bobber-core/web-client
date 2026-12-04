@@ -688,13 +688,19 @@ class DroplistCalendarHost {
 
 		this.hub = hub;
 
-		hub.control.eventHandlers.area( hub.datasetArea.picker, 'click', ( area, ctx ) => {
+		hub.control.wait.controlReady.callWhenReady( () => {
 
-			if( bobber.elementInstances.get( area ) !== hub ) return;
+			hub.control.eventHandlers.area( hub.datasetArea.picker, 'click', ( area, ctx ) => {
 
-			hub.actions.handleClick( ctx.originalEvent );
+				if( bobber.elementInstances.get( area ) !== hub ) return;
 
-		}, hub, scopeNameClass );
+				hub.actions.handleClick( ctx.originalEvent );
+
+			}, hub, scopeNameClass );
+
+		});
+		
+		
 
 	}
 
@@ -883,7 +889,11 @@ class DateCalendarPickerModifier extends BaseModifier {
 		this.host = CALENDAR_HOSTS.newHost( config, this );
 
 
-		this.subscribeEventHandlers();
+		control.wait.controlReady.callWhenReady( () => {
+
+			this.subscribeEventHandlers();
+
+		});
 
 	}
 

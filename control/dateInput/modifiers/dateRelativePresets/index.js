@@ -32,7 +32,7 @@ const DEFAULT_PRESETS_BY_FORMAT = {
 	],
 
 	datetime: [
-		'today',			// Сегодня
+		'startOfToday',		// Начало дня
 		'endOfToday',		// Конец дня
 		'startOfMonth',		// Начало месяца
 		'endOfMonth',		// Конец месяца
@@ -42,13 +42,15 @@ const DEFAULT_PRESETS_BY_FORMAT = {
 
 	month: [
 		'startOfMonth',		// Начало месяца
-		'startOfLastMonth',	// Начало прошлого месяца
+		'endOfMonth',		// Конец месяца
 		'startOfYear', 		// Начало года
 		'endOfYear'			// Конец года
 	],
 
+
 	year: [
-		'startOfYear'		// Начало года
+		'startOfYear',		// Начало года
+		'endOfYear'			// Конец года
 	]
 
 };
@@ -85,7 +87,11 @@ class DateRelativePresetsModifier extends BaseModifier {
 		// Передаём активные токены контролу для parse/format
 		control.relativePresetTokens = this.tokens;
 
-		this.subscribeEventHandlers();
+		control.wait.controlReady.callWhenReady( () => {
+
+			this.subscribeEventHandlers();
+
+		});
 
 	}
 
