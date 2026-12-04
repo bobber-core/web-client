@@ -48,6 +48,7 @@ constructor( prop, opts, parentControl )
 * Обработчики сортируются от глубоких детей к родителям (b.level - a.level), а внутри одного уровня — по sequenceNumber.
 * Генерация событий: EventHandlers.emit( target, type, detail ) и асинхронный await EventHandlers.emitAwait( target, type, detail ).
 * При disconnect() обязательно вызывается EventHandlers.removeOwnerHandlers( this ).
+* **Очистка слушателей динамических узлов:** При навешивании локальных `addEventListener` на временные DOM-узлы (поповеры, тултипы, панели) обязательно регистрируй узел через `let { signal } = bobber.abortController.registerNode( node )` и принудительно вызывай `bobber.abortController.abort( node )` при закрытии/разрушении узла.
 
 ## 2.5. Асинхронные гейты (WaitGate)
 Каждый BaseControl имеет this.wait с тремя гейтами:

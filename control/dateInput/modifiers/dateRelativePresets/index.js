@@ -85,11 +85,7 @@ class DateRelativePresetsModifier extends BaseModifier {
 		// Передаём активные токены контролу для parse/format
 		control.relativePresetTokens = this.tokens;
 
-		control.wait.controlReady.callWhenReady( () => {
-
-			this.subscribeEventHandlers();
-
-		});
+		this.subscribeEventHandlers();
 
 	}
 

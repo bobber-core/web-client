@@ -1012,16 +1012,17 @@ class DateCalendarPickerModifier extends BaseModifier {
 		if( !raw ) return null;
 
 
+		// Если парсер вернул относительный токен (например, 'startOfMonth'), резолвим его в Date для подсветки в календаре
+		if( dateUtils?.isRelativeToken( raw ) ){
+
+			return dateUtils.resolveRelativeDate( raw, this.format ?? 'date' );
+
+		}
+
+
 		let iso = this.control.formatConfig.parse( raw );
 
 		if( !iso ) return null;
-
-		// Если парсер вернул относительный токен (например, 'startOfMonth'), резолвим его в Date для подсветки в календаре
-		if( dateUtils?.isRelativeToken( iso ) ){
-
-			return dateUtils.resolveRelativeDate( iso, this.format ?? 'date' );
-
-		}
 
 		let format = this.format ?? 'date';
 

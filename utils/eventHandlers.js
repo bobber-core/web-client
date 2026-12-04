@@ -35,9 +35,9 @@ class EventHandlers{
 
 	container = null; // Дом элемент, слушатель событий
 
-	constructor( container, owner = null ){
+	attachedTypes = new Set();
 
-		//console.log(`[ ${owner?.prop.name ?? owner?.prop.type}:: Инициализация EventHandlers ]`, { container, owner } );
+	constructor( container, owner = null ){
 
 		this.owner = owner;
 
@@ -45,38 +45,48 @@ class EventHandlers{
 
 		nodeHandlers.set( this.container, { handlers: new Map, control: this } );
 
-		let { signal } = this.eventControl;
-
-
 		for( let type of bobber.eventHandlerTypes.getKeys() ){
 
-            container.addEventListener( type, e => {
-
-                let dispatchers = bobber.eventHandlerTypes.getListeners( type );
-
-                // <<-+ 2027-11-27 Добавление асинхронного эмит
-				//-- for( let dispatch of dispatchers ) dispatch( e );
-				for( let dispatch of dispatchers ){
-
-					let result = dispatch( e );
-
-					if( result instanceof Promise ){
-
-						eventAwaiters.get( e )?.push( result );
-
-					}
-
-				}
-				// -+>> 2026-11-27 Добавление асинхронного эмит
-
-            }, { signal });
+			this.attachEventType( type );
 
 		}
 
 	}
 
+	attachEventType( type ){
+
+		if( this.attachedTypes.has( type ) ) return;
+
+		if( !bobber.eventHandlerTypes.getListeners( type ) ) return;
+
+		this.attachedTypes.add( type );
+
+		let { signal } = this.eventControl;
+
+		this.container.addEventListener( type, e => {
+
+			let dispatchers = bobber.eventHandlerTypes.getListeners( type );
+
+			for( let dispatch of dispatchers ){
+
+				let result = dispatch( e );
+
+				if( result instanceof Promise ){
+
+					eventAwaiters.get( e )?.push( result );
+
+				}
+
+			}
+
+		}, { signal });
+
+	}
+
 	add( elen, name, event, fn, owner, uniquene ){
 
+		this.attachEventType( event );
+		
 		uniquene ??= owner?.constructor?.name || 'Base'; // Уникальность используется для исключения дублей, важна при наследовании классов
 
 		let { handlers } = nodeHandlers.get( this.container );
