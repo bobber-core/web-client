@@ -482,43 +482,95 @@ export { DateRange };
 	Внутри содержит два дочерних контрола bobber.dateInput: 'from' и 'to'.
 
 	ОСОБЕННОСТИ:
-	- По умолчанию пишет в `${pathData}.from` и `${pathData}.to` ( или явные `pathFrom` / `pathTo` ).
-	- Поддерживает относительные пресеты дат ( 'today', 'startOfMonth', 'endOfMonth', 'startOfYear', 'endOfYear' и др. ).
+	- По умолчанию пишет в `${pathData}.from` и `${pathData}.to` ( или в явные `pathFrom` / `pathTo` ).
+	- В выпадающем календаре рендерит панель быстрого выбора целых периодов в один клик:
+	  «Сегодня», «Вчера», «Эта неделя», «Этот месяц», «Прошлый месяц», «Этот год».
+	- Для левого поля ('from') по умолчанию подбираются точечные пресеты начала ('startOfToday', 'startOfMonth' и др.),
+	  для правого ('to') — пресеты конца ('endOfToday', 'endOfMonth' и др.).
 	- В режиме покоя схлопывает известные пары пресетов в единое название периода:
-	  например, { from: 'startOfMonth', to: 'endOfMonth' } отображается как «Этот месяц»,
-	  а произвольная пара { from: 'startOfMonth', to: '2026-12-15' } — как «Начало месяца — 2026.12.15».
-	- Метод `control.getResolvedRange()` возвращает объект `{ from, to }` с вычисленными ISO-датами на текущий момент.
+	  { from: 'startOfMonth', to: 'endOfMonth' } -> «Этот месяц»,
+	  { from: 'startOfYear', to: '2026-12-31' } -> «Начало года — 2026.12.31»,
+	  { from: '', to: 'endOfMonth' } -> «до Конец месяца».
+	- Метод `control.getResolvedRange( baseDate )` возвращает `{ from, to }` с вычисленными ISO-датами.
+
 
 	=============================================================================
-	ВАРИАНТ 1: Период с относительными датами ( по умолчанию )
+	ВАРИАНТ 1: Период с относительными датами и открытыми границами ( по умолчанию )
 	=============================================================================
-	period: {
-		name: "period",
+	presetPeriod: {
+		name: "presetPeriod",
 		type: "bobber.dateRange",				-> Тип контрола в фабрике bobber.controls
-		title: "Период",						-> Заголовок, выводится в легенду
+		title: "Период отчёта",					-> Заголовок, выводится в легенду
 		format: "date",							-> Режим дочерних DateInput: date, datetime, month, year, time. default - 'date'
-		presets: true,							-> Включает пресеты относительных дат у границ. default - true
-		allowOpenBounds: true,					-> Разрешать открытые границы ( «от ...» / «до ...» ). default - true
+		layout: "stacked",						-> Варианты: inline, stacked, adaptive. default - 'stacked'
+		presets: true,							-> Включает пресеты периодов и границ. default - true
+		allowOpenBounds: true,					-> Разрешать ввод только одной границы ( «от ...» / «до ...» ). default - true
+		rangeSeparator: "—",					-> Разделитель в режиме просмотра. default - '—'
 		buttons: { clear: true },
-		pathData: "data.period",				-> Запишет в data.period.from и data.period.to
+		pathData: "data.presetPeriod",			-> Запишет объект { from, to } в data.presetPeriod
 		placeholder: "Не указан",
-		placeholderFrom: "От",					-> Плейсхолдер левого инпута. default - 'От'
-		placeholderTo: "До"						-> Плейсхолдер правого инпута. default - 'До'
+		placeholderFrom: "От",					-> Плейсхолдер левого поля. default - 'От'
+		placeholderTo: "До"						-> Плейсхолдер правого поля. default - 'До'
 	},
 
+
 	=============================================================================
-	ВАРИАНТ 2: Фильтр с ограниченным набором пресетов и закрытым диапазоном
+	ВАРИАНТ 2: Строгий закрытый интервал с плоскими путями ( pathFrom / pathTo )
 	=============================================================================
-	reportPeriod: {
-		name: "reportPeriod",
+	// Запрещает сохранение, если заполнена только одна граница, и проверяет from <= to
+	strictPeriod: {
+		name: "strictPeriod",
 		type: "bobber.dateRange",
-		title: "Отчётный период",
+		title: "Срок действия договора",
 		format: "date",
-		allowOpenBounds: false,
-		presetsFrom: [ 'today', 'startOfWeek', 'startOfMonth', 'startOfYear' ],
-		presetsTo:   [ 'today', 'endOfWeek', 'endOfMonth', 'endOfYear' ],
-		pathFrom: "filter.dateFrom",
-		pathTo:   "filter.dateTo"
-	}
+		allowOpenBounds: false,					-> Обязательны обе границы ( от и до )
+		pathFrom: "data.dateFrom",				-> Пишет напрямую в data.dateFrom ( без вложенного объекта )
+		pathTo: "data.dateTo"					-> Пишет напрямую в data.dateTo
+	},
+
+
+	=============================================================================
+	ВАРИАНТ 3: Интервал даты и времени ( format: 'datetime' )
+	=============================================================================
+	// Для datetime токен 'startOfToday' -> «Начало дня» (00:00:00), 'endOfToday' -> «Конец дня» (23:59:59),
+	// а в паре { from: 'startOfToday', to: 'endOfToday' } отображается как «Сегодня» (в стейте UTC '...Z')
+	shiftPeriod: {
+		name: "shiftPeriod",
+		type: "bobber.dateRange",
+		title: "Период смены",
+		format: "datetime",
+		pathData: "data.shiftPeriod"
+	},
+	=============================================================================
+	ВАРИАНТ 4: Диапазон месяцев / годов и ограничение пресетов
+	=============================================================================
+	quarterPeriod: {
+		name: "quarterPeriod",
+		type: "bobber.dateRange",
+		title: "Диапазон месяцев",
+		format: "month",						-> Вывод: «Январь 2026г. — Март 2026г.»
+		displayPattern: "MMMM YYYYг.",
+		presetsFrom: [ "startOfMonth", "startOfLastMonth", "startOfYear" ],
+		presetsTo:   [ "endOfMonth", "endOfLastMonth", "endOfYear" ],
+		pathData: "data.quarterPeriod"
+	},
+
+
+	=============================================================================
+	ВАРИАНТ 5: Подписка на фиксацию периода и получение вычисленных дат
+	=============================================================================
+	// ВНИМАНИЕ: событие 'data-changed' всплывает сначала от дочерних 'from'/'to',
+	// поэтому в обработчике композита проверяем sourceCtrl === rangeCtrl
+	handlers.control( "presetPeriod", "data-changed", ( el, ctx ) => {
+
+		let rangeCtrl  = bobber.nodeContexter.get( el );
+		let sourceCtrl = ctx.originalEvent.detail.control;
+
+		if( sourceCtrl !== rangeCtrl ) return;
+
+		let rawInState    = realAppState.data.presetPeriod;	// Например: { from: 'startOfMonth', to: 'endOfMonth' }
+		let resolvedRange = rangeCtrl.getResolvedRange();	// Например: { from: '2026-12-01', to: '2026-12-31' }
+
+	}, dialog, "Dialog" );
 
 */

@@ -633,8 +633,20 @@ export { DateInput, dateUtils };
 	Контрол наследуется от bobber.input и поддерживает все его базовые свойства
 	( layout, showLegend, readOnly, buttons: { clear: true }, multiple и т.д. ).
 
-	Автоматически подключает модификатор: dateCalendarPicker
-	В контрол автоматически добавляется кнопка открытия календаря: buttons.calendar ( default: true )
+	Автоматически подключает модификаторы:
+	- dateCalendarPicker ( если buttons.calendar !== false )
+		В контрол автоматически добавляется кнопка открытия календаря: buttons.calendar ( default: true )
+	- dateRelativePresets ( если передано свойство presets: true | string[] )
+
+	ОТНОСИТЕЛЬНЫЕ ДАТЫ / ПРЕСЕТЫ ( свойство presets ):
+	- Позволяет выбирать и хранить в стейте динамические токены:
+	  'today', 'yesterday', 'tomorrow', 'startOfToday', 'endOfToday',
+	  'startOfWeek', 'endOfWeek', 'startOfMonth', 'endOfMonth',
+	  'startOfLastMonth', 'endOfLastMonth', 'startOfYear', 'endOfYear'.
+	- В режиме просмотра отображается заголовок пресета ( «Завтра», «Начало месяца» ),
+	  при ручном вводе понимает текстовые названия и синонимы.
+	- Актуальная ISO-дата на текущий момент вычисляется через control.getResolvedValue()
+	  или геттер control.resolvedValue ( для обычной даты возвращает её как есть ).
 
 	ФОРМАТЫ ДАННЫХ ( свойство format ):
 	-----------------------------------------------------------------------------
@@ -809,6 +821,36 @@ export { DateInput, dateUtils };
 			}
 		]
 	}
+
+
+	=============================================================================
+	ВАРИАНТ 6: Относительные даты / пресеты ( presets )
+	Подключается модификатор dateRelativePresets. В стейт пишется строковый токен,
+	а вычисленная ISO-дата получается через control.resolvedValue / control.getResolvedValue().
+	=============================================================================
+
+	// Полный набор пресетов под выбранный format
+	relativeDate: {
+		name: "relativeDate",
+		type: "bobber.dateInput",
+		title: "Дата дедлайна",
+		format: "date",
+		presets: true,							-> Включает чипсы пресетов в пикере и ввод словами ( 'today', 'tomorrow', 'startOfMonth' и др. ). default - false
+		pickerContainer: "tooltip",
+		buttons: { clear: true },
+		pathData: "data.relativeDate"			-> В стейт запишется токен, например 'tomorrow' или 'endOfMonth'
+	},
+
+	// Ограниченный список пресетов ( передаётся массивом ключей )
+	customPresetsDate: {
+		name: "customPresetsDate",
+		type: "bobber.dateInput",
+		title: "Дата отчёта",
+		format: "date",
+		presets: [ "today", "startOfMonth", "endOfMonth", "startOfYear" ],
+		pathData: "data.customPresetsDate"
+	}
+
 
 */
 
