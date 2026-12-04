@@ -8,6 +8,9 @@ import { CompositeControl } from '/lib/bobber/control/atoms/compositeControl/ind
 
 "use strict";
 
+
+let scopeNameClass = 'QuantityUnit';
+
 class QuantityUnit extends CompositeControl {
 
 	constructor( prop, opts, parent ){
@@ -84,6 +87,6 @@ class QuantityUnit extends CompositeControl {
 bobber.controls.register( 'bobber.quantityUnit', QuantityUnit );
 
 
-console.log( '[ QuantityUnit:: Инициализация модуля ]' );
+//console.log( '[ QuantityUnit:: Инициализация модуля ]' );
 
 export { QuantityUnit };

@@ -202,7 +202,7 @@ class BaseControl{
 
 
 
-	initModifiers(){
+	initModifiers__delete(){ // -- 2026-12-04 При добавлении пресетов в датеИнпут
 
 		if( !this.prop.modifiers ) return ;
 
@@ -219,6 +219,39 @@ class BaseControl{
 				let ModifierClass = await bobber.modifiers.get( config );
 
 				if( !ModifierClass ) return new Promise( () => {} );
+
+				this.modifiers[ config.name ] = new ModifierClass( config, this, index + 1 );
+
+			});
+
+		});
+
+	}
+
+	initModifiers(){
+
+		if( !this.prop.modifiers ) return;
+
+		let { modifiers = [] } = this.prop;
+
+		if( modifiers.length === 0 ) return;
+
+		this.modifiers ??= {};
+
+		this.wait.runTrack( [ 'controlBusy', 'controlReady' ], async () => {
+
+			let loadedClasses = await Promise.all(
+
+				// Прогреваем все модификаторы перед инициализацией
+				modifiers.map( config => bobber.modifiers.get( config ) )
+
+			);
+
+			modifiers.forEach( ( config, index ) => {
+
+				let ModifierClass = loadedClasses[ index ];
+
+				if( !ModifierClass ) return;
 
 				this.modifiers[ config.name ] = new ModifierClass( config, this, index + 1 );
 

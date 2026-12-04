@@ -5,6 +5,132 @@
 "use strict";
 
 
+const RELATIVE_PRESETS = { // Pеестр относительных дат и резолвер:
+
+	today: {
+		title: 'Сегодня',
+		aliases: [ 'сегодня', 'today' ],
+		formats: [ 'date', 'datetime' ],
+		resolve( now, format ){
+			return format === 'datetime'
+				? new Date( now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0 )
+				: new Date( now.getFullYear(), now.getMonth(), now.getDate() );
+		}
+	},
+
+	endOfToday: {
+		title: 'Конец дня',
+		aliases: [ 'конец дня', 'конец сегодня', 'endOfToday' ],
+		formats: [ 'datetime' ],
+		resolve( now ){
+			return new Date( now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999 );
+		}
+	},
+
+	yesterday: {
+		title: 'Вчера',
+		aliases: [ 'вчера', 'yesterday' ],
+		formats: [ 'date', 'datetime' ],
+		resolve( now ){
+			return new Date( now.getFullYear(), now.getMonth(), now.getDate() - 1, 0, 0, 0, 0 );
+		}
+	},
+
+	tomorrow: {
+		title: 'Завтра',
+		aliases: [ 'завтра', 'tomorrow' ],
+		formats: [ 'date', 'datetime' ],
+		resolve( now ){
+			return new Date( now.getFullYear(), now.getMonth(), now.getDate() + 1, 0, 0, 0, 0 );
+		}
+	},
+
+	startOfWeek: {
+		title: 'Начало недели',
+		aliases: [ 'начало недели', 'startOfWeek' ],
+		formats: [ 'date', 'datetime' ],
+		resolve( now ){
+			let day = ( now.getDay() + 6 ) % 7;
+			return new Date( now.getFullYear(), now.getMonth(), now.getDate() - day, 0, 0, 0, 0 );
+		}
+	},
+
+	endOfWeek: {
+		title: 'Конец недели',
+		aliases: [ 'конец недели', 'endOfWeek' ],
+		formats: [ 'date', 'datetime' ],
+		resolve( now, format ){
+			let day = ( now.getDay() + 6 ) % 7;
+			let endDay = now.getDate() + ( 6 - day );
+			return format === 'datetime'
+				? new Date( now.getFullYear(), now.getMonth(), endDay, 23, 59, 59, 999 )
+				: new Date( now.getFullYear(), now.getMonth(), endDay );
+		}
+	},
+
+	startOfMonth: {
+		title: 'Начало месяца',
+		aliases: [ 'начало месяца', 'этот месяц', 'startOfMonth' ],
+		formats: [ 'date', 'datetime', 'month' ],
+		resolve( now ){
+			return new Date( now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0 );
+		}
+	},
+
+	endOfMonth: {
+		title: 'Конец месяца',
+		aliases: [ 'конец месяца', 'endOfMonth' ],
+		formats: [ 'date', 'datetime', 'month' ],
+		resolve( now, format ){
+			return format === 'datetime'
+				? new Date( now.getFullYear(), now.getMonth() + 1, 0, 23, 59, 59, 999 )
+				: new Date( now.getFullYear(), now.getMonth() + 1, 0 );
+		}
+	},
+
+	startOfLastMonth: {
+		title: 'Начало прошлого месяца',
+		aliases: [ 'начало прошлого месяца', 'прошлый месяц', 'startOfLastMonth' ],
+		formats: [ 'date', 'datetime', 'month' ],
+		resolve( now ){
+			return new Date( now.getFullYear(), now.getMonth() - 1, 1, 0, 0, 0, 0 );
+		}
+	},
+
+	endOfLastMonth: {
+		title: 'Конец прошлого месяца',
+		aliases: [ 'конец прошлого месяца', 'endOfLastMonth' ],
+		formats: [ 'date', 'datetime', 'month' ],
+		resolve( now, format ){
+			return format === 'datetime'
+				? new Date( now.getFullYear(), now.getMonth(), 0, 23, 59, 59, 999 )
+				: new Date( now.getFullYear(), now.getMonth(), 0 );
+		}
+	},
+
+	startOfYear: {
+		title: 'Начало года',
+		aliases: [ 'начало года', 'этот год', 'startOfYear' ],
+		formats: [ 'date', 'datetime', 'month', 'year' ],
+		resolve( now ){
+			return new Date( now.getFullYear(), 0, 1, 0, 0, 0, 0 );
+		}
+	},
+
+	endOfYear: {
+		title: 'Конец года',
+		aliases: [ 'конец года', 'endOfYear' ],
+		formats: [ 'date', 'datetime', 'month', 'year' ],
+		resolve( now, format ){
+			return format === 'datetime'
+				? new Date( now.getFullYear(), 11, 31, 23, 59, 59, 999 )
+				: new Date( now.getFullYear(), 11, 31 );
+		}
+	}
+
+};
+
+
 let dateUtils = {
 
 	pad2( num ){
@@ -169,7 +295,7 @@ let dateUtils = {
 		return str;
 
 	},
-	
+
 	toStorageIso( date, format = 'date' ){ // Единая точка сборки ISO для хранения ( убираем дублирование из commitDate и FORMAT_CONFIG )
 
 		let year  = this.pad4( date.getFullYear() );
@@ -191,9 +317,74 @@ let dateUtils = {
 
 		return `${year}-${month}-${day}`;
 
+	},
+
+	////////////////////////////////////////////////////////////
+	// Работа с относительными датами
+
+	RELATIVE_PRESETS,
+
+	isRelativeToken( value ){
+
+		return typeof value === 'string' && Object.hasOwn( RELATIVE_PRESETS, value.trim() );
+
+	},
+
+	getRelativePreset( token ){
+
+		if( typeof token !== 'string' ) return null;
+		return RELATIVE_PRESETS[ token.trim() ] ?? null;
+
+	},
+
+	parseRelativeToken( inputStr, allowedTokens = null ){
+
+		let clean = String( inputStr ?? '' ).trim().toLowerCase();
+		if( !clean ) return null;
+
+		let entries = Object.entries( RELATIVE_PRESETS );
+
+		if( Array.isArray( allowedTokens ) ){
+
+			entries = entries.filter( ( [ key ] ) => allowedTokens.includes( key ) );
+
+		}
+
+		for( let [ key, preset ] of entries ){
+
+			if( key.toLowerCase() === clean ) return key;
+			if( preset.title.toLowerCase() === clean ) return key;
+			if( preset.aliases?.some( a => a.toLowerCase() === clean ) ) return key;
+
+		}
+
+		return null;
+
+	},
+
+	resolveRelativeDate( token, format = 'date', baseDate = new Date() ){
+
+		let preset = this.getRelativePreset( token );
+		if( !preset ) return null;
+
+		return preset.resolve( baseDate, format );
+
+	},
+
+	resolveRelativeIso( token, format = 'date', baseDate = new Date() ){
+
+		let dt = this.resolveRelativeDate( token, format, baseDate );
+		if( !dt ) return null;
+
+		return this.toStorageIso( dt, format );
+
 	}
 
+
 };
+
+
+
 
 dateUtils.LOCALIZED_MONTHS = dateUtils.getLocalizedMonths();
 dateUtils.LOCALIZED_WEEKDAYS = dateUtils.getLocalizedWeekdays();

@@ -10,6 +10,9 @@
    2. Выведи пользователю список прямых raw-ссылок на нужные файлы в одном блоке кода, чтобы пользователь передал их в следующем сообщении.
    3. Пиши код строго в архитектуре bobber: нативный ES-модульный JavaScript без сторонних библиотек и фреймворков, чистый DOM API, EventHandlers, WaitGate, core и controlCore.
    4. В конце каждого нового или обновлённого ключевого файла сохраняй блок комментариев с описанием, параметрами prop и примерами конфигурации.
+   5. **Короткие блоки кода и формат text:** Не выводи длинные монолитные блоки кода (более 60–80 строк) — разбивай крупные файлы и длинные функции на несколько последовательных компактных блоков кода. Все ссылки и фрагменты для обновления `.aic` всегда оборачивай в блок с языком `text` (не `markdown`), чтобы фронтенд чата не обрезал URL.
+
+
    
    
 ## 2. Базовые принципы архитектуры bobber
@@ -54,6 +57,7 @@ constructor( prop, opts, parentControl )
 * controlLosesFocus — удерживает перехват фокуса соседним контролом, пока текущий завершает асинхронные операции при потере фокуса.
 * Трекинг асинхронных задач: this.wait.runTrack( [ 'controlBusy', 'controlReady' ], async () => { ... } ).
 
+
 ## 2.6. Составные контролы (CompositeControl)
 
 * Наследуется от BaseControl. В режиме покоя рендерит единый label со значением displayValue.
@@ -70,11 +74,18 @@ constructor( prop, opts, parentControl )
   * **Объект** — создание обёрток по ключам вида `tag.class1_class2`: поддерживаются теги `section` и `fieldset`, любой другой токен создаёт `<div>`, а остальные сегменты добавляются в `className` (например, `fieldset`, `grh`, `grv`, `btn-group.gap`).
 * **Асинхронный прокси (`Skeleton`)** — временный контрол-заглушка, который подставляется при автозагрузке незарегистрированного типа и реализует прокси-гейт `wait.controlReady`. После загрузки класса `skeleton.replaceWith( ControlClass )` заменяет DOM-узел и ссылку в `parentControl.controlsList`, передавая резолв `controlReady` реальному контролу (благодаря этому `ControlContextIsolator` и вызовы `callWhenReady` работают прозрачно до окончания загрузки).
 
+
 ## 2.8. Изоляция контекста, оверлеи и уведомления
 
 * **Изоляция контекста (`ControlContextIsolator`)** — транзакционный буфер `shOpts` для безопасного редактирования группы контролов без мутации исходного `opts` (`new ControlContextIsolator( controlsList, opts )` -> `isolator.commit()`).
 * **Оверлеи (`Dialog`, `Tooltip`, `ContextMenu`)** — модальные окна на нативном `<dialog>` + `Page.layers` и позиционируемые поповеры (`popover="manual"` + CSS Anchor Positioning).
 * **Уведомления и логгер (`toaster`, `Logger`)** — глобальный синглтон всплывающих уведомлений (`toaster.success`, `danger`, `warning`, `info`, `send`), автоматически выводящий тосты в верхний слой `Page.layers.active` (либо в заданный `target`). Поддерживает отложенные очереди (`toaster.queue.start()` / `flush()`) и пакетный вывод накопительного лога `Logger` (`toaster.sendLogger( logger )`).
+
+
+## 2.9. Правила написания CSS
+
+* **Изоляция через `@scope`:** Стили контролов изолируются через `@scope( [data-control] )` (а для оверлеев и поповеров в `Page.layers` — через `@scope( [data-area="..."] )`).
+* **Нативный CSS Nesting:** Внутри `@scope` используется строго вложенный синтаксис (`:scope { > [data-area=...] { ... } }`) без дублирования родительских селекторов.
 
 
 ## 3. Карта модулей репозитория
@@ -121,6 +132,12 @@ https://raw.githubusercontent.com/bobber-core/web-client/main/control/refInput/i
 https://raw.githubusercontent.com/bobber-core/web-client/main/control/dateInput/index.js
 * QuantityUnit (прикладной композит: число + единица измерения):
 https://raw.githubusercontent.com/bobber-core/web-client/main/control/quantityUnit/index.js
+
+* DateRange (прикладной композит: период дат/времени с относительными пресетами):
+https://raw.githubusercontent.com/bobber-core/web-client/main/control/dateRange/index.js
+* Модификатор относительных дат для DateInput:
+https://raw.githubusercontent.com/bobber-core/web-client/main/control/dateInput/modifiers/dateRelativePresets/index.js
+
 
 
 ## Контейнеры, списки и оверлеи

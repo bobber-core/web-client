@@ -11,6 +11,8 @@ import { BaseModifier } from '/lib/bobber/control/atoms/baseModifier/index.js';
 
 import { SelectionPopover } from '/lib/bobber/control/selectionPopover/index.js';
 
+import { EventHandlers } from '/lib/bobber/utils/eventHandlers.js';
+
 import { Tooltip } from '/lib/bobber/control/tooltip/index.js';
 
 import { dateUtils } from '/lib/bobber/control/dateInput/dateUtils.js';
@@ -65,6 +67,12 @@ class DateCalendarRenderer{
 
 		if( fragment ) calendarPickerNode.append( fragment );
 
+		// Сообщаем модификаторам контрола, что DOM пикера собран
+		EventHandlers.emit( hub.control.container, 'calendar-picker-rendered', {
+			control: hub.control,
+			pickerNode: calendarPickerNode,
+			mode: hub.mode
+		});
 
 		hub.host.render( calendarPickerNode );
 
@@ -961,7 +969,23 @@ class DateCalendarPickerModifier extends BaseModifier {
 	}
 
 
-	openCalendar(){
+	openCalendar__delete(){ // -- 2026-12-14 / При добавлении пресетов
+
+		this.viewDate = this.parseCurrentValue() ?? new Date();
+
+		this.mode = this.getInitialMode();
+
+		this.timeUnit = 'hours';
+
+		this.renderer.render();
+
+	}
+
+	async openCalendar(){
+
+		await this.control.wait.controlReady.getWhenReady();
+
+		if( !this.control.isEditing() ) return;
 
 		this.viewDate = this.parseCurrentValue() ?? new Date();
 
@@ -992,6 +1016,12 @@ class DateCalendarPickerModifier extends BaseModifier {
 
 		if( !iso ) return null;
 
+		// Если парсер вернул относительный токен (например, 'startOfMonth'), резолвим его в Date для подсветки в календаре
+		if( dateUtils?.isRelativeToken( iso ) ){
+
+			return dateUtils.resolveRelativeDate( iso, this.format ?? 'date' );
+
+		}
 
 		let format = this.format ?? 'date';
 
@@ -1064,6 +1094,34 @@ class DateCalendarPickerModifier extends BaseModifier {
 }
 
 bobber.modifiers.register( 'dateCalendarPicker', DateCalendarPickerModifier );
+
+
+
+
+bobber.eventHandlerTypes.register( 'calendar-picker-rendered', e => {
+
+	let { currentTarget, target } = e;
+
+	let selector = '[data-control]';
+	let element = target.closest( selector );
+
+	while( element && currentTarget.contains( element ) ){
+
+		let name = element?.dataset?.control;
+
+		if( name ){
+
+			let command = `control:calendar-picker-rendered[${name}]`;
+			EventHandlers.triggerNodeHandlers( currentTarget, command, element, e );
+
+		}
+
+		element = element.parentElement?.closest( selector );
+
+	}
+
+});
+
 
 console.log( '[ DateCalendarPickerModifier:: Инициализация модуля ]' );
 

@@ -437,10 +437,12 @@ let scopeNameClass = 'DateInput';
 class DateInput extends Input {
 
 	constructor( prop, opts, parent ){
+
 		super( prop, opts, parent );
 
 		prop[ 'format' ] ??= prop.content ?? 'date';
 		prop[ 'placeholder' ] ??= this.formatConfig.placeholder;
+
 	}
 
 	attachAutoModifiers(){
@@ -466,6 +468,22 @@ class DateInput extends Input {
 				pickerPlacement: prop.pickerPlacement ?? 'bottom-center'
 
 			});
+
+		}
+
+		if( prop.presets ){
+
+			let hasRelative = prop.modifiers.some( m => m.name === 'dateRelativePresets' );
+
+			if( !hasRelative ){
+
+				prop.modifiers.push({
+					name: 'dateRelativePresets',
+					path: '/lib/bobber/control/dateInput/',
+					presets: prop.presets
+				});
+
+			}
 
 		}
 
@@ -508,6 +526,12 @@ class DateInput extends Input {
 
 		if( core.isEmpty( value ) ) return '';
 
+		if( dateUtils.isRelativeToken( value ) ){
+
+			return dateUtils.getRelativePreset( value ).title;
+
+		}
+
 		return this.formatConfig.format( value, this.prop );
 
 	}
@@ -516,7 +540,15 @@ class DateInput extends Input {
 
 		if( core.isEmpty( value ) ) return '';
 
-		let parsed = this.formatConfig.parse( String( value ).trim() );
+		let str = String( value ).trim();
+
+		// 1. Проверяем относительный токен или его текстовый алиас ("Сегодня", "Начало месяца")
+		let token = dateUtils.parseRelativeToken( str, this.relativePresetTokens );
+
+		if( token ) return token;
+
+		// 2. Штатный парсинг даты/времени
+		let parsed = this.formatConfig.parse( str );
 
 		return parsed !== null ? parsed : this.dataValue;
 
@@ -524,6 +556,9 @@ class DateInput extends Input {
 
 	#handleInputFilter( e )
 	{
+
+		if( core.isFilled( this.relativePresetTokens ) ) return;
+
 		let input = e.target;
 
 		let filtered = this.formatConfig.filterInput( input.value );
@@ -549,10 +584,33 @@ class DateInput extends Input {
 
 		let rawStr = String( value ?? '' ).trim();
 
-		// Пустая строка разрешена ( очистка поля )
 		if( rawStr === '' ) return true;
 
+		if( dateUtils.parseRelativeToken( rawStr, this.relativePresetTokens ) ) return true;
+
 		return this.formatConfig.parse( rawStr ) !== null;
+
+	}
+
+	getResolvedValue( baseDate = new Date() ){
+
+		let raw = this.dataValue;
+
+		if( core.isEmpty( raw ) ) return '';
+
+		if( dateUtils.isRelativeToken( raw ) ){
+
+			return dateUtils.resolveRelativeIso( raw, this.prop.format ?? 'date', baseDate ) ?? '';
+
+		}
+
+		return raw;
+
+	}
+
+	get resolvedValue(){
+
+		return this.getResolvedValue();
 
 	}
 
