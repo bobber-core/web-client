@@ -61,10 +61,6 @@ let scopeNameClass = 'DateInput:RelativePresetsModifier';
 
 class DateRelativePresetsModifier extends BaseModifier {
 
-	nodes = {
-		bar: null
-	};
-
 	tokens = [];
 
 	constructor( config, control, sequenceNumber ){
@@ -107,17 +103,13 @@ class DateRelativePresetsModifier extends BaseModifier {
 
 			if( !pickerNode || !this.tokens.length ) return;
 
+			this.control.modifiers?.dateCalendarPicker?.addAction( 'selectRelativePreset', btn => {
+
+				this.selectRelativePreset( btn );
+
+			});
+
 			this.renderPresetsBar( pickerNode );
-
-		}, this, scopeNameClass );
-
-		handlers.control( `${this.name}`, 'input-deactivate-editing', ( container, ctx ) => {
-
-			if( ctx.originalEvent.detail.control !== this.control ) return;
-
-			if( ctx.isStopped ) return;
-
-			this.destroyBar();
 
 		}, this, scopeNameClass );
 
@@ -125,11 +117,7 @@ class DateRelativePresetsModifier extends BaseModifier {
 
 	renderPresetsBar( pickerNode ){
 
-		let { bar } = this.nodes;
-
-		if( bar ) bobber.abortController.abort( bar );
-
-		bar = this.nodes.bar = controlCore.buildControlArea( 'relative-presets', 'div' );
+		let bar = controlCore.buildControlArea( 'relative-presets', 'div' );
 
 		let currentVal = String( this.control.dataValue ?? '' ).trim();
 
@@ -162,42 +150,21 @@ class DateRelativePresetsModifier extends BaseModifier {
 
 		}
 
-		let { signal } = bobber.abortController.registerNode( bar );
-
-		// Локальный слушатель прямо на bar — живёт ровно столько, сколько открыт поповер
-		bar.addEventListener( 'click', e => {
-
-			let btn = e.target.closest( 'button[data-token]' );
-			if( !btn ) return;
-
-			e.preventDefault();
-			e.stopPropagation();
-
-			let token = btn.dataset.token;
-			if( !token || !dateUtils.isRelativeToken( token ) ) return;
-
-			let displayStr = this.control.getDisplayValue( token );
-
-			this.control.setValue( displayStr, true );
-			this.control.deactivateEditing( { reason: 'selectRelativePreset', value: token } );
-
-		}, { signal } );
-
 		pickerNode.append( bar );
 
 	}
 
-	destroyBar(){
+	selectRelativePreset( btn ){
 
-		bobber.abortController.abort( this.nodes.bar );
+		let token = btn.dataset.token;
 
-		this.nodes.bar = null;
+		if( !token || !dateUtils.isRelativeToken( token ) ) return;
 
-	}
+		let displayStr = this.control.getDisplayValue( token );
 
-	disconnect(){
+		this.control.setValue( displayStr, true );
 
-		this.destroyBar();
+		this.control.deactivateEditing( { reason: 'selectRelativePreset', value: token } );
 
 	}
 

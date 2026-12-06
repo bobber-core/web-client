@@ -17,6 +17,11 @@
    
 ## 2. Базовые принципы архитектуры bobber
 
+## 2.0. Разделение Control и Entity
+* **Control (`[data-control]`)** — интерактивный элемент управления со стандартизированным DOM-каркасом (`legend`, `body`, `field-group`, `field`) и единым циклом редактирования (`BaseControl`, `CompositeControl`).
+* **Entity (`[data-entity]`)** — прикладная сущность или элемент списка, рендерящийся по гибкому шаблону (`EntityList`, `elemList.template`) без жёсткого каркаса контрола.
+
+
 ## 2.1. Конструктор и конфигурация контрола
 Все контролы наследуются от BaseControl и имеют единую сигнатуру:
 constructor( prop, opts, parentControl )
@@ -79,6 +84,7 @@ constructor( prop, opts, parentControl )
 ## 2.8. Изоляция контекста, оверлеи и уведомления
 
 * **Изоляция контекста (`ControlContextIsolator`)** — транзакционный буфер `shOpts` для безопасного редактирования группы контролов без мутации исходного `opts` (`new ControlContextIsolator( controlsList, opts )` -> `isolator.commit()`).
+  * **Рекомендация для `Dialog`:** Для форм редактирования сущностей, фильтров и настроек в `Dialog` (через `displayItems`) предпочтительно передавать в `opts` реальный объект состояния страницы/формы и оборачивать `dialog.controlsList` в `ControlContextIsolator` (с фиксацией через `isolator.commit()` в `confirm` после ожидания `wait.controlLosesFocus` и проверки `checkValidity()`), вместо ручного клонирования полей.
 * **Оверлеи (`Dialog`, `Tooltip`, `ContextMenu`)** — модальные окна на нативном `<dialog>` + `Page.layers` и позиционируемые поповеры (`popover="manual"` + CSS Anchor Positioning).
 * **Уведомления и логгер (`toaster`, `Logger`)** — глобальный синглтон всплывающих уведомлений (`toaster.success`, `danger`, `warning`, `info`, `send`), автоматически выводящий тосты в верхний слой `Page.layers.active` (либо в заданный `target`). Поддерживает отложенные очереди (`toaster.queue.start()` / `flush()`) и пакетный вывод накопительного лога `Logger` (`toaster.sendLogger( logger )`).
 
@@ -92,6 +98,21 @@ constructor( prop, opts, parentControl )
 ## 2.10. Хранение ссылок на DOM-узлы в классах
 
 * **Единый реестр `nodes`:** Все запоминаемые ссылки на DOM-элементы в контролах и модификаторах объявляются строго в поле `nodes = { nodeName: null }` (без разрозненных приватных полей `#someNode`), присваиваются при создании/поиске и обнуляются (`this.nodes.nodeName = null`) при очистке.
+
+## 2.11. Семантика кнопок (name vs data-role)
+
+* Именные кнопки (`name="..."`): применяются для уникальных действий уровня контрола, шапки или страницы (например, `toggle-theme`, `toggle-nav`, `user-profile`, `projects-add`). Привязка обработчиков выполняется напрямую по имени через `handlers.button( 'buttonName', 'click', fn, owner, scope )`.
+* Ролевые кнопки (`data-role="..."`): применяются для повторяющихся контекстных действий внутри списков или сущностей (например, `add`, `edit`, `delete`, `move`). Обработчик ловит клик по роли (`handlers.button( 'delete', 'click', ... )`), поднимается вверх по DOM до ближайшего `[data-entity]` / `[data-control]`, извлекает контекст через `bobber.nodeContexter` и выполняет операцию над конкретной записью.
+* Визуальное оформление задаётся только через CSS-классы (`class="btn btn-icon"`, `btn-actions`), без дублирования роли в `data-role`.
+
+
+## 2.12. Форматирование приватных методов и свойств в классах
+
+* При объявлении приватных методов и функций класса открывающая фигурная скобка `{` переносится на следующую строку строго на один уровень отступа с именем метода (под символ `#`):
+  #myPrivateMethod()
+  {
+      // тело метода
+  }
 
 
 

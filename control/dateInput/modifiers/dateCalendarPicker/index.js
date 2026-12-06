@@ -1089,6 +1089,17 @@ class DateCalendarPickerModifier extends BaseModifier {
 		if( unit === 'seconds' ) this.viewDate.setSeconds( val );
 	}
 
+	addAction( name, handler ){
+
+		if( typeof handler === 'function' ){
+
+			this.actions[ name ] = handler;
+
+		}
+
+		return this;
+
+	}
 
 	removePopover(){
 

@@ -10,8 +10,6 @@ import valueByPath from '/lib/bobber/utils/valueByPath.js';
 
 import { CompositeControl } from '/lib/bobber/control/atoms/compositeControl/index.js';
 
-import { EventHandlers } from '/lib/bobber/utils/eventHandlers.js';
-
 import { dateUtils } from '/lib/bobber/control/dateInput/dateUtils.js';
 
 
@@ -54,17 +52,13 @@ let scopeNameClass = 'DateRange';
 
 class DateRange extends CompositeControl {
 
-	nodes = {
-		bar: null
-	};
-
 	constructor( prop, opts, parent ){
 
 		prop.placeholder ??= 'Не указан';
 		prop.buttons ??= { clear: true };
 		prop.format ??= prop.content ?? 'date';
 		prop.allowOpenBounds ??= true;
-		prop.rangeSeparator ??= '—';
+		prop.rangeSeparator ??= '-';
 		prop.presets ??= true;
 
 		super( prop, opts, parent );
@@ -165,30 +159,22 @@ class DateRange extends CompositeControl {
 
 			if( !pickerNode || !presets.length ) return;
 
+			childControl.modifiers?.dateCalendarPicker?.addAction( 'selectRangePreset', btn => {
+
+				this.selectRangePreset( btn, presets );
+
+			});
+
 			this.renderRangePresetsBar( pickerNode, presets );
 
 		}, this, scopeNameClass );
 
-		handlers.control( `${this.prop.name}`, 'input-deactivate-editing', ( el, ctx ) => {
-
-			let childControl = ctx.originalEvent?.detail?.control;
-
-			if( !childControl || childControl === this ) return;
-			if( !childControl.closestControl?.( this ) ) return;
-
-			this.destroyRangeBar();
-
-		}, this, 'DateRange' );
 
 	}
 
 	renderRangePresetsBar( pickerNode, presets ){
 
-		let { bar } = this.nodes;
-
-		if( bar ) bobber.abortController.abort( bar );		
-		
-		bar = this.nodes.bar = controlCore.buildControlArea( 'range-presets', 'div' );
+		let bar = controlCore.buildControlArea( 'range-presets', 'div' );
 
 		let fromChild = this.getChild( 'from' );
 		let toChild   = this.getChild( 'to' );
@@ -211,32 +197,22 @@ class DateRange extends CompositeControl {
 
 			}
 
-			bobber.elementInstances.set( btn, this );
-
 			bar.append( btn );
 
 		}
 
-		let { signal } = bobber.abortController.registerNode( bar );
-
-		bar.addEventListener( 'click', e => {
-
-			let btn = e.target.closest( 'button[data-preset-key]' );
-
-			if( !btn ) return;
-
-			e.preventDefault();
-			e.stopPropagation();
-
-			let preset = presets.find( p => p.key === btn.dataset.presetKey );
-			if( !preset ) return;
-
-			this.applyRangePreset( preset );
-
-		}, { signal } );
-
 		// Вставляем панель целых периодов самой первой (над календарём и точечными пресетами)
 		pickerNode.prepend( bar );
+
+	}
+
+	selectRangePreset( btn, presets = this.getRangePresets() ){
+
+		let preset = presets.find( p => p.key === btn.dataset.presetKey );
+
+		if( !preset ) return;
+
+		this.applyRangePreset( preset );
 
 	}
 
@@ -247,7 +223,7 @@ class DateRange extends CompositeControl {
 
 		if( !fromChild || !toChild ) return;
 
-		this.destroyRangeBar();
+		this.#syncChildrenRangeTokens();
 
 		// Закрываем открытый календарь у активного ребёнка, если он открыт
 		fromChild.modifiers?.dateCalendarPicker?.removePopover?.();
@@ -298,6 +274,28 @@ class DateRange extends CompositeControl {
 		let time = Date.parse( normalized );
 
 		return Number.isNaN( time ) ? null : time;
+
+	}
+
+	#syncChildrenRangeTokens()
+	{
+
+		let rangePresets = this.getRangePresets();
+
+		let sync = ( child, side ) => {
+
+			if( !child || !Array.isArray( child.relativePresetTokens ) ) return;
+
+			let tokens = rangePresets
+				.map( p => p[ side ] )
+				.filter( t => dateUtils.isRelativeToken( t ) );
+
+			child.relativePresetTokens = [ ...new Set( [ ...child.relativePresetTokens, ...tokens ] ) ];
+
+		};
+
+		sync( this.getChild( 'from' ), 'from' );
+		sync( this.getChild( 'to' ),   'to' );
 
 	}
 
@@ -448,22 +446,6 @@ class DateRange extends CompositeControl {
 
 	}
 
-	disconnect(){
-
-		this.destroyRangeBar();
-
-		super.disconnect();
-
-	}
-
-	destroyRangeBar(){
-
-		bobber.abortController.abort( this.nodes.rangeBar );
-
-		this.nodes.rangeBar = null;
-
-	}
-
 }
 
 bobber.controls.register( 'bobber.dateRange', DateRange );
@@ -541,6 +523,8 @@ export { DateRange };
 		format: "datetime",
 		pathData: "data.shiftPeriod"
 	},
+
+
 	=============================================================================
 	ВАРИАНТ 4: Диапазон месяцев / годов и ограничение пресетов
 	=============================================================================
@@ -572,5 +556,6 @@ export { DateRange };
 		let resolvedRange = rangeCtrl.getResolvedRange();	// Например: { from: '2026-12-01', to: '2026-12-31' }
 
 	}, dialog, "Dialog" );
+
 
 */
