@@ -2,6 +2,8 @@
 
 import bobber from '/lib/bobber/bobber.js';
 
+import core from '/lib/bobber/utils/core.js';
+
 import controlCore from '/lib/bobber/control/controlCore.js';
 
 import { BaseModifier } from '/lib/bobber/control/atoms/baseModifier/index.js';
@@ -43,10 +45,9 @@ const DEFAULT_PRESETS_BY_FORMAT = {
 	month: [
 		'startOfMonth',		// Начало месяца
 		'endOfMonth',		// Конец месяца
-		'startOfYear', 		// Начало года
+		'startOfYear',		// Начало года
 		'endOfYear'			// Конец года
 	],
-
 
 	year: [
 		'startOfYear',		// Начало года
@@ -56,12 +57,13 @@ const DEFAULT_PRESETS_BY_FORMAT = {
 };
 
 
-
 let scopeNameClass = 'DateInput:RelativePresetsModifier';
 
 class DateRelativePresetsModifier extends BaseModifier {
 
 	tokens = [];
+
+	#baseMethods = {};
 
 	constructor( config, control, sequenceNumber ){
 
@@ -80,14 +82,110 @@ class DateRelativePresetsModifier extends BaseModifier {
 
 		}
 
-		// Передаём активные токены контролу для parse/format
-		control.relativePresetTokens = this.tokens;
+		this.#decorateControl();
 
 		control.wait.controlReady.callWhenReady( () => {
 
 			this.subscribeEventHandlers();
 
 		});
+
+	}
+
+	#decorateControl()
+	{
+
+		let { control } = this;
+
+		this.#baseMethods = {
+			getDisplayValue: control.getDisplayValue.bind( control ),
+			normalizeValue:  control.normalizeValue.bind( control ),
+			validate:        control.validate.bind( control ),
+			filterInput:     control.filterInput.bind( control )
+		};
+
+		control.getDisplayValue = ( value ) => {
+
+			if( core.isEmpty( value ) ) return '';
+
+			if( dateUtils.isRelativeToken( value ) ){
+
+				return dateUtils.getRelativePreset( value ).title;
+
+			}
+
+			return this.#baseMethods.getDisplayValue( value );
+
+		};
+
+		control.normalizeValue = ( value ) => {
+
+			if( core.isEmpty( value ) ) return '';
+
+			let str = String( value ).trim();
+
+			let token = dateUtils.parseRelativeToken( str, this.tokens );
+
+			if( token ) return token;
+
+			return this.#baseMethods.normalizeValue( str );
+
+		};
+
+		control.validate = ( value = control.value ) => {
+
+			let rawStr = String( value ?? '' ).trim();
+
+			if( rawStr === '' ) return true;
+
+			if( dateUtils.parseRelativeToken( rawStr, this.tokens ) ) return true;
+
+			return this.#baseMethods.validate( rawStr );
+
+		};
+
+		control.filterInput = ( val ) => {
+
+			if( core.isFilled( this.tokens ) ) return val;
+
+			return this.#baseMethods.filterInput( val );
+
+		};
+
+		control.getResolvedValue = ( baseDate = new Date() ) => {
+
+			let raw = control.dataValue;
+
+			if( core.isEmpty( raw ) ) return '';
+
+			if( dateUtils.isRelativeToken( raw ) ){
+
+				return dateUtils.resolveRelativeIso( raw, control.prop.format ?? 'date', baseDate ) ?? '';
+
+			}
+
+			return raw;
+
+		};
+
+		Object.defineProperty( control, 'resolvedValue', {
+			configurable: true,
+			get(){
+				return control.getResolvedValue();
+			}
+		});
+
+	}
+
+	addTokens( extraTokens = [] ){
+
+		let valid = extraTokens.filter( t => dateUtils.isRelativeToken( t ) );
+
+		if( valid.length ){
+
+			this.tokens = [ ...new Set( [ ...this.tokens, ...valid ] ) ];
+
+		}
 
 	}
 
@@ -168,6 +266,27 @@ class DateRelativePresetsModifier extends BaseModifier {
 
 	}
 
+	disconnect(){
+
+		let { control } = this;
+
+		if( control ){
+
+			delete control.getDisplayValue;
+			delete control.normalizeValue;
+			delete control.validate;
+			delete control.filterInput;
+			delete control.getResolvedValue;
+			delete control.resolvedValue;
+
+		}
+
+		this.#baseMethods = {};
+
+		super.disconnect();
+
+	}
+
 }
 
 bobber.modifiers.register( 'dateRelativePresets', DateRelativePresetsModifier );
@@ -176,3 +295,21 @@ bobber.modifiers.register( 'dateRelativePresets', DateRelativePresetsModifier );
 console.log( '[ DateRelativePresetsModifier:: Инициализация модуля ]' );
 
 export default DateRelativePresetsModifier;
+
+/* Описание, Примеры, Examples
+
+	=============================================================================
+	МОДИФИКАТОР ОТНОСИТЕЛЬНЫХ ДАТ ( dateRelativePresets )
+	=============================================================================
+	Декорирует инстанс bobber.dateInput, добавляя поддержку динамических токенов
+	('today', 'tomorrow', 'startOfMonth', 'endOfMonth' и др.) в отображении,
+	парсинге ручного ввода, валидации и вычислении актуальной ISO-даты.
+
+	Методы модификатора:
+	- modifier.addTokens( string[] ) — расширяет список допустимых токенов на лету.
+
+	Методы, добавляемые на инстанс контрола:
+	- control.getResolvedValue( baseDate = new Date() ) — возвращает вычисленную ISO-дату.
+	- control.resolvedValue — геттер для получения вычисленной ISO-даты на текущий момент.
+
+*/

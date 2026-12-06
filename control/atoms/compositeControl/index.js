@@ -925,20 +925,6 @@ console.log( '[ CompositeControl:: Инициализация модуля ]' );
 export { CompositeControl };
 
 
-
-/*
-Бро, продолжаем рефакторинг библиотеки bobber.js по принципу полной развязки базового контрола и модификаторов: контрол не должен знать о внутренней логике подключённых модификаторов (кроме автоподключения в attachAutoModifiers по шорткат-свойствам prop).
-
-Задача: вычистить из базового контрола `DateInput` (/lib/bobber/control/dateInput/index.js) всю логику работы с относительными датами и пресетами, перенеся её полностью в модификатор `DateRelativePresetsModifier` (/lib/bobber/control/dateInput/modifiers/dateRelativePresets/index.js) через декорирование/переопределение методов инстанса контрола при подключении модификатора.
-
-Что нужно сделать:
-1. В `DateInput` оставить только штатную работу с датами/временем по `FORMAT_CONFIG` (без проверок `isRelativeToken`, `parseRelativeToken`, `getRelativePreset` и свойства `relativePresetTokens`).
-2. В `DateRelativePresetsModifier` при подключении оборачивать нужные методы `control` (`getDisplayValue`, `normalizeValue`, `validate`, `getResolvedValue`, фильтрацию ввода) и предоставить чистый метод модификатора для расширения допустимых токенов (чтобы `DateRange` обращался к модификатору `dateRelativePresets`, а не мутировал поле на самом контроле).
-3. Если `presets` у `DateInput` выключен (`false` / не задан) — контрол вообще не содержит кода и проверок для относительных токенов.
-
-Запроси актуальные исходники `dateInput/index.js`, `dateRelativePresets/index.js`, `dateRange/index.js`, `input/index.js` и одного из эталонных модификаторов (например `inputMultipleValues` или `inputDropList`) для сверки паттерна декорирования методов в bobber, и погнали!
-*/
-
 /*
 
 Бро, продолжаем разработку библиотеки UI-контролов bobber.js (нативный ES-модульный JS без фреймворков, EventHandlers со всплытием событий, WaitGate, ControlContextIsolator).

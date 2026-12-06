@@ -284,13 +284,15 @@ class DateRange extends CompositeControl {
 
 		let sync = ( child, side ) => {
 
-			if( !child || !Array.isArray( child.relativePresetTokens ) ) return;
+			let modifier = child?.modifiers?.dateRelativePresets;
+
+			if( !modifier ) return;
 
 			let tokens = rangePresets
 				.map( p => p[ side ] )
 				.filter( t => dateUtils.isRelativeToken( t ) );
 
-			child.relativePresetTokens = [ ...new Set( [ ...child.relativePresetTokens, ...tokens ] ) ];
+			modifier.addTokens( tokens );
 
 		};
 
@@ -471,7 +473,7 @@ export { DateRange };
 	  для правого ('to') — пресеты конца ('endOfToday', 'endOfMonth' и др.).
 	- В режиме покоя схлопывает известные пары пресетов в единое название периода:
 	  { from: 'startOfMonth', to: 'endOfMonth' } -> «Этот месяц»,
-	  { from: 'startOfYear', to: '2026-12-31' } -> «Начало года — 2026.12.31»,
+	  { from: 'startOfYear', to: '2026-12-31' } -> «Начало года — 31.12.2026»
 	  { from: '', to: 'endOfMonth' } -> «до Конец месяца».
 	- Метод `control.getResolvedRange( baseDate )` возвращает `{ from, to }` с вычисленными ISO-датами.
 

@@ -221,9 +221,9 @@ const FORMAT_CONFIG = {
 
 	},
 
-	date: {		// Вывод: 2026.11.22 | Ввод: 2026.11.22, 22-11-2026 и т.д. | Хранение: '2026-11-22'
+	date: {		// Вывод: 22.11.2026 | Ввод: 22.11.2026, 2026.11.22, 22-11-2026 и т.д. | Хранение: '2026-11-22'
 
-		placeholder: 'ГГГГ.ММ.ДД',
+		placeholder: 'ДД.ММ.ГГГГ',
 
 		maxLength: 10,
 
@@ -241,7 +241,7 @@ const FORMAT_CONFIG = {
 
 			if( !parsed ) return str;
 
-			return `${pad4( parsed.year )}.${pad2( parsed.month )}.${pad2( parsed.day )}`;
+			return `${pad2( parsed.day )}.${pad2( parsed.month )}.${pad4( parsed.year )}`;
 
 		},
 
@@ -257,9 +257,9 @@ const FORMAT_CONFIG = {
 
 	},
 
-	datetime: {	// Вывод: 2026.11.22 17:30:52 | Ввод: гибкая дата + время | Хранение: UTC ISO '...Z'
+	datetime: {	// Вывод: 22.11.2026 17:30:52 | Ввод: гибкая дата + время | Хранение: UTC ISO '...Z'
 
-		placeholder: 'ГГГГ.ММ.ДД ЧЧ:ММ:СС',
+		placeholder: 'ДД.ММ.ГГГГ ЧЧ:ММ:СС',
 
 		maxLength: 19,
 
@@ -273,7 +273,7 @@ const FORMAT_CONFIG = {
 
 			let str = String( rawValue ).trim();
 
-			// Если это локальный ввод в процессе редактирования (например "2026.11.22 17:30:52")
+			// Если это локальный ввод в процессе редактирования (например "22.11.2026 17:30:52")
 			let localEditMatch = str.match( /^([\d.\-/]+)\s+(\d{1,2})[:.\-](\d{1,2})(?:[:.\-](\d{1,2}))?$/ );
 
 			if( localEditMatch && !/(?:Z|[+-]\d{2}:?\d{2})$/i.test( str ) ){
@@ -286,7 +286,7 @@ const FORMAT_CONFIG = {
 					let m = pad2( localEditMatch[ 3 ] );
 					let s = pad2( localEditMatch[ 4 ] ?? 0 );
 
-					return `${pad4( parsedDate.year )}.${pad2( parsedDate.month )}.${pad2( parsedDate.day )} ${h}:${m}:${s}`;
+					return `${pad2( parsedDate.day )}.${pad2( parsedDate.month )}.${pad4( parsedDate.year )} ${h}:${m}:${s}`;
 
 				}
 
@@ -304,7 +304,7 @@ const FORMAT_CONFIG = {
 			let min = pad2( date.getMinutes() );
 			let sec = pad2( date.getSeconds() );
 
-			return `${y}.${m}.${d} ${h}:${min}:${sec}`;
+			return `${d}.${m}.${y} ${h}:${min}:${sec}`;
 
 		},
 
@@ -339,7 +339,6 @@ const FORMAT_CONFIG = {
 			let localDate = new Date( parsedDate.year, parsedDate.month - 1, parsedDate.day, hours, minutes, seconds, 0 );
 
 			return dateUtils.toStorageIso( localDate, 'datetime' );
-
 
 		}
 
@@ -451,23 +450,23 @@ class DateInput extends Input {
 
 		let { prop } = this;
 
-		if( prop.buttons?.calendar === false ) return;
-
 		prop.modifiers ??= [];
 
-		let hasPicker = prop.modifiers.some( m => m.name === 'dateCalendarPicker' );
+		if( prop.buttons?.calendar !== false ){
 
-		if( !hasPicker ){
+			let hasPicker = prop.modifiers.some( m => m.name === 'dateCalendarPicker' );
 
-			prop.modifiers.push({
+			if( !hasPicker ){
 
-				name: 'dateCalendarPicker',
-				path: '/lib/bobber/control/dateInput/',
-				showUponActivation: prop.showUponActivation ?? true,
-				pickerContainer: prop.pickerContainer ?? 'droplist',
-				pickerPlacement: prop.pickerPlacement ?? 'bottom-center'
+				prop.modifiers.push({
+					name: 'dateCalendarPicker',
+					path: '/lib/bobber/control/dateInput/',
+					showUponActivation: prop.showUponActivation ?? true,
+					pickerContainer: prop.pickerContainer ?? 'droplist',
+					pickerPlacement: prop.pickerPlacement ?? 'bottom-center'
+				});
 
-			});
+			}
 
 		}
 
@@ -488,7 +487,6 @@ class DateInput extends Input {
 		}
 
 	}
-
 
 	buildContainerNodes(){
 
@@ -515,22 +513,33 @@ class DateInput extends Input {
 		input.type = 'text';
 		input.maxLength = this.formatConfig.maxLength;
 
-		input.addEventListener( 'input', ( ev ) => this.#handleInputFilter( ev ) );
+		input.addEventListener( 'input', ( ev ) => {
+
+			let filtered = this.filterInput( ev.target.value );
+
+			if( ev.target.value !== filtered ){
+
+				ev.target.value = filtered;
+
+				this.setValue( filtered, false );
+
+			}
+
+		});
 
 		return input;
 
 	}
 
+	filterInput( val ){
+
+		return this.formatConfig.filterInput( val );
+
+	}
 
 	getDisplayValue( value ){
 
 		if( core.isEmpty( value ) ) return '';
-
-		if( dateUtils.isRelativeToken( value ) ){
-
-			return dateUtils.getRelativePreset( value ).title;
-
-		}
 
 		return this.formatConfig.format( value, this.prop );
 
@@ -542,43 +551,17 @@ class DateInput extends Input {
 
 		let str = String( value ).trim();
 
-		// 1. Проверяем относительный токен или его текстовый алиас ("Сегодня", "Начало месяца")
-		let token = dateUtils.parseRelativeToken( str, this.relativePresetTokens );
-
-		if( token ) return token;
-
-		// 2. Штатный парсинг даты/времени
 		let parsed = this.formatConfig.parse( str );
 
 		return parsed !== null ? parsed : this.dataValue;
 
 	}
 
-	#handleInputFilter( e )
-	{
-
-		if( core.isFilled( this.relativePresetTokens ) ) return;
-
-		let input = e.target;
-
-		let filtered = this.formatConfig.filterInput( input.value );
-
-		if( input.value !== filtered ){
-
-			input.value = filtered;
-
-			this.setValue( filtered, false );
-
-		}
-
-	}
-
 	get formatConfig(){
-		
-		return FORMAT_CONFIG[ this.prop.format ] ?? FORMAT_CONFIG.date;
-	
-	}
 
+		return FORMAT_CONFIG[ this.prop.format ] ?? FORMAT_CONFIG.date;
+
+	}
 
 	validate( value = this.value ){
 
@@ -586,35 +569,12 @@ class DateInput extends Input {
 
 		if( rawStr === '' ) return true;
 
-		if( dateUtils.parseRelativeToken( rawStr, this.relativePresetTokens ) ) return true;
-
 		return this.formatConfig.parse( rawStr ) !== null;
 
 	}
 
-	getResolvedValue( baseDate = new Date() ){
-
-		let raw = this.dataValue;
-
-		if( core.isEmpty( raw ) ) return '';
-
-		if( dateUtils.isRelativeToken( raw ) ){
-
-			return dateUtils.resolveRelativeIso( raw, this.prop.format ?? 'date', baseDate ) ?? '';
-
-		}
-
-		return raw;
-
-	}
-
-	get resolvedValue(){
-
-		return this.getResolvedValue();
-
-	}
-
 }
+
 
 bobber.controls.register( 'bobber.dateInput', DateInput );
 
@@ -646,14 +606,16 @@ export { DateInput, dateUtils };
 	- В режиме просмотра отображается заголовок пресета ( «Завтра», «Начало месяца» ),
 	  при ручном вводе понимает текстовые названия и синонимы.
 	- Актуальная ISO-дата на текущий момент вычисляется через control.getResolvedValue()
-	  или геттер control.resolvedValue ( для обычной даты возвращает её как есть ).
+	  или геттер control.resolvedValue — эти методы добавляются на инстанс контрола
+	  модификатором dateRelativePresets только при включённом свойстве presets.
+
 
 	ФОРМАТЫ ДАННЫХ ( свойство format ):
 	-----------------------------------------------------------------------------
 	format		| Отображение в поле	| Хранение в стейте ( ISO )
 	-----------------------------------------------------------------------------
-	'date'		| 2026.11.22			| '2026-11-22'
-	'datetime'	| 2026.11.22 17:30:52	| '2026-11-22T14:30:52.000Z' ( UTC )
+	'date'		| 22.11.2026			| '2026-11-22'
+	'datetime'	| 22.11.2026 17:30:52	| '2026-11-22T14:30:52.000Z' ( UTC )
 	'month'		| Ноябрь 2026г.			| '2026-11-01'
 	'year'		| 2026г.				| '2026-01-01'
 	'time'		| 17:30:52				| '0001-01-01T14:30:52.000Z' ( UTC )
@@ -684,7 +646,7 @@ export { DateInput, dateUtils };
 		showLegend: true,						-> Выводить или нет легенду. default - Boolean( prop?.title )
 		readOnly: false,						-> Только просмотр, запрет редактирования и открытия календаря
 		pathData: "data.simpleDate",			-> Путь к данным в стейте. В стейт запишется строка '2026-11-22'
-		placeholder: "ГГГГ.ММ.ДД",				-> Подсказка ввода. default - подставляется автоматически под выбранный format
+		placeholder: "ДД.ММ.ГГГГ",				-> Подсказка ввода. default - подставляется автоматически под выбранный format
 		showUponActivation: true				-> Открывать ли календарь сразу при фокусе/клике на поле. default - true
 	},
 
