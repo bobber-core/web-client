@@ -166,6 +166,8 @@ https://raw.githubusercontent.com/bobber-core/web-client/main/control/dateRange/
 * Модификатор относительных дат для DateInput:
 https://raw.githubusercontent.com/bobber-core/web-client/main/control/dateInput/modifiers/dateRelativePresets/index.js
 
+* Модификатор плавающей кнопки виртуальной клавиатуры (подключается автоматически из inputSelectionFromList и dateCalendarPicker):
+control/input/modifiers/inputVirtualKeyboard/index.js
 
 
 ## Контейнеры, списки и оверлеи

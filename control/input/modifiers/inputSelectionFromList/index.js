@@ -89,12 +89,7 @@ class InputSelectionFromListModifier extends BaseModifier{
 
 			this.sourceProvider = instance;
 
-			// <<--++ 2026-11-20
-			//this.control?.executePendingSourceProviderCalls?.();
-
 			this.control.wait.sourceProvider?.doneOne();
-
-			// --++>> 2026-11-20
 
 		});
 
@@ -166,6 +161,17 @@ class InputSelectionFromListModifier extends BaseModifier{
 			});
 
 			//console.log( [ `control.click.${this.control.prop.name}.list` ], { button, ctx } );
+
+		}, this, scopeNameClass );
+
+		handlers.control( `${this.name}`, 'control-modifiers-ready', async ( container, ctx ) => {
+
+			if( ctx.originalEvent.detail.control !== this.control ) return;
+
+			await this.control.addModifier({
+				name: 'inputVirtualKeyboard',
+				path: '/lib/bobber/control/input/'
+			});
 
 		}, this, scopeNameClass );
 

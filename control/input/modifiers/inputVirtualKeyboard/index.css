@@ -1,0 +1,35 @@
+@scope ( [data-type="bobber.tooltip"].is-virtual-keyboard ) {
+
+	:scope {
+		--tooltip-margin: 8px;
+		border-radius: var(--btn-radius, 8px);
+		box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+	}
+
+	> main {
+		padding: 0.35rem;
+		gap: 0;
+		width: auto;
+
+		> button {
+			display: flex;
+			align-items: center;
+			justify-content: center;
+			min-width: 3.4rem;
+			min-height: 3.4rem;
+			padding: 0.4rem 0.6rem;
+			border: none;
+			border-radius: calc(var(--btn-radius, 8px) - 2px);
+			background: transparent;
+			color: var(--control-color);
+			font-size: 1.8rem;
+			cursor: pointer;
+
+			&:hover,
+			&:active {
+				background: var(--control-hover-bg-color, rgba(128, 128, 128, 0.12));
+			}
+		}
+	}
+
+}

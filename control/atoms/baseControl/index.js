@@ -228,7 +228,7 @@ class BaseControl{
 
 	}
 
-	initModifiers(){
+	initModifiers__delete(){ // -- 2026-12-07 При добавлении модификатора виртуальной клавиатуры
 
 		if( !this.prop.modifiers ) return;
 
@@ -260,6 +260,72 @@ class BaseControl{
 		});
 
 	}
+
+	initModifiers(){ // ++ 2026-12-07
+
+		let { modifiers = [] } = this.prop;
+
+		this.modifiers ??= {};
+
+		this.wait.runTrack( [ 'controlBusy', 'controlReady' ], async () => {
+
+			if( modifiers.length > 0 ){
+
+				await this.addModifiers( modifiers );
+
+			}
+
+			if( this.container ){
+
+				await EventHandlers.emitAwait( this.container, 'control-modifiers-ready', {
+					control: this
+				});
+
+			}
+
+		});
+
+	}
+
+	async addModifiers( configs = [] ){
+
+		if( !Array.isArray( configs ) || configs.length === 0 ) return [];
+
+		return Promise.all( configs.map( config => this.addModifier( config ) ) );
+
+	}
+
+	async addModifier( config ){
+
+		if( !config?.name ) return null;
+
+		this.modifiers ??= {};
+
+		let { name } = config;
+
+		if( this.modifiers[ name ] ) return this.modifiers[ name ];
+
+		await this.wait.runTrack( [ 'controlBusy', 'controlReady' ], async () => {
+
+			let ModifierClass = await bobber.modifiers.get( config );
+
+			if( !ModifierClass || this.modifiers[ name ] ) return;
+
+			let sequenceNumber = Object.keys( this.modifiers ).length + 1;
+
+			this.modifiers[ name ] = new ModifierClass( config, this, sequenceNumber );
+
+		});
+
+		return this.modifiers[ name ] ?? null;
+
+	}
+
+
+
+
+
+
 
 	initStrategy( type, config, callback ){
 
@@ -349,6 +415,29 @@ class BaseControl{
 	// getContainer -> buildContainerNodes // Создание разметки контрола
 
 }
+
+
+
+//console.log( '[ BaseControl::Регистрация событий в EventHandlers ]' );
+
+bobber.eventHandlerTypes.register( 'control-modifiers-ready', async e => {
+
+	let { currentTarget, target } = e;
+
+	let element = target.closest( '[data-control]' );
+
+	if( !element ) return;
+
+	let name = element?.dataset?.control;
+
+	if( !name ) return;
+
+	let command = `control:control-modifiers-ready[${name}]`;
+
+	return await EventHandlers.triggerNodeHandlers( currentTarget, command, element, e );
+
+});
+
 
 
 //console.log( '[ BaseControl:: Инициализация модуля ]' );

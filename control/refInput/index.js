@@ -29,10 +29,6 @@ class RefInput extends Input {
 
         super( prop, opts, parent );
 
-		prop[ 'inputMode' ] ??= 'none';
-
-		prop.buttons[ 'keyboard' ] ??= true;
-
 		prop[ 'pathRef' ] ??= prop.pathData + 'Ref';
 
 		prop[ 'placeholder' ] ??= 'Выберите значение из списка',
