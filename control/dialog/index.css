@@ -14,8 +14,12 @@
 	box-shadow: 0 0 20px rgba(0,0,0,0.2);
 
 	min-width: 300px;
+
 	max-width: calc(100vw - var(--space-block) * 2 ); 
-	max-height: calc( 100vh - var(--space-block) * 2 ); 
+	max-width: calc( 100dvw - var(--space-block) * 2 );
+
+	max-height: calc( 100vh - var(--space-block) * 2 );
+	max-height: calc( 100dvh - var(--space-block) * 2 );
 
 	&{
 

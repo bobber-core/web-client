@@ -41,7 +41,7 @@ class SelectionPopover{
 
 			container.style.positionAnchor = this.anchorName; // ++ 2026-60-11
 
-			{ // Отслеживание позиции открытия и изменение позиции при скроле
+			{ // Отслеживание позиции открытия и изменение позиции при скроле / появлении клавиатуры
 
 				container.addEventListener( 'toggle', e => {
 
@@ -52,6 +52,17 @@ class SelectionPopover{
 					}
 
 				}, { signal } );
+
+				// <<++ 2026-12-07 -> При добавлении клавиатуры на мобилке
+				let updateGeometry = () => setflipped( container );
+
+				if( window.visualViewport ){
+
+					window.visualViewport.addEventListener( 'resize', updateGeometry, { signal } );
+					window.visualViewport.addEventListener( 'scroll', updateGeometry, { signal } );
+
+				}
+				// ++>> 2026-12-07
 
 				let flipObserver = this.flipObserver = new IntersectionObserver( entries => {
 
@@ -84,13 +95,26 @@ class SelectionPopover{
 
 					if( boundRectNode && boundRectParent && boundRectNode.height > 0 ){
 
+						// <<++ 2026-12-07 -> При добавлении клавиатуры на мобилке 
+						let vpHeight = window.visualViewport?.height ?? window.innerHeight;
+						let vpTop = window.visualViewport?.offsetTop ?? 0;
+						// ++>> 2026-12-07
+
 						let isFlipped = boundRectNode.top < boundRectParent.top;
 
-						// На случай первого рендера, если браузер выкинул его вверх из-за нехватки места снизу
-						if( !isFlipped && ( boundRectParent.bottom + boundRectNode.height > window.innerHeight )){
+						// <<-+ 2026-12-07 -> При добавлении клавиатуры на мобилке 
+						// --// На случай первого рендера, если браузер выкинул его вверх из-за нехватки места снизу
+						// --if( !isFlipped && ( boundRectParent.bottom + boundRectNode.height > window.innerHeight )){
+
+						// --	// Если снизу места меньше, чем сверху — переворачиваем вверх
+						// --	let spaceBelow = window.innerHeight - boundRectParent.bottom;
+
+						// На случай первого рендера или появления клавиатуры, если снизу не хватает места
+						if( !isFlipped && ( boundRectParent.bottom + boundRectNode.height > vpHeight ) ){
 
 							// Если снизу места меньше, чем сверху — переворачиваем вверх
-							let spaceBelow = window.innerHeight - boundRectParent.bottom;
+							let spaceBelow = vpHeight - boundRectParent.bottom;
+						// -+>> 2026-12-07
 							let spaceAbove = boundRectParent.top;
 							if( spaceAbove > spaceBelow ) isFlipped = true;
 
@@ -103,11 +127,25 @@ class SelectionPopover{
 						let padding = 15;
 
 						if (isFlipped) {
-							// Свободное место от верха инпута до верхнего края экрана
-							maxHeight = boundRectParent.top - padding; 
+
+							// <<-+ 2026-12-07
+							// --// Свободное место от верха инпута до верхнего края экрана
+							// --maxHeight = boundRectParent.top - padding; 
+
+							// Свободное место от верха инпута до верхнего края видимого экрана
+							maxHeight = boundRectParent.top - vpTop - padding;
+							// -+>> 2026-12-07
+
 						} else {
-							// Свободное место от низа инпута до нижнего края экрана
-							maxHeight = window.innerHeight - boundRectParent.bottom - padding;
+
+							// <<-+ 2026-12-07
+							// --// Свободное место от низа инпута до нижнего края экрана
+							// --maxHeight = window.innerHeight - boundRectParent.bottom - padding;
+
+							// Свободное место от низа инпута до нижнего края видимого экрана (или верха клавиатуры)
+							maxHeight = vpHeight - boundRectParent.bottom - padding;
+							// -+>> 2026-12-07
+
 						}
 
 						// Защита от отрицательных значений

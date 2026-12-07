@@ -147,6 +147,7 @@ class Input extends BaseControl{
 
         prop[ 'buttons' ] ??= {};
 		prop[ 'controlType' ] ??= 'text'; // text, number
+		prop[ 'inputMode' ] ??= undefined; // text, decimal, numeric, none и др. // ++ 2026-12-07 При добавлении клавиатуры на мобилке
         prop[ 'autocomplete' ] ??= 'off';
 		prop[ 'layout' ] ??= 'stacked'; // inline ( легенда слева ), stacked ( легенда сверху ), adaptive ( на мобиле сверху, на десктопе слева )
 		prop[ 'readOnly' ] ??= false;
@@ -376,6 +377,14 @@ class Input extends BaseControl{
 
 		if( 'clear'  in buttons ) fieldGroupNode.append( controlCore.buildControlButton( { role: 'clear', text: "✖" }, this ) );
 
+		if( buttons?.keyboard && !readOnly ){
+
+			let keyboardBtn = nodes.keyboardBtn = controlCore.buildControlButton( { icon: 'bi-keyboard', role: 'keyboard' }, this );
+
+			fieldGroupNode.append( keyboardBtn );
+
+		}
+
 
         bodyNode.append( fieldGroupNode );
 
@@ -406,6 +415,9 @@ class Input extends BaseControl{
 
 
 		input.autocomplete = prop.autocomplete;
+
+
+		if( prop.inputMode ) input.inputMode = prop.inputMode; // ++ 2026-12-07 При добавлении клавиатуры на мобилке
 
 		if( prop.placeholder ) input.placeholder = prop.placeholder;
 
@@ -534,6 +546,23 @@ class Input extends BaseControl{
 		let { fieldGroup, label } = this.nodes;
 
 		let handlers = this.eventHandlers = this.getParentEventHandlers( container );
+
+
+		handlers.button( 'keyboard', 'pointerdown', ( button, ctx ) => {
+
+			if( bobber.elementInstances.get( button ) !== this ) return;
+
+			ctx.originalEvent.preventDefault(); // <- Не даём браузеру увести фокус из инпута при тапе на кнопку
+
+		}, this, scopeNameClass );
+
+		handlers.button( 'keyboard', 'click', ( button, ctx ) => {
+
+			if( bobber.elementInstances.get( button ) !== this ) return;
+
+			this.showVirtualKeyboard();
+
+		}, this, scopeNameClass );
 
 		handlers.button( 'clear', 'click', ( button, ctx ) => {
 
@@ -744,6 +773,8 @@ class Input extends BaseControl{
 
 			nodes.label.textContent = this.displayValue;
 
+			if( nodes.keyboardBtn ) nodes.keyboardBtn.hidden = false;
+			
 			container.classList.remove( 'focus' );
 
 			//this.#isEditing = false; // -- 2026-11-27 Перенёс выше
@@ -1132,7 +1163,6 @@ class Input extends BaseControl{
 
 	}
 
-
 	normalizeValue( value ){ // приводит значение к правильному типу
 
 		let finalValue = value;
@@ -1165,6 +1195,35 @@ class Input extends BaseControl{
 
 	}
 
+
+	showVirtualKeyboard(){
+
+		let { input, fieldGroup, keyboardBtn } = this.nodes;
+
+		if( !input || !fieldGroup ) return;
+
+		// Включаем экранную клавиатуру в соответствии с типом контрола
+		input.inputMode = this.prop.controlType === 'number' ? 'decimal' : 'text';
+
+		// Передергиваем фокус строго ВНУТРИ fieldGroup (который внутри this.container),
+		// чтобы focusout не вышел наружу и не триггернул закрытие или коммит в CompositeControl
+		fieldGroup.setAttribute( 'tabindex', '0' );
+		fieldGroup.focus();
+
+		// Синхронно возвращаем фокус в input в рамках пользовательского клика (важно для iOS Safari)
+		input.focus();
+		fieldGroup.removeAttribute( 'tabindex' );
+
+		if( keyboardBtn ) keyboardBtn.hidden = true;
+
+		// Подскролливаем контрол в центр видимой области над поднявшейся клавиатурой
+		core.queueMacrotask( () => {
+
+			this.container?.scrollIntoView?.( { behavior: 'smooth', block: 'center' } );
+
+		}, 150 );
+
+	}
 
 	validate( value = this.value ){
 
@@ -1471,7 +1530,8 @@ export { Input };
 		title: "Простой инпут",						-> Заголово выводится в легенду
 		controlType: 'text',						-> Тип значения. варианты: text, number. default - text
 		icon: "bi-person-fill",						-> Иконка, вывадиться слева в самом начале
-		buttons: { clear: true },					-> Выводиь кнопку очистки ( крестик справа )
+		buttons: { clear: true, keyboard: false },	-> Кнопки контрола: clear (очистка), keyboard (ручной вызов клавиатуры при inputMode: 'none')
+		inputMode: undefined,						-> Режим виртуальной клавиатуры на мобильных: text, decimal, numeric, none и др.
 		showLegend: true,							-> Выводить или нет легенду. default - Boolean( prop?.title )
 		readOnly: false,							-> Только просмотр, запрет редакирования
 		layout: 'stacked',							-> Варианты: inline, stacked, adaptive. default - stacked

@@ -439,7 +439,12 @@ class DateInput extends Input {
 
 		super( prop, opts, parent );
 
+		prop[ 'inputMode' ] ??= 'none';
+
+		prop.buttons[ 'keyboard' ] ??= true;
+
 		prop[ 'format' ] ??= prop.content ?? 'date';
+
 		prop[ 'placeholder' ] ??= this.formatConfig.placeholder;
 
 	}
@@ -732,9 +737,11 @@ export { DateInput, dateUtils };
 		title: "Дата (календарь только по кнопке)",
 		format: "date",
 		showUponActivation: false,				-> При клике в поле пикер НЕ откроется (удобно для быстрого ручного ввода), но откроется по клику на иконку календаря
+		inputMode: "none",						-> Режим виртуальной клавиатуры: по умолчанию 'none' (клавиатура не вылезает сама, вызывается по кнопке keyboard)
 		buttons: {
 			clear: true,
 			calendar: true						-> Явное управление кнопкой календаря. Если передать false — пикер отключится полностью
+			keyboard: true						-> Кнопка вызова экранной клавиатуры на мобильных устройствах. default - true
 		},
 		pathData: "data.manualDateInput"
 	},
