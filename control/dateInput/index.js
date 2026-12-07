@@ -469,6 +469,17 @@ class DateInput extends Input {
 
 			}
 
+			let hasVirtualKeyboard = prop.modifiers.some( m => m.name === 'inputVirtualKeyboard' );
+
+			if( !hasVirtualKeyboard ){
+
+				prop.modifiers.push({
+					name: 'inputVirtualKeyboard',
+					path: '/lib/bobber/control/input/'
+				});
+
+			}
+
 		}
 
 		if( prop.presets ){

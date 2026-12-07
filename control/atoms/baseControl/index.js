@@ -228,7 +228,7 @@ class BaseControl{
 
 	}
 
-	initModifiers__delete(){ // -- 2026-12-07 При добавлении модификатора виртуальной клавиатуры
+	initModifiers(){
 
 		if( !this.prop.modifiers ) return;
 
@@ -261,31 +261,6 @@ class BaseControl{
 
 	}
 
-	initModifiers(){ // ++ 2026-12-07
-
-		let { modifiers = [] } = this.prop;
-
-		this.modifiers ??= {};
-
-		this.wait.runTrack( [ 'controlBusy', 'controlReady' ], async () => {
-
-			if( modifiers.length > 0 ){
-
-				await this.addModifiers( modifiers );
-
-			}
-
-			if( this.container ){
-
-				await EventHandlers.emitAwait( this.container, 'control-modifiers-ready', {
-					control: this
-				});
-
-			}
-
-		});
-
-	}
 
 	async addModifiers( configs = [] ){
 
@@ -415,30 +390,6 @@ class BaseControl{
 	// getContainer -> buildContainerNodes // Создание разметки контрола
 
 }
-
-
-
-//console.log( '[ BaseControl::Регистрация событий в EventHandlers ]' );
-
-bobber.eventHandlerTypes.register( 'control-modifiers-ready', async e => {
-
-	let { currentTarget, target } = e;
-
-	let element = target.closest( '[data-control]' );
-
-	if( !element ) return;
-
-	let name = element?.dataset?.control;
-
-	if( !name ) return;
-
-	let command = `control:control-modifiers-ready[${name}]`;
-
-	return await EventHandlers.triggerNodeHandlers( currentTarget, command, element, e );
-
-});
-
-
 
 //console.log( '[ BaseControl:: Инициализация модуля ]' );
 

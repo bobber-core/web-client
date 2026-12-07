@@ -278,7 +278,16 @@ class Input extends BaseControl{
 			}
 
 
-			if( config ) replaceConfigModifier( config );
+			if( config ){
+
+				replaceConfigModifier( config );
+
+				replaceConfigModifier({
+					name: 'inputVirtualKeyboard',
+					path: '/lib/bobber/control/input/'
+				});
+
+			}
 
 		}
 

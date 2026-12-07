@@ -920,17 +920,6 @@ class DateCalendarPickerModifier extends BaseModifier {
 
 		}, this, scopeNameClass );
 
-		handlers.control( `${this.name}`, 'control-modifiers-ready', async ( container, ctx ) => {
-
-			if( ctx.originalEvent.detail.control !== this.control ) return;
-
-			await this.control.addModifier({
-				name: 'inputVirtualKeyboard',
-				path: '/lib/bobber/control/input/'
-			});
-
-		}, this, scopeNameClass );
-
 		handlers.control( `${this.name}`, 'input-activate-editing', ( container, ctx ) => {
 
 			if( ctx.originalEvent.detail.control !== this.control ) return;

@@ -215,22 +215,6 @@
 
 				}
 
-				&[ data-role=keyboard ]{
-
-					display: none;
-
-					@media (pointer: coarse){
-
-						:scope.focus &:not([hidden]){
-
-							display: flex;
-
-						}
-
-					}
-
-				}
-
 			}
 
 			> [ data-area=field ]{
