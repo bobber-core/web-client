@@ -43,6 +43,7 @@ constructor( prop, opts, parentControl )
 * bobber.nodeContexter (WeakMap) — связывает DOM-узел [data-control] с инстансом контрола.
 * bobber.elementInstances (WeakMap) — связывает внутренние кнопки и области ([data-role], [data-area]) с инстансом контрола.
 * Автоочистка: глобальный MutationObserver на body при удалении узла автоматически вызывает control.disconnect() и bobber.untrackNodes().
+* Программное добавление модификаторов: `control.addModifier( config )` / `control.addModifiers( configs )` (с дедупликацией и трекингом в `wait`). После загрузки стартового набора контрол эмитит `control-modifiers-ready`, позволяя модификаторам подключать зависимые модификаторы вдогонку.
 
 
 ## 2.4. Событийная модель (EventHandlers)
@@ -62,6 +63,7 @@ constructor( prop, opts, parentControl )
 * controlBusy — при переходе 0 -> 1 включает toggleSkeletonState( true ), при возврате N -> 0 выключает скелетон и вызывает syncDisplayValue().
 * controlLosesFocus — удерживает перехват фокуса соседним контролом, пока текущий завершает асинхронные операции при потере фокуса.
 * Трекинг асинхронных задач: this.wait.runTrack( [ 'controlBusy', 'controlReady' ], async () => { ... } ).
+
 
 
 ## 2.6. Составные контролы (CompositeControl)
@@ -166,8 +168,9 @@ https://raw.githubusercontent.com/bobber-core/web-client/main/control/dateRange/
 * Модификатор относительных дат для DateInput:
 https://raw.githubusercontent.com/bobber-core/web-client/main/control/dateInput/modifiers/dateRelativePresets/index.js
 
-* Модификатор плавающей кнопки виртуальной клавиатуры (подключается автоматически из inputSelectionFromList и dateCalendarPicker):
+* Модификатор плавающей кнопки виртуальной клавиатуры (подключается автоматически по control-modifiers-ready):
 control/input/modifiers/inputVirtualKeyboard/index.js
+
 
 
 ## Контейнеры, списки и оверлеи
