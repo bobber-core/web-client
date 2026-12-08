@@ -56,6 +56,8 @@ class CompositeControl extends BaseControl {
 		this.wait.controlReady.incOne();
 
 		prop.layout ??= 'stacked';
+		prop.childrenLayout ??= 'inline';
+
 		prop.readOnly ??= false;
 		prop.showLegend ??= Boolean( prop?.title );
 		prop.atomic ??= true;
@@ -142,7 +144,7 @@ class CompositeControl extends BaseControl {
 		if( this.container ) return this.container;
 
 		let { prop, nodes } = this;
-		let { title, showLegend, readOnly, className, layout, orientation, icon, buttons = {} } = prop;
+		let { title, showLegend, readOnly, className, layout, childrenLayout, icon, buttons = {} } = prop;
 
 		let container = this.container = controlCore.buildControlContainer( prop, 'div', this );
 
@@ -151,7 +153,7 @@ class CompositeControl extends BaseControl {
 		if( className ) container.classList.add( className );
 		if( layout ) container.setAttribute( 'data-layout', layout );
 		if( readOnly ) container.setAttribute( 'readonly', '' );
-		if( orientation ) container.dataset.orientation = orientation;
+		if( childrenLayout ) container.dataset.childrenLayout = childrenLayout;
 
 		if( showLegend ){
 

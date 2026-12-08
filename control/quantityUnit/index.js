@@ -119,7 +119,7 @@ export { QuantityUnit };
 		name: 'weight',
 		type: 'bobber.quantityUnit',
 		title: 'Вес товара',
-		layout: 'stacked',
+		layout: 'stacked',						-> Раскладка legend/body: inline, stacked, adaptive. default - 'stacked'
 		pathData: 'data.weight',				-> Запишет объект { amount: 100, unit: 'kg', unitRef: {...} }
 		pathEntityList: 'enums.units',			-> Справочник единиц измерения
 		placeholder: 'Не указано',

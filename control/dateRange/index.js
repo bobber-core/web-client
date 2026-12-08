@@ -60,6 +60,7 @@ class DateRange extends CompositeControl {
 		prop.allowOpenBounds ??= true;
 		prop.rangeSeparator ??= '-';
 		prop.presets ??= true;
+		prop.childrenLayout ??= 'adaptive';
 
 		super( prop, opts, parent );
 
@@ -486,7 +487,8 @@ export { DateRange };
 		type: "bobber.dateRange",				-> Тип контрола в фабрике bobber.controls
 		title: "Период отчёта",					-> Заголовок, выводится в легенду
 		format: "date",							-> Режим дочерних DateInput: date, datetime, month, year, time. default - 'date'
-		layout: "stacked",						-> Варианты: inline, stacked, adaptive. default - 'stacked'
+		layout: "stacked",						-> Раскладка legend/body: inline, stacked, adaptive. default - 'stacked'
+		childrenLayout: "adaptive",				-> Раскладка вложенных полей: inline, stacked, adaptive. default - 'adaptive'
 		presets: true,							-> Включает пресеты периодов и границ. default - true
 		allowOpenBounds: true,					-> Разрешать ввод только одной границы ( «от ...» / «до ...» ). default - true
 		rangeSeparator: "—",					-> Разделитель в режиме просмотра. default - '—'

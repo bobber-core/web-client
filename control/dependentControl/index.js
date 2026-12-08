@@ -27,6 +27,7 @@ class DependentControl extends CompositeControl {
 		prop.displaySeparator ??= ': ';
 		prop.caseKeyField ??= 'name';
 		prop.requireSlave ??= true;
+		prop.childrenLayout ??= 'adaptive';
 
 		super( prop, opts, parent );
 
@@ -566,6 +567,7 @@ export { DependentControl };
 		type: 'bobber.dependentControl',
 		title: 'Расписание',
 		layout: 'stacked',
+		childrenLayout: 'adaptive',				-> Раскладка master и slave: inline, stacked, adaptive. default - 'adaptive'
 		pathData: 'data.schedule',				-> Базовый путь: допишется к относительным путям master и slave
 		displaySeparator: ': ',
 		caseKeyField: 'name',					-> Поле из объекта справочника master для выбора кейса. default - 'name'

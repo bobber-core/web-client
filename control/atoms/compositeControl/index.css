@@ -28,9 +28,16 @@
 				box-shadow: 0 0 4px 3px rgba(from var(--control-border-color-danger, #dc3545) r g b / 0.2);
 			}
 
-			/* Вертикальный вариант расположения вложенных контролов */
-			:scope.focus[data-orientation="vertical"] & {
+			/* Стопка (stacked) */
+			:scope.focus[data-children-layout="stacked"] & {
 				flex-direction: column;
+			}
+
+			/* Адаптивный режим: на мобилке (<= 500px) перестраивается в стопку */
+			@media (max-width: 500px) {
+				:scope.focus[data-children-layout="adaptive"] & {
+					flex-direction: column;
+				}
 			}
 
 			/* Вложенные контролы внутри капсулы (активны только в .focus) */
@@ -49,10 +56,26 @@
 					border-left: 1px solid var(--control-border-color);
 				}
 
-				/* Разделитель по вертикали */
-				:scope[data-orientation="vertical"] & + [data-control] {
-					border-left: none;
-					border-top: 1px solid var(--control-border-color);
+				/* Переопределения для режима стопки (stacked) */
+				:scope[data-children-layout="stacked"] & {
+					flex: 1 1 auto;
+
+					& + [data-control] {
+						border-left: none;
+						border-top: 1px solid var(--control-border-color);
+					}
+				}
+
+				/* Переопределения для адаптивного режима на мобилке (<= 500px) */
+				@media (max-width: 500px) {
+					:scope[data-children-layout="adaptive"] & {
+						flex: 1 1 auto;
+
+						& + [data-control] {
+							border-left: none;
+							border-top: 1px solid var(--control-border-color);
+						}
+					}
 				}
 
 				/* Снимаем внутренние рамки и тени у вложенных field-group */

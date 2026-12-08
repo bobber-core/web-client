@@ -160,10 +160,13 @@ https://raw.githubusercontent.com/bobber-core/web-client/main/control/atoms/comp
 
 * Input (текстовый/числовой ввод, списки, валидация):
 https://raw.githubusercontent.com/bobber-core/web-client/main/control/input/index.js
+
 * RefInput (ссылочный инпут со справочниками):
 https://raw.githubusercontent.com/bobber-core/web-client/main/control/refInput/index.js
+
 * DateInput (ввод даты, времени, месяца, года, списки дат):
 https://raw.githubusercontent.com/bobber-core/web-client/main/control/dateInput/index.js
+
 * QuantityUnit (прикладной композит: число + единица измерения):
 https://raw.githubusercontent.com/bobber-core/web-client/main/control/quantityUnit/index.js
 
