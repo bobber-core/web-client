@@ -25,15 +25,17 @@ class InputVirtualKeyboardModifier extends BaseModifier {
 		keyboardBtn: null
 	};
 
-	#keyboardShown = false;
-
 	#coarseMedia = null;
+
+	#defaultInputMode = undefined;
 
 	constructor( config, control, sequenceNumber ){
 
 		super( config, control, sequenceNumber );
 
 		if( this.control?.prop?.readOnly ) return;
+
+		this.#defaultInputMode = control.prop.inputMode;
 
 		this.#coarseMedia = window.matchMedia?.( '(pointer: coarse)' ) ?? null;
 
@@ -72,7 +74,8 @@ class InputVirtualKeyboardModifier extends BaseModifier {
 			title: 'Показать клавиатуру'
 		}, this.control );
 
-		// Ставим слева от кнопки списка или календаря, если они уже есть в fieldGroup
+		btn.hidden = true;
+
 		let anchorBtn = fieldGroup.querySelector( '[data-role="list"], [data-role="calendar"]' );
 
 		if( anchorBtn ){
@@ -115,8 +118,6 @@ class InputVirtualKeyboardModifier extends BaseModifier {
 
 			if( ctx.originalEvent.detail.control !== this.control ) return;
 
-			this.#keyboardShown = false;
-
 			if( this.#isCoarsePointer() ){
 
 				this.control.prop.inputMode = 'none';
@@ -127,9 +128,21 @@ class InputVirtualKeyboardModifier extends BaseModifier {
 
 				}
 
+				if( this.nodes.keyboardBtn ){
+
+					this.nodes.keyboardBtn.hidden = false;
+
+				}
+
 			} else {
 
-				delete this.control.prop.inputMode;
+				this.control.prop.inputMode = this.#defaultInputMode;
+
+				if( this.nodes.keyboardBtn ){
+
+					this.nodes.keyboardBtn.hidden = true;
+
+				}
 
 			}
 
@@ -141,7 +154,11 @@ class InputVirtualKeyboardModifier extends BaseModifier {
 
 			if( ctx.isStopped ) return;
 
-			this.#keyboardShown = false;
+			if( this.nodes.keyboardBtn ){
+
+				this.nodes.keyboardBtn.hidden = true;
+
+			}
 
 			if( this.#isCoarsePointer() ){
 
@@ -149,7 +166,7 @@ class InputVirtualKeyboardModifier extends BaseModifier {
 
 			} else {
 
-				delete this.control.prop.inputMode;
+				this.control.prop.inputMode = this.#defaultInputMode;
 
 			}
 
@@ -161,40 +178,34 @@ class InputVirtualKeyboardModifier extends BaseModifier {
 
 		let { control } = this;
 
-		if( !control.isEditing() ){
+		let { input, fieldGroup } = control.nodes;
 
-			control.activateEditing( { reason: 'virtualKeyboard' } );
+		if( !input || !fieldGroup ) return;
+
+		let targetMode = this.#defaultInputMode ?? ( control.prop.controlType === 'number' ? 'decimal' : 'text' );
+
+		control.prop.inputMode = targetMode;
+
+		input.inputMode = targetMode;
+
+		// Перещёлкиваем фокус строго внутри fieldGroup в рамках пользовательского клика (важно для iOS Safari)
+		fieldGroup.setAttribute( 'tabindex', '0' );
+		fieldGroup.focus();
+
+		input.focus();
+		fieldGroup.removeAttribute( 'tabindex' );
+
+		if( this.nodes.keyboardBtn ){
+
+			this.nodes.keyboardBtn.hidden = true;
 
 		}
 
 		core.queueMacrotask( () => {
 
-			let { input, fieldGroup } = control.nodes;
+			control.container?.scrollIntoView?.( { behavior: 'smooth', block: 'center' } );
 
-			if( !input || !fieldGroup ) return;
-
-			this.#keyboardShown = true;
-
-			let targetMode = control.prop.controlType === 'number' ? 'decimal' : 'text';
-
-			control.prop.inputMode = targetMode;
-
-			input.inputMode = targetMode;
-
-			// Перещёлкиваем фокус строго внутри fieldGroup, чтобы не триггернуть focusout контрола
-			fieldGroup.setAttribute( 'tabindex', '0' );
-			fieldGroup.focus();
-
-			input.focus();
-			fieldGroup.removeAttribute( 'tabindex' );
-
-			core.queueMacrotask( () => {
-
-				control.container?.scrollIntoView?.( { behavior: 'smooth', block: 'center' } );
-
-			}, 150 );
-
-		});
+		}, 150 );
 
 	}
 
@@ -226,42 +237,13 @@ export default InputVirtualKeyboardModifier;
 	=============================================================================
 	Подавляет автоматический вызов экранной клавиатуры (inputMode = 'none')
 	при входе в редактирование на сенсорных устройствах (pointer: coarse)
-	и добавляет в fieldGroup кнопку с иконкой клавиатуры слева от кнопок
+	и показывает в fieldGroup кнопку с иконкой клавиатуры слева от кнопок
 	списка (list) и календаря (calendar) для принудительного вызова клавиатуры.
 
-	Кнопка присутствует в DOM всегда (если контрол не readOnly), но отображается
-	только при @media (pointer: coarse), включая эмуляцию мобильных устройств
-	в DevTools браузера.
+	Кнопка скрыта в состоянии покоя и после вызова клавиатуры, отображается
+	только в режиме редактирования на устройствах с @media (pointer: coarse).
 
 	Подключается автоматически в attachAutoModifiers() у bobber.input (при наличии
 	списка выбора) и bobber.dateInput (при включённом календаре).
-
-*/
-
-
-
-/*
-
-// СЛЕДУЮЩИЙ ШАГ //
-
-Бро, надо исправить принцип вывода клавиатуры в мобильном.
-
-Основная суть проблемы. у меня инпут контролы в состоянии покоя отобажают значение в лабел
-Когда инпут (простой инпут, реф инпут, дате инпут) подучает фокус, он подменяет лабел на тег инпут
-В этот момент на мобилках вылезает клавиатура. вся проблемв в том, что
-у рем импута, дате импута и в случае если ест список выбора у обычного открывается селектион поповер-кнопку
-и начинается дерготня на экране. привсём притом что в основном для календаря ввод с клавы ненужен вовсе (там из календаря выбор)
-у реф тоже в целом бывают случаи когда не нужно вводить просто выбрать из списка, у обычного импута тоже такая ситуация может быть
-чтобы этой дергатни небыло я отключил вывод клавиатуры автоматически, и сделал тултип который вываливант кнопку с клавиатурой 
-который её вызывает принудительно. но по ряду причин тултип выглядит не спортивно (попвер может перепрыгивать и закрывать этот тултип)
-ну и просто смотрица не особо. в связи с этим и думаю будет лучше просто добавить эту кнопку в конец инпута рядом с кнопкой открытия списка (слева)
-которую добавляю InputSelectionFromListModifier и кнопкой календаря которую добавляет DateCalendarPickerModifier
-Всю пьянку с тултипом удалить, в модификаторе просто настроить вывод кнопки и отработку по ней клика.
-Эта кнопка должна подключаться всегда, а отображаться только на мобильных устройствах. в том числе и на компьютере когда переключаем
-режимы при тесировании через иснтрументы разработчика
-
-
-
-
 
 */

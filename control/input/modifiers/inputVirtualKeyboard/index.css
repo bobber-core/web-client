@@ -6,7 +6,7 @@
 
 	@media ( pointer: coarse ) {
 
-		[data-role="virtual-keyboard"] {
+		[data-role="virtual-keyboard"]:not( [hidden] ) {
 			display: flex;
 		}
 
