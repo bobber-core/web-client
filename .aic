@@ -2,7 +2,11 @@
 
 # .aic - Архитектурная карта bobber — Архитектурная карта и инструкция для нейросети по библиотеке bobber
 Репозиторий: https://github.com/bobber-core/web-client
-Базовый путь для загрузки файлов: https://raw.githubusercontent.com/bobber-core/web-client/main
+
+Базовый путь для загрузки файлов:
+https://raw.githubusercontent.com/bobber-core/web-client/main
+
+
 
 ## 1. Протокол работы с нейросетью
 
@@ -11,8 +15,6 @@
    3. Пиши код строго в архитектуре bobber: нативный ES-модульный JavaScript без сторонних библиотек и фреймворков, чистый DOM API, EventHandlers, WaitGate, core и controlCore.
    4. В конце каждого нового или обновлённого ключевого файла сохраняй блок комментариев с описанием, параметрами prop и примерами конфигурации.
    5. **Короткие блоки кода и формат text:** Не выводи длинные монолитные блоки кода (более 60–80 строк) — разбивай крупные файлы и длинные функции на несколько последовательных компактных блоков кода. Все ссылки и фрагменты для обновления `.aic` всегда оборачивай в блок с языком `text` (не `markdown`), чтобы фронтенд чата не обрезал URL.
-
-
    
    
 ## 2. Базовые принципы архитектуры bobber
@@ -166,6 +168,8 @@ https://raw.githubusercontent.com/bobber-core/web-client/main/control/dateRange/
 * Модификатор относительных дат для DateInput:
 https://raw.githubusercontent.com/bobber-core/web-client/main/control/dateInput/modifiers/dateRelativePresets/index.js
 
+* Модификатор плавающей кнопки виртуальной клавиатуры (автоподключение для списков и календарей):
+https://raw.githubusercontent.com/bobber-core/web-client/main/control/input/modifiers/inputVirtualKeyboard/index.js
 
 
 ## Контейнеры, списки и оверлеи

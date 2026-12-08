@@ -713,56 +713,6 @@ class Input extends BaseControl{
 
 		}, this, scopeNameClass );
 
-		handlers.control( `${prop.name}`, 'input-deactivate-editing_____', async ( container, ctx ) => {
-
-			if( ctx.originalEvent.detail.control !== this ) return;
-
-			this.validation?.destroy(); // <-- Убиваем инстанс валидации и чистим память
-
-
-			//console.log( [ `control.input-deactivate-editing.${scopeNameClass}` ], { container, ctx } );
-
-			let { reason } = ctx.originalEvent.detail;
-
-
-			let { nodes } = this;
-
-			let { fieldGroup, field, input } = nodes;
-
-
-			this.syncDataValue( reason ); // Фиксируем изменения в данные ( если они были )
-
-
-			if( !prop.readOnly ){
-
-				field.setAttribute( 'tabindex', '0' );
-				//field.focus();
-
-			}
-
-			fieldGroup.removeAttribute( 'tabindex' );
-
-
-			this.#isEditing = false; // ++ 2026-11-27 Перенёс из низа, до удаления инпута
-
-			bobber.abortController.abort( input ); // Убиваем все подписки инпута
-
-			input?.remove?.();
-
-			nodes.input = null;
-
-
-			nodes.label.textContent = this.displayValue;
-
-			if( nodes.keyboardBtn ) nodes.keyboardBtn.hidden = false;
-			
-			container.classList.remove( 'focus' );
-
-			//this.#isEditing = false; // -- 2026-11-27 Перенёс выше
-
-
-        }, this, scopeNameClass );
-
 		handlers.control( `${prop.name}`, 'input-deactivate-editing', async ( container, ctx ) => {
 
 			if( ctx.originalEvent.detail.control !== this ) return;

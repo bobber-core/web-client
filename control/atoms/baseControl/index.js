@@ -262,46 +262,6 @@ class BaseControl{
 	}
 
 
-	async addModifiers( configs = [] ){
-
-		if( !Array.isArray( configs ) || configs.length === 0 ) return [];
-
-		return Promise.all( configs.map( config => this.addModifier( config ) ) );
-
-	}
-
-	async addModifier( config ){
-
-		if( !config?.name ) return null;
-
-		this.modifiers ??= {};
-
-		let { name } = config;
-
-		if( this.modifiers[ name ] ) return this.modifiers[ name ];
-
-		await this.wait.runTrack( [ 'controlBusy', 'controlReady' ], async () => {
-
-			let ModifierClass = await bobber.modifiers.get( config );
-
-			if( !ModifierClass || this.modifiers[ name ] ) return;
-
-			let sequenceNumber = Object.keys( this.modifiers ).length + 1;
-
-			this.modifiers[ name ] = new ModifierClass( config, this, sequenceNumber );
-
-		});
-
-		return this.modifiers[ name ] ?? null;
-
-	}
-
-
-
-
-
-
-
 	initStrategy( type, config, callback ){
 
 		this.strategies ??= {};
