@@ -128,6 +128,11 @@ class BaseControl{
 
 	}
 
+	getFocusRoot(){
+
+		return this;
+
+	}
 
 	getParentEventHandlers( container ){
 
@@ -354,3 +359,23 @@ class BaseControl{
 //console.log( '[ BaseControl:: Инициализация модуля ]' );
 
 export { BaseControl };
+
+
+
+/* Описание, API
+
+	BaseControl — базовый класс всех контролов bobber.js.
+	Сигнатура конструктора: constructor( prop, opts, parent )
+
+	Основные свойства и методы:
+	- this.wait — реестр гейтов WaitGate (controlReady, controlBusy, controlLosesFocus)
+	- this.nodes — реестр DOM-узлов контрола
+	- getParentEventHandlers( container ) — получение/инициализация шины EventHandlers
+	- closestControl( target ) — поиск родительского контрола в иерархии
+	- getFocusRoot() — возвращает атомарного владельца фокуса (по умолчанию this; переопределяется родительским CompositeControl при atomic: true)
+	- displayItems( items, opts, imap, parentNode ) / attachItems() — рендер и привязка дочерних контролов
+	- warmup() — прогрев модификаторов без монтирования в DOM
+	- switchOpts( newOpts, withDependencies, applyCallbacks ) — переключение контекста данных
+	- disconnect() — очистка обработчиков, модификаторов, детей и узлов
+
+*/

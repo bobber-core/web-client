@@ -611,7 +611,10 @@ class Input extends BaseControl{
 
 			let relatedControlContainer = ctx.originalEvent?.relatedTarget?.closest( '[data-control]' );
 
-			let relatedControl = bobber.nodeContexter.get( relatedControlContainer );
+			// <<--++ 2026-12-08 Отлов ухода фокуса с композита
+			//-- let relatedControl = bobber.nodeContexter.get( relatedControlContainer );
+			let relatedControl = bobber.nodeContexter.get( relatedControlContainer )?.getFocusRoot?.();
+			// --++>> 2026-12-08
 
 			// Джентльменское соглашение: если у прошлого контрола есть гейт focusOut — ждём его!
 

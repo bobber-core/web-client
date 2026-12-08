@@ -46,7 +46,7 @@ class CompositeControl extends BaseControl {
 	#isDirty = false;
 
 	#cachedDisplayValue = '';
-
+	
 	#lastPointerDownEvent = null;
 
 	constructor( prop, opts, parent ){
@@ -239,11 +239,18 @@ class CompositeControl extends BaseControl {
 
 		if( this.prop.atomic ){
 
+			this.controlsList.forEach( child => {
+
+				child.getFocusRoot = () => this.getFocusRoot();
+
+			});
+
 			this.initIsolator();
 
 		}
 
 	}
+
 
 	destroyChildren(){
 
@@ -350,6 +357,30 @@ class CompositeControl extends BaseControl {
 
 		}, this, scopeNameClass );
 
+		handlers.area( 'field-group', 'pointerdown', ( area, ctx ) => {
+
+			if( area !== this.nodes.fieldGroup ) return;
+			if( !this.#isEditing ) return;
+
+			let e = ctx.originalEvent;
+			if( e.button !== 0 ) return;
+
+			let interactive = e.target.closest( 'input, textarea, select, button, [tabindex]:not([tabindex="-1"])' );
+
+			if( !interactive ){
+
+				e.preventDefault();
+
+				if( !this.container?.contains( document.activeElement ) ){
+
+					this.focusFirstEmptyOrInvalid();
+
+				}
+
+			}
+
+		}, this, scopeNameClass );
+
 		handlers.area( 'field', 'pointerdown', ( area, ctx ) => {
 
 			if( bobber.elementInstances.get( area ) !== this ) return;
@@ -383,7 +414,11 @@ class CompositeControl extends BaseControl {
 			};
 
 			let relatedControlContainer = ctx.originalEvent?.relatedTarget?.closest?.( '[data-control]' );
-			let relatedControl = bobber.nodeContexter.get( relatedControlContainer );
+
+			// <<--++ 2026-12-08 Отлов ухода фокуса с композита
+			//-- let relatedControl = bobber.nodeContexter.get( relatedControlContainer );
+			let relatedControl = bobber.nodeContexter.get( relatedControlContainer )?.getFocusRoot?.();
+			// --++>> 2026-12-08
 
 			if( relatedControl?.wait?.controlLosesFocus ){
 
@@ -461,6 +496,7 @@ class CompositeControl extends BaseControl {
 		handlers.control( `${prop.name}`, 'focusout', ( el, ctx ) => {
 
 			if( el !== this.container ) return;
+
 			if( !this.#isEditing ) return;
 
 			let { relatedTarget } = ctx.originalEvent;
@@ -470,20 +506,32 @@ class CompositeControl extends BaseControl {
 			let leavingControlNode = ctx.originalEvent.target?.closest?.( '[data-control]' );
 			let leavingControl = bobber.nodeContexter.get( leavingControlNode );
 
+			let { controlLosesFocus } = this.wait;
+
+			controlLosesFocus.incOne();
+
 			let finishFocusOut = () => {
 
 				core.queueMacrotask( async () => {
 
-					if( !this.#isEditing ) return;
-					if( container.contains( document.activeElement ) ) return;
+					try {
 
-					if( this.prop.atomic && this.#isDirty ){
+						if( !this.#isEditing || !this.container ) return;
+						if( this.container.contains( document.activeElement ) ) return;
 
-						await this.tryCommit( 'outFocus' );
+						if( this.prop.atomic && this.#isDirty ){
 
-					} else {
+							await this.tryCommit( 'outFocus' );
 
-						this.deactivateEditing( { reason: 'outFocus' } );
+						} else {
+
+							this.deactivateEditing( { reason: 'outFocus' } );
+
+						}
+
+					} finally {
+
+						controlLosesFocus.doneOne();
 
 					}
 
@@ -491,7 +539,7 @@ class CompositeControl extends BaseControl {
 
 			};
 
-			if( leavingControl?.wait?.controlLosesFocus ){
+			if( leavingControl && leavingControl !== this && leavingControl.wait?.controlLosesFocus ){
 
 				queueMicrotask( () => {
 
@@ -567,11 +615,14 @@ class CompositeControl extends BaseControl {
 		this.#isEditing = false;
 
 		let { container, nodes } = this;
+		if( !container ) return;
+
 		let { fieldGroup } = nodes;
 
 		container.classList.remove( 'focus' );
 
 		let outerClearBtn = fieldGroup?.querySelector( ':scope > button[data-role="clear"]' );
+
 		if( outerClearBtn ) outerClearBtn.hidden = false;
 
 		this.renderViewMode();
@@ -702,11 +753,7 @@ class CompositeControl extends BaseControl {
 
 			this.showValidationError( message );
 
-			if( reason === 'pressEnter' ){
-
-				this.focusFirstEmptyOrInvalid();
-
-			}
+			this.focusFirstEmptyOrInvalid();
 
 			return false;
 
@@ -935,6 +982,8 @@ export { CompositeControl };
 - перехват `input-before-deactivate` с `preventStandard()` для управления фокусом между детьми и прицельный клик через `document.elementFromPoint`.
 
 -- 2026-12-05 -> так же добавили композит `DateRange` (`bobber.dateRange`), работа проверена
+-- 2026-12-08 -> отлажен атомарный уход фокуса (getFocusRoot + controlLosesFocus + возврат фокуса при ошибке валидации)
+
 
 Следующая задача: проектируем и пилим следующие прикладные контролы на базе `CompositeControl` — `DependentControl` (`bobber.dependentControl`) и `FilterRule` (`bobber.filterRule`).
 

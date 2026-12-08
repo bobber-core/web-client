@@ -453,7 +453,7 @@ class DateRange extends CompositeControl {
 bobber.controls.register( 'bobber.dateRange', DateRange );
 
 
-console.log( '[ DateRange:: Инициализация модуля ]' );
+//console.log( '[ DateRange:: Инициализация модуля ]' );
 
 export { DateRange };
 
