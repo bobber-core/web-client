@@ -176,6 +176,9 @@ https://raw.githubusercontent.com/bobber-core/web-client/main/control/dateRange/
 * DependentControl (прикладной композит: ведущий -> ведомый контрол):
 https://raw.githubusercontent.com/bobber-core/web-client/main/control/dependentControl/index.js
 
+* Table (табличный контрол с ленивым редактированием ячеек и поддержкой композитов):
+https://raw.githubusercontent.com/bobber-core/web-client/main/control/table/index.js
+
 
 
 * Модификатор выбора из списка для Input / RefInput:
