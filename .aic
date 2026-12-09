@@ -172,17 +172,30 @@ https://raw.githubusercontent.com/bobber-core/web-client/main/control/quantityUn
 
 * DateRange (прикладной композит: период дат/времени с относительными пресетами):
 https://raw.githubusercontent.com/bobber-core/web-client/main/control/dateRange/index.js
-* Модификатор относительных дат для DateInput:
-https://raw.githubusercontent.com/bobber-core/web-client/main/control/dateInput/modifiers/dateRelativePresets/index.js
 
 * DependentControl (прикладной композит: ведущий -> ведомый контрол):
 https://raw.githubusercontent.com/bobber-core/web-client/main/control/dependentControl/index.js
 
 
 
+* Модификатор выбора из списка для Input / RefInput:
+https://raw.githubusercontent.com/bobber-core/web-client/main/control/input/modifiers/inputSelectionFromList/index.js
+
+* Модификатор множественных значений (чипсы и списки для Input / DateInput):
+https://raw.githubusercontent.com/bobber-core/web-client/main/control/input/modifiers/inputMultipleValues/index.js
+
+* Модификатор множественных ссылочных значений для RefInput:
+https://raw.githubusercontent.com/bobber-core/web-client/main/control/refInput/modifiers/inputMultipleValueRefs/index.js
+
+* Модификатор календаря и пикера времени для DateInput:
+https://raw.githubusercontent.com/bobber-core/web-client/main/control/dateInput/modifiers/dateCalendarPicker/index.js
+
+* Модификатор относительных дат для DateInput:
+https://raw.githubusercontent.com/bobber-core/web-client/main/control/dateInput/modifiers/dateRelativePresets/index.js
 
 * Модификатор плавающей кнопки виртуальной клавиатуры (автоподключение для списков и календарей):
 https://raw.githubusercontent.com/bobber-core/web-client/main/control/input/modifiers/inputVirtualKeyboard/index.js
+
 
 
 ## Контейнеры, списки и оверлеи

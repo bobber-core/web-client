@@ -194,7 +194,17 @@ class InputMultipleValuesModifier extends BaseModifier{
 			detail.finalValue = this.dataValues;
 
 
-			this.control.setValue( '', true );
+			// <<-+ 2026-12-09
+
+			//-- this.control.setValue( '', true );
+
+			core.queueMacrotask( () => {
+
+				this.control.setValue( '', true );
+
+			});
+
+			// -+>> 2026-12-09
 
 
 			//console.log( [ `[InputMultipleValuesModifier] control.data-changing.${this.control.prop.name}` ], { container, ctx } );

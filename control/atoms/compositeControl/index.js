@@ -972,22 +972,3 @@ bobber.controls.register( 'bobber.compositeControl', CompositeControl );
 console.log( '[ CompositeControl:: Инициализация модуля ]' );
 
 export { CompositeControl };
-
-
-/*
-
-Бро, продолжаем разработку библиотеки UI-контролов bobber.js (нативный ES-модульный JS без фреймворков, EventHandlers со всплытием событий, WaitGate, ControlContextIsolator).
-
-Мы уже спроектировали и отладили базовый атом составных контролов `CompositeControl` (`/lib/bobber/control/atoms/compositeControl/index.js`) и первый прикладной контрол `QuantityUnit` (`bobber.quantityUnit`), включая:
-- единый `<label>` в режиме покоя и прогрев дочерних контролов без DOM через `warmup()` + `withHeadlessChildren()`;
-- транзакционность через `ControlContextIsolator` (фиксация в `opts` только при валидности, удержание режима редактирования при ошибке, откат по `Escape`);
-- перехват `input-before-deactivate` с `preventStandard()` для управления фокусом между детьми и прицельный клик через `document.elementFromPoint`.
-
--- 2026-12-05 -> так же добавили композит `DateRange` (`bobber.dateRange`), работа проверена
--- 2026-12-08 -> отлажен атомарный уход фокуса (getFocusRoot + controlLosesFocus + возврат фокуса при ошибке валидации)
-
-
-Следующая задача: проектируем и пилим следующие прикладные контролы на базе `CompositeControl` — `DependentControl` (`bobber.dependentControl`) и `FilterRule` (`bobber.filterRule`).
-
-Напиши, какие актуальные файлы тебе сейчас закинуть для контекста (и с какого контрола стартуем), и погнали!
-*/
