@@ -49,36 +49,23 @@ class DependentControl extends CompositeControl {
 	async warmupSlaveCases(){
 
 		let cases = this.prop.slave?.cases ?? {};
-		let caseKeys = Object.keys( cases );
 
-		await Promise.all(
+		let items = {};
 
-			caseKeys.map( async key => {
+		for( let key of Object.keys( cases ) ){
 
-				let slaveProp = this.buildSlaveProp( key );
+			items[ key ] = this.buildSlaveProp( key );
 
-				if( !slaveProp?.type ) return;
+		}
 
-				await bobber.controls.importPromise( slaveProp.type );
-				let SlaveClass = bobber.controls.get( slaveProp.type );
 
-				if( !SlaveClass ) return;
+		let opts = {};
 
-				let tempSlave = new SlaveClass( slaveProp, {}, this );
+		let callback = () => {};
 
-				try {
+		let payload = { parentControl: this };
 
-					await tempSlave.warmup?.();
-
-				} finally {
-
-					tempSlave.disconnect?.();
-
-				}
-
-			})
-
-		);
+		await controlCore.withHeadlessControls( items, opts, callback, payload );
 
 	}
 
@@ -206,42 +193,29 @@ class DependentControl extends CompositeControl {
 
 	async withHeadlessChildren( callback ){
 
-		let children = [];
+		let masterProp = this.buildMasterProp();
 
-		try {
+		let masterItems = { [ masterProp.name ]: masterProp };
 
-			let masterProp = this.buildMasterProp();
+		let payload = { parentControl: this };
 
-			await bobber.controls.importPromise( masterProp.type );
-			let MasterClass = bobber.controls.get( masterProp.type );
+		let masterCallback = async ( [ master ] ) => {
 
-			if( !MasterClass ) return await callback( [] );
-
-			let master = new MasterClass( masterProp, this.opts, this );
-			children.push( master );
-			await master.warmup?.();
+			if( !master ) return await callback( [] );
 
 			let caseKey = this.resolveCaseKey( master );
+
 			let slaveProp = this.buildSlaveProp( caseKey );
 
-			await bobber.controls.importPromise( slaveProp.type );
-			let SlaveClass = bobber.controls.get( slaveProp.type );
+			let slaveItems = { [ slaveProp.name ]: slaveProp };
 
-			if( SlaveClass ){
+			let slaveICallback = async ( [ slave ] ) => callback( [ master, slave ].filter( Boolean ) );
 
-				let slave = new SlaveClass( slaveProp, this.opts, this );
-				children.push( slave );
-				await slave.warmup?.();
+			return await controlCore.withHeadlessControls( slaveItems, this.opts, slaveICallback, payload );
 
-			}
+		};
 
-			return await callback( children );
-
-		} finally {
-
-			children.forEach( c => c?.disconnect?.() );
-
-		}
+		return await controlCore.withHeadlessControls( masterItems, this.opts, masterCallback, payload );
 
 	}
 
@@ -526,6 +500,45 @@ class DependentControl extends CompositeControl {
 		await super.clear();
 
 	}
+
+
+	async switchOpts( newOpts, withDependencies, applyCallbacks = [] ){
+
+		if( withDependencies ){
+
+			let cases = this.prop.slave?.cases ?? {};
+			let caseItems = {};
+
+			for( let key of Object.keys( cases ) ){
+
+				caseItems[ key ] = this.buildSlaveProp( key );
+
+			}
+
+			await controlCore.withHeadlessControls(
+
+				caseItems,
+				this.opts,
+				async controls => {
+
+					await Promise.all(
+
+						controls.map( c => c.switchOpts?.( newOpts, true, [] ) )
+
+					);
+
+				},
+				{ parentControl: this }
+
+			);
+
+		}
+
+		await super.switchOpts( newOpts, withDependencies, applyCallbacks );
+
+	}
+
+
 
 }
 

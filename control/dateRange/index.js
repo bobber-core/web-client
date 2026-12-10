@@ -16,7 +16,6 @@ import { dateUtils } from '/lib/bobber/control/dateInput/dateUtils.js';
 "use strict";
 
 
-
 const DEFAULT_RANGE_PRESETS = [
 	{ key: 'today',     title: 'Сегодня',       from: 'today',            to: 'today',          formats: [ 'date' ] },
 	{ key: 'todayTime', title: 'Сегодня',		from: 'startOfToday',	  to: 'endOfToday',		formats: [ 'datetime' ] },
@@ -25,7 +24,6 @@ const DEFAULT_RANGE_PRESETS = [
 	{ key: 'thisMonth', title: 'Этот месяц',    from: 'startOfMonth',     to: 'endOfMonth',     formats: [ 'date', 'datetime', 'month' ] },
 	{ key: 'thisYear',  title: 'Этот год',      from: 'startOfYear',      to: 'endOfYear',      formats: [ 'date', 'datetime', 'month', 'year' ] }
 ];
-
 
 const DEFAULT_BOUND_PRESETS = {
 	date: {
@@ -86,9 +84,9 @@ class DateRange extends CompositeControl {
 
 		let { prop } = this;
 
-		let basePath = prop.pathData ?? prop.name;
-		let pathFrom = prop.pathFrom ?? `${basePath}.from`;
-		let pathTo   = prop.pathTo   ?? `${basePath}.to`;
+		let basePath = prop.pathData !== undefined ? prop.pathData : prop.name;
+		let pathFrom = prop.pathFrom ?? ( basePath ? `${basePath}.from` : 'from' );
+		let pathTo   = prop.pathTo   ?? ( basePath ? `${basePath}.to`   : 'to' );
 
 		let pickerContainer = prop.pickerContainer ?? 'tooltip';
 		let pickerPlacement = prop.pickerPlacement ?? 'bottom-center';
@@ -139,6 +137,21 @@ class DateRange extends CompositeControl {
 		let imap = [ 'from', 'to' ];
 
 		return { items, imap };
+
+	}
+
+	async withHeadlessChildren( callback ){
+
+		return await super.withHeadlessChildren( async children => {
+
+			let fromChild = children.find( c => c.prop?.name === 'from' );
+			let toChild   = children.find( c => c.prop?.name === 'to' );
+
+			this.#syncRangeTokensToChildren( fromChild, toChild );
+
+			return await callback( children );
+
+		});
 
 	}
 
@@ -278,7 +291,7 @@ class DateRange extends CompositeControl {
 
 	}
 
-	#syncChildrenRangeTokens()
+	#syncRangeTokensToChildren( fromChild, toChild )
 	{
 
 		let rangePresets = this.getRangePresets();
@@ -297,10 +310,21 @@ class DateRange extends CompositeControl {
 
 		};
 
-		sync( this.getChild( 'from' ), 'from' );
-		sync( this.getChild( 'to' ),   'to' );
+		sync( fromChild, 'from' );
+		sync( toChild,   'to' );
 
 	}
+
+	#syncChildrenRangeTokens()
+	{
+
+		this.#syncRangeTokensToChildren(
+			this.getChild( 'from' ),
+			this.getChild( 'to' )
+		);
+
+	}
+
 
 	async validateComposite(){
 

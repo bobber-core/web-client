@@ -71,7 +71,7 @@ constructor( prop, opts, parentControl )
 ## 2.6. Составные контролы (CompositeControl)
 
 * Наследуется от BaseControl. В режиме покоя рендерит единый label со значением displayValue.
-* Прогрев без отрисовки детей в DOM выполняется через warmup() + withHeadlessChildren( children => ... ).
+* Прогрев без отрисовки детей в DOM и пакетные операции над конфигами `items` выполняются через единый хелпер ядра `controlCore.withHeadlessControls( items, opts, callback, payload )` (поддерживает флаг `virtual: true` и массив `exclude` для пропуска служебных полей без инстанса контрола, а также `prepareItem` для трансформации `prop`).
 * При atomic = true (по умолчанию) при входе в редактирование (activateEditing) оборачивает дочерние контролы в ControlContextIsolator (this.isolator, см. п. 2.7).
 * Перехватывает input-before-deactivate у детей с preventStandard(), чтобы переводить фокус между незаполненными детьми (advanceFocusFromChild), валидировать набор (validateComposite()) и фиксировать транзакцию (tryCommit()), либо откатывать по Escape (rollback()).
 

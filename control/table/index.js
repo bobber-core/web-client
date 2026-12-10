@@ -26,27 +26,37 @@ document.adoptedStyleSheets = [ ...document.adoptedStyleSheets, sheet ];
 let scopeNameClass = 'Table';
 
 
-function normalizeColumn( key, rawCol ){
+function normalizeTableItem( key, rawItem ){
 
-	let col = { ...rawCol };
+	let item = { ...rawItem };
 
-	col.name ??= key;
-	col.type ??= 'bobber.input';
-	col.title ??= '';
+	item.name ??= key;
+	item.title ??= '';
 
-	if( 'path_data' in col ) col.pathData ??= col.path_data;
-	if( 'autoincrement' in col ) col.autoIncrement ??= col.autoincrement;
-	if( 'readonly' in col ) col.readOnly ??= col.readonly;
-	if( 'value_type' in col ) col.controlType ??= col.value_type;
-	if( 'class' in col ) col.className ??= col.class;
+	if( 'path_data' in item ) item.pathData ??= item.path_data;
+	if( 'autoincrement' in item ) item.autoIncrement ??= item.autoincrement;
+	if( 'readonly' in item ) item.readOnly ??= item.readonly;
+	if( 'value_type' in item ) item.controlType ??= item.value_type;
+	if( 'class' in item ) item.className ??= item.class;
 
-	col.pathData ??= col.name;
-	col.autoIncrement ??= false;
-	col.readOnly ??= false;
+	item.autoIncrement ??= false;
+	item.readOnly ??= false;
 
-	return col;
+	if( item.autoIncrement ){
+
+		item.virtual = true;
+
+	} else {
+
+		item.type ??= 'bobber.input';
+		item.pathData ??= item.name;
+
+	}
+
+	return item;
 
 }
+
 
 function resolveRowPath( path ){
 
@@ -101,28 +111,54 @@ class Table extends BaseControl {
 			delete: !prop.readOnly
 		};
 
-		this.columns = this.#parseColumns( prop.columns );
+		this.columns = this.#parseItems( prop.items ?? prop.columns );
 
 		controlCore.registerTwilightProp( 'instanceControl', prop, this );
 
 	}
 
-	#parseColumns( rawColumns )
+	#parseItems( rawItems )
 	{
 
-		if( Array.isArray( rawColumns ) ){
+		if( Array.isArray( rawItems ) ){
 
-			return rawColumns.map( ( col, idx ) => normalizeColumn( col.name ?? `col_${idx}`, col ) );
+			return rawItems.map( ( item, idx ) => normalizeTableItem( item.name ?? `col_${idx}`, item ) );
 
 		}
 
-		if( core.isObject( rawColumns ) ){
+		if( core.isObject( rawItems ) ){
 
-			return Object.entries( rawColumns ).map( ( [ key, col ] ) => normalizeColumn( key, col ) );
+			return Object.entries( rawItems ).map( ( [ key, item ] ) => normalizeTableItem( key, item ) );
 
 		}
 
 		return [];
+
+	}
+
+	async warmup(){
+
+		this.initModifiers();
+
+		let baseOpts = Object.create( this.opts ?? {} );
+
+		let items = this.columns;
+
+		let callback = () => {};
+
+		let payload = {
+
+			parentControl: this,
+
+			prepareItem: col => this.buildCellControlProp( col )
+
+		};
+
+		await controlCore.withHeadlessControls( items, baseOpts, callback, payload );
+
+		this.wait.controlReady.doneOne();
+
+		await this.wait.controlReady.getWhenReady();
 
 	}
 
@@ -157,40 +193,6 @@ class Table extends BaseControl {
 
 	}
 
-	async warmupColumns(){
-
-		let baseOpts = Object.create( this.opts ?? {} );
-
-		baseOpts.data = {};
-
-		await Promise.all(
-
-			this.columns.map( async col => {
-
-				if( col.autoIncrement || !col.type ) return;
-
-				await bobber.controls.importPromise( col.type );
-				let ControlClass = bobber.controls.get( col.type );
-				if( !ControlClass ) return;
-
-				let tempCtrl = new ControlClass( this.buildCellControlProp( col ), baseOpts, this );
-
-				try {
-
-					await tempCtrl.warmup?.();
-
-				} finally {
-
-					tempCtrl.disconnect?.();
-
-				}
-
-			})
-
-		);
-
-	}
-	
 	buildContainerNodes(){
 
 		if( this.container ) return this.container;
@@ -267,21 +269,20 @@ class Table extends BaseControl {
 
 	}
 
+
 	getContainer(){
 
 		let container = this.buildContainerNodes();
 
 		this.subscribeEventHandlers();
 
-		this.wait.runTrack( [ 'controlBusy', 'controlReady' ], async () => {
+		this.wait.runTrack( 'controlBusy', async () => {
 
-			await this.warmupColumns();
+			await this.warmup();
 
-			this.syncAllRowsDisplay();
+			await this.syncAllRowsDisplay();
 
 		});
-
-		this.wait.controlReady.doneOne();
 
 		return container;
 
@@ -457,43 +458,72 @@ class Table extends BaseControl {
 
 	}
 
-	syncAllRowsDisplay(){
+	async syncAllRowsDisplay(){
 
-		let rows = this.dataValue;
-		let trList = Array.from( this.nodes.tbody?.children ?? [] );
+	let rows = this.dataValue;
+	let trList = Array.from( this.nodes.tbody?.children ?? [] );
 
-		trList.forEach( ( tr, rowIndex ) => {
+	let needsAsync = this.columns.some( col => !col.virtual && ( col.type !== 'bobber.input' || col.pathEntityList || col.entityList || col.sourceProvider ) );
+
+	await Promise.all(
+
+		trList.map( async ( tr, rowIndex ) => {
 
 			let rowData = this.rowMap.get( tr ) ?? rows[ rowIndex ];
+
 			if( !rowData ) return;
 
 			for( let col of this.columns ){
 
-				let td = tr.querySelector( `:scope > [data-area="td"][data-column="${col.name}"]` );
-				let label = td?.querySelector( ':scope > label' );
-				if( !label ) continue;
+				if( !col.autoIncrement ) continue;
 
-				if( col.autoIncrement ){
+				let num = rowIndex + 1;
+				rowData[ col.name ] = num;
 
-					let num = rowIndex + 1;
-					rowData[ col.name ] = num;
-					label.textContent = String( num );
+				let label = tr.querySelector( `:scope > [data-area="td"][data-column="${col.name}"] > label` );
 
-				} else {
-
-					this.resolveAsyncCellDisplay( col, rowData, label );
-
-				}
+				if( label ) label.textContent = String( num );
 
 			}
 
-		});
+			if( !needsAsync ) return;
 
-	}
+			let rowOpts = this.buildRowOpts( rowData );
+
+			let items = this.columns;
+
+			let callback = ( controls ) => {
+
+				for( let ctrl of controls ){
+
+					let label = tr.querySelector( `:scope > [data-area="td"][data-column="${ctrl.prop.name}"] > label` );
+					if( label?.isConnected ){
+
+						label.textContent = ctrl.displayValue ?? '';
+
+					}
+
+				}
+
+			};
+			
+			let payload = {
+				parentControl: this,
+				prepareItem: col => this.buildCellControlProp( col )
+			};
+
+			await controlCore.withHeadlessControls( items, rowOpts, callback, payload );
+
+		})
+
+	);
+
+}
+
 
 	subscribeEventHandlers(){
 
-		let { container, nodes } = this;
+		let { container, prop, nodes } = this;
 
 		let handlers = this.eventHandlers = this.getParentEventHandlers( container );
 
@@ -566,13 +596,14 @@ class Table extends BaseControl {
 
 		}, this, scopeNameClass );
 
-		handlers.control( `${this.prop.name}`, 'data-changed', ( el, ctx ) => {
+		handlers.control( `${prop.name}`, 'data-changed', ( el, ctx ) => {
 
 			let detail = ctx.originalEvent?.detail;
-			if( !detail?.control || detail.control === this ) return;
-			if( !this.activeCell?.contains( detail.control.container ) ) return;
+
+			if( !detail?.control || detail.control !== this.activeCellControl ) return;
 
 			ctx.stop();
+
 			this.emitDataChanged( detail.reason ?? 'cellChange' );
 
 			let isComposite = detail.control.container?.classList?.contains( 'is-composite' );
@@ -582,26 +613,29 @@ class Table extends BaseControl {
 				let cellNode = this.activeCell;
 				let isNewRow = Boolean( cellNode?.closest( '[data-area="tr"]' )?.dataset.isNew );
 
-				this.deactivateCell( cellNode );
+				core.queueMacrotask( () => {
 
-				if( isNewRow && detail.reason !== 'outFocus' && detail.reason !== 'clear' ){
+					if( this.activeCell !== cellNode ) return;
 
-					this.focusNextEditableCell( cellNode );
+					this.deactivateCell( cellNode );
 
-				}
+					if( isNewRow && detail.reason !== 'outFocus' && detail.reason !== 'clear' ){
+
+						this.focusNextEditableCell( cellNode );
+
+					}
+
+				});
 
 			}
 
 		}, this, scopeNameClass );
 
-		handlers.control( `${this.prop.name}`, 'input-deactivate-editing', ( el, ctx ) => {
+		handlers.control( `${prop.name}`, 'input-deactivate-editing', ( el, ctx ) => {
 
 			let detail = ctx.originalEvent?.detail;
-			if( !detail?.control || detail.control === this ) return;
-			if( !this.activeCell?.contains( detail.control.container ) ) return;
 
-			let isComposite = detail.control.container?.classList?.contains( 'is-composite' );
-			if( isComposite && detail.reason !== 'pressEscape' ) return;
+			if( !detail?.control || detail.control !== this.activeCellControl ) return;
 
 			let cellNode = this.activeCell;
 			let isNewRow = Boolean( cellNode?.closest( '[data-area="tr"]' )?.dataset.isNew );
@@ -622,7 +656,9 @@ class Table extends BaseControl {
 
 		}, this, scopeNameClass );
 
-		handlers.control( `${this.prop.name}`, 'focusout', ( el, ctx ) => {
+
+
+		handlers.control( `${prop.name}`, 'focusout', ( el, ctx ) => {
 
 			if( !this.activeCell ) return;
 
@@ -952,37 +988,20 @@ class Table extends BaseControl {
 
 			let baseOpts = Object.create( this.opts ?? {} );
 
-			await Promise.all(
+			let items = this.columns;
 
-				this.columns.map( async col => {
+			let callback = async controls => {
 
-					if( col.autoIncrement || !col.type ) return;
+				await Promise.all( controls.map( c => c.switchOpts?.( newOpts, true, [] ) ) );
 
-					await bobber.controls.importPromise( col.type );
+			};
 
-					let ControlClass = bobber.controls.get( col.type );
+			let payload = {
+				parentControl: this,
+				prepareItem: col => this.buildCellControlProp( col )
+			};
 
-					if( !ControlClass ) return;
-
-					let tempControl = new ControlClass( this.buildCellControlProp( col ), baseOpts, this );
-
-					try {
-
-						await tempControl.warmup?.();
-
-						await tempControl.switchOpts?.( newOpts, true, [] );
-
-						console.log( `[ col: ${col.name} tempControl.warmup().switchOpts() ] ` );
-
-					} finally {
-
-						tempControl.disconnect?.();
-
-					}
-
-				})
-
-			);
+			await controlCore.withHeadlessControls( items, baseOpts, callback, payload );
 
 		}
 
@@ -995,13 +1014,6 @@ class Table extends BaseControl {
 		super.switchOpts( newOpts, withDependencies, applyCallbacks );
 
 	}
-
-
-
-
-
-
-
 
 	disconnect(){
 
@@ -1036,21 +1048,21 @@ export { Table };
 	а при клике/навигации монтирует живой контрол колонки на контексте строки.
 
 	ОСНОВНЫЕ СВОЙСТВА PROP:
-	- name: string               -> Имя контрола
-	- type: 'bobber.table'       -> Тип контрола
-	- title: string              -> Заголовок в легенде
-	- pathData: string           -> Путь к массиву строк в opts (по умолчанию prop.name)
-	- readOnly: boolean          -> Запрет редактирования, добавления и удаления
-	- emptyText: string          -> Текст пустой таблицы (по умолчанию 'Добавьте строки в таблицу')
-	- toolbar: { add, move, delete } -> Кнопки управления строками в шапке
-	- columns: Object | Array    -> Описание колонок:
-	    - name: string           -> Имя поля в объекте строки
-	    - type: string           -> Тип контрола ячейки ('bobber.input', 'bobber.refInput', 'bobber.dateInput', 'bobber.dependentControl' и др.)
-	    - title: string          -> Заголовок колонки
-	    - pathData: string       -> Относительный путь внутри объекта строки (по умолчанию name)
-	    - autoIncrement: boolean -> Автонумерация строк (1, 2, 3...)
-	    - readOnly: boolean      -> Запрет редактирования колонки
-	    - className: string      -> CSS-классы ширины ('fl1', 'fl2', 'fl4')
+	- name: string						-> Имя контрола
+	- type: 'bobber.table'				-> Тип контрола
+	- title: string						-> Заголовок в легенде
+	- pathData: string					-> Путь к массиву строк в opts (по умолчанию prop.name)
+	- readOnly: boolean					-> Запрет редактирования, добавления и удаления
+	- emptyText: string					-> Текст пустой таблицы (по умолчанию 'Добавьте строки в таблицу')
+	- toolbar: { add, move, delete }	-> Кнопки управления строками в шапке
+	- items: Object | Array				-> Описание колонок:
+	    - name: string					-> Имя поля в объекте строки
+	    - type: string					-> Тип контрола ячейки ('bobber.input', 'bobber.refInput', 'bobber.dateInput', 'bobber.dependentControl' и др.)
+	    - title: string					-> Заголовок колонки
+	    - pathData: string				-> Относительный путь внутри объекта строки (по умолчанию name)
+	    - autoIncrement: boolean		-> Автонумерация строк (1, 2, 3...)
+	    - readOnly: boolean				-> Запрет редактирования колонки
+	    - className: string				-> CSS-классы ширины ('fl1', 'fl2', 'fl4')
 
 	ПРИМЕР КОНФИГУРАЦИИ ( Расписание проекта ):
 	schedules: {
@@ -1058,7 +1070,7 @@ export { Table };
 		type: 'bobber.table',
 		title: 'Расписание',
 		pathData: 'data.schedules',
-		columns: {
+		items: {
 			n: {
 				name: 'n',
 				title: 'п/п',

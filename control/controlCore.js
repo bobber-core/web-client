@@ -265,6 +265,56 @@ let controlCore = {
 
 	},
 
+	async withHeadlessControls( items, opts, callback, payload = {} ){
+
+		let { parentControl = null, exclude = [], prepareItem = null } = payload;
+
+		if( !items ) return await callback?.( [] );
+
+		let rawList = Array.isArray( items ) ? items : Object.values( items );
+
+		let controls = [];
+
+		try {
+
+			await Promise.all(
+
+				rawList.map( async ( rawItem, index ) => {
+
+					if( !rawItem || rawItem.virtual ) return;
+
+					let item = prepareItem ? prepareItem( rawItem ) : rawItem;
+
+					if( !item?.type || exclude.includes( item.name ) ) return;
+
+					await bobber.controls.importPromise( item.type );
+
+					let ControlClass = bobber.controls.get( item.type );
+
+					if( !ControlClass ) return;
+
+					let control = new ControlClass( item, opts, parentControl );
+
+					controls[ index ] = control;
+
+					await control.warmup?.();
+
+				})
+
+			);
+
+			let orderedControls = controls.filter( Boolean );
+
+			return await callback?.( orderedControls );
+
+		} finally {
+
+			controls.forEach( c => c?.disconnect?.() );
+
+		}
+
+	},
+
 	normalizeButtonProp( button ){
 
 		let item = null;

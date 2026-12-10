@@ -27,9 +27,9 @@ class QuantityUnit extends CompositeControl {
 
 		let { prop } = this;
 
-		let basePath = prop.pathData ?? prop.name;
-		let pathAmount = prop.pathAmount ?? `${basePath}.amount`;
-		let pathUnit   = prop.pathUnit   ?? `${basePath}.unit`;
+		let basePath = prop.pathData !== undefined ? prop.pathData : prop.name;
+		let pathAmount = prop.pathAmount ?? ( basePath ? `${basePath}.amount` : 'amount' );
+		let pathUnit   = prop.pathUnit   ?? ( basePath ? `${basePath}.unit`   : 'unit' );
 
 		let items = {
 

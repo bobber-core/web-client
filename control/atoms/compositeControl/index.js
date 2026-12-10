@@ -68,62 +68,38 @@ class CompositeControl extends BaseControl {
 
 	getChildrenConfig(){
 
+		let items = this.prop.items ?? {};
+
+		if( this.prop.readOnly ){
+
+			for( let item of Object.values( items ) ){
+
+				if( item ) item.readOnly ??= true;
+
+			}
+
+		}
+
 		return {
 
-			items: this.prop.items ?? {},
+			items,
 
-			imap: this.prop.imap ?? Object.keys( this.prop.items ?? {} )
+			imap: this.prop.imap ?? Object.keys( items )
 
 		};
 
 	}
 
-	async withHeadlessChildren( callback ){ // Единый хелпер для операций с детьми без отрисовки в DOM ( прогрев, вычисление displayValue, clear, switchOpts )
+	async withHeadlessChildren( callback ){
 
-		let { items, imap } = this.getChildrenConfig();
+		let { items } = this.getChildrenConfig();
 
-		let children = [];
+		let payload = { parentControl: this };
 
-		try {
-
-			await Promise.all(
-
-				imap.map( async key => {
-
-					let item = items[ key ];
-
-					if( !item?.type ) return;
-
-					await bobber.controls.importPromise( item.type );
-
-					let ControlClass = bobber.controls.get( item.type );
-
-					if( !ControlClass ) return;
-
-					let child = new ControlClass( item, this.opts, this );
-
-					children.push( child );
-
-					await child.warmup?.();
-
-				})
-
-			);
-
-			// Сохраняем порядок согласно imap
-			let ordered = imap
-				.map( key => children.find( c => c.prop?.name === items[ key ]?.name ) )
-				.filter( Boolean );
-
-			return await callback( ordered );
-
-		} finally {
-
-			children.forEach( c => c?.disconnect?.() );
-
-		}
+		return await controlCore.withHeadlessControls( items, this.opts, callback, payload );
 
 	}
+
 
 	async warmup(){
 
@@ -230,16 +206,6 @@ class CompositeControl extends BaseControl {
 	renderChildren(){
 
 		let { items, imap } = this.getChildrenConfig();
-
-		if( this.prop.readOnly ){
-
-			for( let item of Object.values( items ) ){
-
-				item.readOnly ??= true;
-
-			}
-
-		}
 
 		this.displayItems( items, this.opts, imap, this.nodes.fieldGroup );
 
@@ -925,7 +891,7 @@ class CompositeControl extends BaseControl {
 
 	}
 
-	switchOpts( newOpts, withDependencies, applyCallbacks = [] ){
+	___delete_switchOpts( newOpts, withDependencies, applyCallbacks = [] ){ // -- 2026-12-10 при создании таблицы
 
 		this.opts = newOpts;
 
@@ -938,6 +904,7 @@ class CompositeControl extends BaseControl {
 			this.withHeadlessChildren( children => {
 
 				this.#cachedDisplayValue = this.formatChildrenDisplayValue( children );
+
 				this.syncDisplayValue();
 
 			});
@@ -953,6 +920,59 @@ class CompositeControl extends BaseControl {
 		super.switchOpts( newOpts, withDependencies, applyCallbacks );
 
 	}
+
+	async switchOpts( newOpts, withDependencies, applyCallbacks = [] ){
+
+		let prevOpts = this.opts;
+
+		if( this.#isEditing && core.isFilled( this.controlsList ) ){
+
+			await Promise.all(
+
+				this.controlsList.map( c => c.switchOpts?.( newOpts, withDependencies, applyCallbacks ) )
+
+			);
+
+			this.opts = newOpts;
+
+			if( this.prop.atomic && this.isolator ){
+
+				this.initIsolator();
+
+			}
+
+		} else {
+
+			await this.withHeadlessChildren( async children => {
+
+				if( withDependencies ){
+
+					await Promise.all(
+
+						children.map( c => c.switchOpts?.( newOpts, true, [] ) )
+
+					);
+
+				}
+
+				this.opts = newOpts;
+
+				this.#cachedDisplayValue = this.formatChildrenDisplayValue( children );
+
+			});
+
+		}
+
+		applyCallbacks.push( () => {
+
+			this.syncDisplayValue();
+
+		});
+
+		super.switchOpts( newOpts, withDependencies, applyCallbacks );
+
+	}
+
 
 	isEditing(){
 
