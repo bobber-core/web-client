@@ -57,6 +57,8 @@ function resolveRowPath( path ){
 
 }
 
+
+
 class Table extends BaseControl {
 
 	nodes = {
@@ -158,6 +160,7 @@ class Table extends BaseControl {
 	async warmupColumns(){
 
 		let baseOpts = Object.create( this.opts ?? {} );
+
 		baseOpts.data = {};
 
 		await Promise.all(
@@ -273,6 +276,7 @@ class Table extends BaseControl {
 		this.wait.runTrack( [ 'controlBusy', 'controlReady' ], async () => {
 
 			await this.warmupColumns();
+
 			this.syncAllRowsDisplay();
 
 		});
@@ -335,11 +339,13 @@ class Table extends BaseControl {
 	buildRowNode( rowData, rowIndex ){
 
 		let tr = controlCore.buildControlArea( 'tr', 'div' );
+
 		this.rowMap.set( tr, rowData );
 
 		for( let col of this.columns ){
 
 			let td = this.buildCellNode( col, rowData, rowIndex );
+
 			tr.append( td );
 
 		}
@@ -484,7 +490,7 @@ class Table extends BaseControl {
 		});
 
 	}
-	
+
 	subscribeEventHandlers(){
 
 		let { container, nodes } = this;
@@ -549,10 +555,13 @@ class Table extends BaseControl {
 		handlers.area( 'td', 'pointerdown', ( td, ctx ) => {
 
 			if( ctx.originalEvent.button !== 0 ) return;
+
 			if( td.closest( '[data-control][data-type="bobber.table"]' ) !== container ) return;
+
 			if( td.hasAttribute( 'readonly' ) || td === this.activeCell ) return;
 
 			ctx.originalEvent.preventDefault();
+
 			this.switchActiveCell( td, ctx.originalEvent );
 
 		}, this, scopeNameClass );
@@ -776,7 +785,7 @@ class Table extends BaseControl {
 		}
 
 	}
-	
+
 	addRow( initialRow = {} ){
 
 		if( this.activeCell ){
@@ -929,7 +938,7 @@ class Table extends BaseControl {
 
 	}
 
-	switchOpts( newOpts, withDependencies, applyCallbacks = [] ){
+	async switchOpts( newOpts, withDependencies, applyCallbacks = [] ){
 
 		if( this.activeCell ){
 
@@ -938,6 +947,44 @@ class Table extends BaseControl {
 		}
 
 		let clonedRows = structuredClone( this.dataValue );
+
+		if( withDependencies ){
+
+			let baseOpts = Object.create( this.opts ?? {} );
+
+			await Promise.all(
+
+				this.columns.map( async col => {
+
+					if( col.autoIncrement || !col.type ) return;
+
+					await bobber.controls.importPromise( col.type );
+
+					let ControlClass = bobber.controls.get( col.type );
+
+					if( !ControlClass ) return;
+
+					let tempControl = new ControlClass( this.buildCellControlProp( col ), baseOpts, this );
+
+					try {
+
+						await tempControl.warmup?.();
+
+						await tempControl.switchOpts?.( newOpts, true, [] );
+
+						console.log( `[ col: ${col.name} tempControl.warmup().switchOpts() ] ` );
+
+					} finally {
+
+						tempControl.disconnect?.();
+
+					}
+
+				})
+
+			);
+
+		}
 
 		applyCallbacks.push( () => {
 
@@ -948,6 +995,13 @@ class Table extends BaseControl {
 		super.switchOpts( newOpts, withDependencies, applyCallbacks );
 
 	}
+
+
+
+
+
+
+
 
 	disconnect(){
 
@@ -968,8 +1022,9 @@ bobber.controls.register( 'bobber.table', Table );
 //bobber.controls.register( 'table', Table );
 
 
-export { Table };
+console.log( '[ Table:: Инициализация модуля ]' );
 
+export { Table };
 
 /* Описание, Примеры, Examples
 

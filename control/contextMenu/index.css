@@ -3,6 +3,7 @@
 
     position: fixed;
     min-width: 160px; /* !!! Задаётся строго в пикселях */
+	max-width: 100%;
     display: flex;
     flex-direction: column;
 	user-select: none;
@@ -172,6 +173,13 @@
 
 			}
 
+		}
+
+		> span{
+		
+			overflow: hidden;
+			text-overflow: ellipsis;
+		
 		}
 
 	}

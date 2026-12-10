@@ -46,7 +46,7 @@ class CompositeControl extends BaseControl {
 	#isDirty = false;
 
 	#cachedDisplayValue = '';
-	
+
 	#lastPointerDownEvent = null;
 
 	constructor( prop, opts, parent ){
@@ -69,14 +69,16 @@ class CompositeControl extends BaseControl {
 	getChildrenConfig(){
 
 		return {
+
 			items: this.prop.items ?? {},
+
 			imap: this.prop.imap ?? Object.keys( this.prop.items ?? {} )
+
 		};
 
 	}
 
-	// Единый хелпер для операций с детьми без отрисовки в DOM (прогрев, вычисление displayValue, clear, switchOpts)
-	async withHeadlessChildren( callback ){
+	async withHeadlessChildren( callback ){ // Единый хелпер для операций с детьми без отрисовки в DOM ( прогрев, вычисление displayValue, clear, switchOpts )
 
 		let { items, imap } = this.getChildrenConfig();
 
@@ -130,11 +132,13 @@ class CompositeControl extends BaseControl {
 		await this.withHeadlessChildren( children => {
 
 			this.#cachedDisplayValue = this.formatChildrenDisplayValue( children );
+
 			this.syncDisplayValue();
 
 		});
 
 		this.wait.controlReady.doneOne();
+
 		await this.wait.controlReady.getWhenReady();
 
 	}
