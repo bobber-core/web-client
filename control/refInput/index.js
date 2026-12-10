@@ -141,11 +141,20 @@ class RefInput extends Input {
 
 		let { prop, opts } = this;
 
-		valueByPath.set( opts, prop.pathRef, ref );
+		if( ref === undefined ){
+
+			valueByPath.remove( opts, prop.pathRef );
+
+		} else {
+
+			valueByPath.set( opts, prop.pathRef, ref );
+
+		}
 
 		this.setValueRef( ref );
 
 	}
+
 
 	setValueRef( ref ){
 

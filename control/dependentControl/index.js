@@ -284,45 +284,16 @@ class DependentControl extends CompositeControl {
 	async rebuildSlave( caseKey, { resetValue = true } = {} ){
 
 		let oldSlave = this.getSlaveControl();
-		let activeOpts = this.isolator?.shOpts ?? this.opts;
 
 		if( resetValue && oldSlave ){
 
-			if( oldSlave.prop?.pathData ){
-
-				valueByPath.set( activeOpts, oldSlave.prop.pathData, '' );
-
-			}
-
-			if( oldSlave.prop?.pathRef ){
-
-				valueByPath.set( activeOpts, oldSlave.prop.pathRef, undefined );
-
-			}
-
-			oldSlave.setDataValue?.( '', false );
-			oldSlave.setDataValueRef?.( undefined );
+			oldSlave.clear?.();
 
 		}
 
 		let nextSlaveProp = this.buildSlaveProp( caseKey );
+
 		this.#activeCaseKey = caseKey;
-
-		if( resetValue ){
-
-			if( nextSlaveProp.pathData ){
-
-				valueByPath.set( activeOpts, nextSlaveProp.pathData, '' );
-
-			}
-
-			if( nextSlaveProp.pathRef ){
-
-				valueByPath.set( activeOpts, nextSlaveProp.pathRef, undefined );
-
-			}
-
-		}
 
 		await bobber.controls.importPromise( nextSlaveProp.type );
 		let SlaveClass = bobber.controls.get( nextSlaveProp.type );
@@ -364,15 +335,13 @@ class DependentControl extends CompositeControl {
 
 		if( resetValue ){
 
-			newSlave.setDataValue?.( '', true );
-			newSlave.setDataValueRef?.( undefined );
+			newSlave.clear?.();
 
 		}
 
 		return newSlave;
 
 	}
-
 
 
 	async onChildChanged( childControl, detail ){
@@ -496,11 +465,11 @@ class DependentControl extends CompositeControl {
 
 	async clear(){
 
-		this.#activeCaseKey = '';
 		await super.clear();
 
-	}
+		this.#activeCaseKey = '';
 
+	}
 
 	async switchOpts( newOpts, withDependencies, applyCallbacks = [] ){
 
@@ -537,8 +506,6 @@ class DependentControl extends CompositeControl {
 		await super.switchOpts( newOpts, withDependencies, applyCallbacks );
 
 	}
-
-
 
 }
 
