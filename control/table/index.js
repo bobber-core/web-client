@@ -91,6 +91,10 @@ class Table extends BaseControl {
 
 	actionMode = '';
 
+	columnWidths = {};
+
+	#lastPointerDownEvent = null;
+
 	constructor( prop, opts, parent ){
 
 		super( prop, opts, parent );
@@ -112,6 +116,9 @@ class Table extends BaseControl {
 		};
 
 		this.columns = this.#parseItems( prop.items ?? prop.columns );
+		
+		this.columnWidths = this.loadColumnWidths();
+
 
 		controlCore.registerTwilightProp( 'instanceControl', prop, this );
 
@@ -365,9 +372,21 @@ class Table extends BaseControl {
 
 		let td = controlCore.buildControlArea( 'td', 'div' );
 		td.dataset.column = col.name;
-
 		if( col.className ) td.classList.add( ...col.className.split( /\s+/ ) );
-		if( this.prop.readOnly || col.readOnly || col.autoIncrement ) td.setAttribute( 'readonly', '' );
+
+
+		let isReadOnly = this.prop.readOnly || col.readOnly || col.autoIncrement;
+
+		if( isReadOnly ){
+
+			td.setAttribute( 'readonly', '' );
+
+		} else {
+
+			td.setAttribute( 'tabindex', '0' );
+
+		}
+
 
 		let label = document.createElement( 'label' );
 		if( col.controlType ) label.dataset.type = col.controlType;
@@ -530,23 +549,27 @@ class Table extends BaseControl {
 		handlers.button( 'add', 'click', ( btn ) => {
 
 			if( bobber.elementInstances.get( btn ) !== this ) return;
-			this.addRow();
+
+			this.runAfterCellBlur( () => this.addRow() );
 
 		}, this, scopeNameClass );
 
 		handlers.button( 'toggle-move', 'click', ( btn ) => {
 
 			if( bobber.elementInstances.get( btn ) !== this ) return;
-			this.toggleActionMode( 'move', btn );
+
+			this.runAfterCellBlur( () => this.toggleActionMode( 'move', btn ) );
 
 		}, this, scopeNameClass );
 
 		handlers.button( 'toggle-delete', 'click', ( btn ) => {
 
 			if( bobber.elementInstances.get( btn ) !== this ) return;
-			this.toggleActionMode( 'delete', btn );
+
+			this.runAfterCellBlur( () => this.toggleActionMode( 'delete', btn ) );
 
 		}, this, scopeNameClass );
+
 
 		handlers.button( 'delete', 'click', ( btn ) => {
 
@@ -582,6 +605,7 @@ class Table extends BaseControl {
 
 		}, this, scopeNameClass );
 
+
 		handlers.area( 'td', 'pointerdown', ( td, ctx ) => {
 
 			if( ctx.originalEvent.button !== 0 ) return;
@@ -590,9 +614,45 @@ class Table extends BaseControl {
 
 			if( td.hasAttribute( 'readonly' ) || td === this.activeCell ) return;
 
-			ctx.originalEvent.preventDefault();
+			this.#lastPointerDownEvent = ctx.originalEvent;
 
-			this.switchActiveCell( td, ctx.originalEvent );
+		}, this, scopeNameClass );
+
+		handlers.area( 'td', 'focusin', ( td, ctx ) => {
+
+			if( td.closest( '[data-control][data-type="bobber.table"]' ) !== container ) return;
+
+			if( td.hasAttribute( 'readonly' ) || td === this.activeCell ) return;
+
+			let processFocus = () => {
+
+				if( this.activeCell === td ) return;
+
+				if( document.activeElement !== td && !td.contains( document.activeElement ) ) return;
+
+				let pointerEvent = this.#lastPointerDownEvent;
+				this.#lastPointerDownEvent = null;
+
+				this.switchActiveCell( td, pointerEvent );
+
+			};
+
+			let relatedControlContainer = ctx.originalEvent?.relatedTarget?.closest?.( '[data-control]' );
+			let relatedControl = bobber.nodeContexter.get( relatedControlContainer )?.getFocusRoot?.();
+
+			if( relatedControl?.wait?.controlLosesFocus ){
+
+				queueMicrotask( () => {
+
+					relatedControl.wait.controlLosesFocus.callWhenReady( processFocus );
+
+				});
+
+			} else {
+
+				queueMicrotask( processFocus );
+
+			}
 
 		}, this, scopeNameClass );
 
@@ -655,8 +715,6 @@ class Table extends BaseControl {
 			});
 
 		}, this, scopeNameClass );
-
-
 
 		handlers.control( `${prop.name}`, 'focusout', ( el, ctx ) => {
 
@@ -729,10 +787,7 @@ class Table extends BaseControl {
 		this.activeCell = cellNode;
 		this.activeRow = tr;
 
-		let width = cellNode.getBoundingClientRect().width;
-		cellNode.style.width = `${width}px`;
-		cellNode.style.flex = 'none';
-
+		cellNode.removeAttribute( 'tabindex' );
 		cellNode.classList.add( 'focus' );
 		tr.classList.add( 'focus' );
 
@@ -781,8 +836,13 @@ class Table extends BaseControl {
 		cellControl?.disconnect?.();
 
 		cellNode.classList.remove( 'focus' );
-		cellNode.style.width = '';
-		cellNode.style.flex = '';
+
+		if( !this.prop.readOnly && !col?.readOnly && !col?.autoIncrement ){
+
+			cellNode.setAttribute( 'tabindex', '0' );
+
+		}
+
 
 		let label = document.createElement( 'label' );
 		if( col?.controlType ) label.dataset.type = col.controlType;
@@ -933,6 +993,45 @@ class Table extends BaseControl {
 
 		this.renderHeader();
 		this.renderRows();
+
+	}
+
+	runAfterCellBlur( callback ){
+
+		let prevCell = this.activeCell;
+
+		let prevControl = this.activeCellControl?.getFocusRoot?.() ?? this.activeCellControl;
+
+		if( !prevCell || !prevControl ){
+
+			callback();
+
+			return;
+
+		}
+
+		let proceed = () => {
+
+			// Если контрол оказался невалидным и вернул фокус внутрь активной ячейки — отменяем действие кнопки
+			if( this.activeCell === prevCell && prevCell.contains( document.activeElement ) ) return;
+
+			callback();
+
+		};
+
+		if( prevControl.wait?.controlLosesFocus ){
+
+			queueMicrotask( () => {
+
+				prevControl.wait.controlLosesFocus.callWhenReady( proceed );
+
+			});
+
+		} else {
+
+			queueMicrotask( proceed );
+
+		}
 
 	}
 
