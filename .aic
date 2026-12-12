@@ -177,8 +177,9 @@ https://raw.githubusercontent.com/bobber-core/web-client/main/control/dateRange/
 * DependentControl (прикладной композит: ведущий -> ведомый контрол):
 https://raw.githubusercontent.com/bobber-core/web-client/main/control/dependentControl/index.js
 
-* Table (табличный контрол с ленивым редактированием ячеек и поддержкой композитов):
+* Table (табличный контрол с ленивым редактированием ячеек, поддержкой композитов и ресайзом колонок):
 https://raw.githubusercontent.com/bobber-core/web-client/main/control/table/index.js
+
 
 
 
@@ -229,12 +230,22 @@ https://raw.githubusercontent.com/bobber-core/web-client/main/control/toaster/in
 
 * DatabaseService (SQLite WASM / OPFS):
 https://raw.githubusercontent.com/bobber-core/web-client/main/db/databaseService.js
-* UiStateManager (персистентные UI-состояния):
-https://raw.githubusercontent.com/bobber-core/web-client/main/service/uiStateManager.js
+
+
 * CommitManager (версионирование и история изменений):
 https://raw.githubusercontent.com/bobber-core/web-client/main/service/commitManager.js
+
 * DeviceUserManager (профиль пользователя устройства):
 https://raw.githubusercontent.com/bobber-core/web-client/main/service/deviceUserManager.js
+
+
+* UiDbStateManager (персистентные UI-состояния данных и сущностей в SQLite):
+https://raw.githubusercontent.com/bobber-core/web-client/main/service/uiDbStateManager.js
+
+* UiLocalStateManager (локальные UI-настройки контролов в localStorage с автопутём по иерархии и URL):
+https://raw.githubusercontent.com/bobber-core/web-client/main/service/uiLocalStateManager.js
+
+
 
 
 ---

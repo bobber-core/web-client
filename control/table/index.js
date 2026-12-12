@@ -14,8 +14,12 @@ import { BaseControl } from '/lib/bobber/control/atoms/baseControl/index.js';
 
 import { EventHandlers } from '/lib/bobber/utils/eventHandlers.js';
 
+import { uiLocalStateManager } from '/lib/bobber/service/uiLocalStateManager.js';
 
-import sheet from './index.css?d=456' with { type: 'css' };
+
+
+import sheet from './index.css' with { type: 'css' };
+
 
 document.adoptedStyleSheets = [ ...document.adoptedStyleSheets, sheet ];
 
@@ -32,6 +36,10 @@ function normalizeTableItem( key, rawItem ){
 
 	item.name ??= key;
 	item.title ??= '';
+
+	let rawWidth = Number( item.width );
+	item.width = Number.isFinite( rawWidth ) && rawWidth > 0 ? rawWidth : 1;
+	
 
 	if( 'path_data' in item ) item.pathData ??= item.path_data;
 	if( 'autoincrement' in item ) item.autoIncrement ??= item.autoincrement;
@@ -68,28 +76,214 @@ function resolveRowPath( path ){
 }
 
 
-class TableRenderer {
+class TableColumnLayout {
 
-	columnWidths = {};
+	state = {
+		weights: {},
+		scale: 1
+	};
+
+	constructor( hub ){
+
+		this.hub = hub;
+		this.state = this.load();
+
+	}
+
+	load(){
+
+		let saved = uiLocalStateManager.get( this.hub, 'columnLayout', null );
+
+		return {
+			weights: saved?.weights && typeof saved.weights === 'object' ? saved.weights : {},
+			scale: Number.isFinite( saved?.scale ) && saved.scale >= 1 ? saved.scale : 1
+		};
+
+	}
+
+	save(){
+
+		let hasWeights = Object.keys( this.state.weights ).length > 0;
+		let hasScale = this.state.scale > 1.001;
+
+		if( hasWeights || hasScale ){
+
+			uiLocalStateManager.set( this.hub, 'columnLayout', this.state );
+
+		} else {
+
+			uiLocalStateManager.remove( this.hub, 'columnLayout' );
+
+		}
+
+	}
+
+	reset(){
+
+		this.state = { weights: {}, scale: 1 };
+		this.apply();
+		this.save();
+
+	}
+
+	apply(){
+
+		let { hub } = this;
+		let { table } = hub.nodes;
+		if( !table ) return;
+
+		let tracks = hub.columns.map( col => {
+
+			let saved = this.state.weights[ col.name ];
+			let weight = Number.isFinite( saved ) && saved > 0 ? saved : col.width;
+
+			return `minmax(44px, ${Number( weight.toFixed( 4 ) )}fr)`;
+
+		});
+
+		if( hub.actionMode ){
+
+			tracks.push( '4rem' );
+
+		}
+
+		let scale = Math.max( 1, this.state.scale || 1 );
+
+		table.style.setProperty( '--table-scale', String( Number( scale.toFixed( 4 ) ) ) );
+		table.style.setProperty( '--table-columns', tracks.join( ' ' ) );
+
+	}
+
+	startResize( e, resizer ){
+
+		let { hub } = this;
+		let { nodes, columns } = hub;
+		let bodyNode = nodes.body;
+
+		let th = resizer.closest( '[data-area="th"]' );
+		let colIndex = columns.findIndex( c => c.name === th?.dataset.column );
+		if( colIndex === -1 || !bodyNode ) return;
+
+		let thNodes = Array.from( nodes.thead.querySelectorAll( '[data-area="th"]:not(.is-action-cell)' ) );
+		let startWidths = thNodes.map( node => node.getBoundingClientRect().width );
+		let startDataTotal = startWidths.reduce( ( sum, w ) => sum + w, 0 );
+		if( startDataTotal <= 0 ) return;
+
+		let actionWidth = nodes.thead.querySelector( '[data-area="th"].is-action-cell' )?.getBoundingClientRect().width ?? 0;
+		let viewportWidth = bodyNode.clientWidth;
+		let baseDataWidth = Math.max( 1, viewportWidth - actionWidth );
+
+		let startX = e.clientX;
+		let minWidth = 44;
+		let isLastCol = colIndex === columns.length - 1;
+		let rafId = null;
+
+		resizer.classList.add( 'is-resizing' );
+		resizer.setPointerCapture( e.pointerId );
+
+		let ac = new AbortController();
+		let { signal } = ac;
+
+		let applyDelta = clientX => {
+
+			let delta = clientX - startX;
+			let widths = [ ...startWidths ];
+
+			if( isLastCol ){
+
+				widths[ colIndex ] = Math.max( minWidth, startWidths[ colIndex ] + delta );
+
+			} else {
+
+				let rightStart = startWidths[ colIndex + 1 ];
+				let minDelta = minWidth - startWidths[ colIndex ];
+				let maxFreeShrink = rightStart - minWidth;
+
+				if( delta < minDelta ) delta = minDelta;
+
+				if( delta <= maxFreeShrink ){
+
+					widths[ colIndex ] = startWidths[ colIndex ] + delta;
+					widths[ colIndex + 1 ] = rightStart - delta;
+
+				} else {
+
+					widths[ colIndex ] = startWidths[ colIndex ] + delta;
+					widths[ colIndex + 1 ] = minWidth;
+
+				}
+
+			}
+
+			let newDataTotal = widths.reduce( ( sum, w ) => sum + w, 0 );
+			let newScale = Math.max( 1, ( newDataTotal + actionWidth ) / viewportWidth );
+
+			let ratio = newScale === 1 ? baseDataWidth / newDataTotal : 1;
+			let normalizedWidths = widths.map( w => w * ratio );
+			let sumNorm = normalizedWidths.reduce( ( sum, w ) => sum + w, 0 );
+
+			columns.forEach( ( col, i ) => {
+				this.state.weights[ col.name ] = ( normalizedWidths[ i ] / sumNorm ) * columns.length;
+			});
+
+			this.state.scale = newScale;
+			this.apply();
+
+			if( newScale > 1 && delta > 0 ){
+
+				bodyNode.scrollLeft = bodyNode.scrollWidth;
+
+			}
+
+		};
+
+		let onMove = moveEvent => {
+
+			if( rafId ) cancelAnimationFrame( rafId );
+			rafId = requestAnimationFrame( () => {
+
+				rafId = null;
+				applyDelta( moveEvent.clientX );
+
+			});
+
+		};
+
+		let onUp = upEvent => {
+
+			if( rafId ) cancelAnimationFrame( rafId );
+			applyDelta( upEvent.clientX );
+			resizer.classList.remove( 'is-resizing' );
+
+			try { resizer.releasePointerCapture( upEvent.pointerId ); } catch {}
+
+			this.save();
+			ac.abort();
+
+		};
+
+		resizer.addEventListener( 'pointermove', onMove, { signal } );
+		resizer.addEventListener( 'pointerup', onUp, { signal } );
+		resizer.addEventListener( 'pointercancel', onUp, { signal } );
+
+	}
+
+}
+
+class TableRenderer {
 
 	constructor( hub ){
 
 		this.hub = hub;
 
-		this.columnWidths = this.loadColumnWidths();
-
 	}
-
-
 
 	buildContainerNodes(){
 
 		let { hub } = this;
-
 		if( hub.container ) return hub.container;
 
 		let { prop, nodes } = hub;
-
 		let container = hub.container = controlCore.buildControlContainer( prop, 'div', hub );
 
 		if( prop.className ) container.classList.add( prop.className );
@@ -99,15 +293,12 @@ class TableRenderer {
 		if( prop.showLegend ){
 
 			let legend = nodes.legend = controlCore.buildControlArea( 'legend', 'div' );
-
 			let left = controlCore.buildControlArea( 'legend-left', 'div' );
 
 			if( prop.title ){
 
 				let label = document.createElement( 'label' );
-
 				label.textContent = `${prop.title}:`;
-
 				left.append( label );
 
 			}
@@ -115,9 +306,7 @@ class TableRenderer {
 			if( prop.toolbar?.add && !prop.readOnly ){
 
 				let addBtn = controlCore.buildControlButton( { role: 'add', icon: 'glyphicon-plus', text: ' Добавить' }, hub );
-
 				addBtn.className = 'btn btn-link';
-
 				left.append( addBtn );
 
 			}
@@ -159,7 +348,6 @@ class TableRenderer {
 		container.append( body );
 
 		this.renderHeader();
-
 		this.renderRows();
 
 		return container;
@@ -169,17 +357,14 @@ class TableRenderer {
 	renderHeader(){
 
 		let { hub } = this;
-
 		let { thead } = hub.nodes;
-
 		if( !thead ) return;
-
 
 		thead.replaceChildren();
 
 		let tr = controlCore.buildControlArea( 'tr', 'div' );
 
-		hub.columns.forEach( ( col, idx ) => {
+		hub.columns.forEach( col => {
 
 			let th = controlCore.buildControlArea( 'th', 'div' );
 			th.dataset.column = col.name;
@@ -189,14 +374,9 @@ class TableRenderer {
 			titleNode.textContent = col.title;
 			th.append( titleNode );
 
-			let isLastDataCol = idx === hub.columns.length - 1;
-			if( !isLastDataCol || hub.actionMode ){
-
-				let resizer = controlCore.buildControlArea( 'col-resizer', 'div' );
-				resizer.title = 'Потяните для изменения ширины (двойной клик — сброс)';
-				th.append( resizer );
-
-			}
+			let resizer = controlCore.buildControlArea( 'col-resizer', 'div' );
+			resizer.title = 'Потяните для изменения ширины (двойной клик — сброс)';
+			th.append( resizer );
 
 			tr.append( th );
 
@@ -211,35 +391,21 @@ class TableRenderer {
 		}
 
 		thead.append( tr );
-
-		this.updateGridColumns();
+		hub.columnLayout.apply();
 
 	}
-
-
-
-
-
-
 
 	renderRows(){
 
 		let { hub } = this;
-		
 		let { tbody } = hub.nodes;
-
 		if( !tbody ) return;
-
 
 		tbody.replaceChildren();
 
-		let rows = hub.dataValue;
+		hub.dataValue.forEach( ( rowData, rowIndex ) => {
 
-		rows.forEach( ( rowData, rowIndex ) => {
-
-			let tr = this.buildRowNode( rowData, rowIndex );
-
-			tbody.append( tr );
+			tbody.append( this.buildRowNode( rowData, rowIndex ) );
 
 		});
 
@@ -248,16 +414,13 @@ class TableRenderer {
 	buildRowNode( rowData, rowIndex ){
 
 		let { hub } = this;
-		
 		let tr = controlCore.buildControlArea( 'tr', 'div' );
 
 		hub.rowMap.set( tr, rowData );
 
 		for( let col of hub.columns ){
 
-			let td = this.buildCellNode( col, rowData, rowIndex );
-
-			tr.append( td );
+			tr.append( this.buildCellNode( col, rowData, rowIndex ) );
 
 		}
 
@@ -274,11 +437,9 @@ class TableRenderer {
 	buildCellNode( col, rowData, rowIndex ){
 
 		let { hub } = this;
-
 		let td = controlCore.buildControlArea( 'td', 'div' );
 		td.dataset.column = col.name;
 		if( col.className ) td.classList.add( ...col.className.split( /\s+/ ) );
-
 
 		let isReadOnly = hub.prop.readOnly || col.readOnly || col.autoIncrement;
 
@@ -292,7 +453,6 @@ class TableRenderer {
 
 		}
 
-
 		let label = document.createElement( 'label' );
 		if( col.controlType ) label.dataset.type = col.controlType;
 
@@ -305,7 +465,6 @@ class TableRenderer {
 		} else {
 
 			label.textContent = hub.getFastCellDisplay( col, rowData );
-
 			hub.resolveAsyncCellDisplay( col, rowData, label );
 
 		}
@@ -319,9 +478,7 @@ class TableRenderer {
 	buildActionCellNode(){
 
 		let { hub } = this;
-
 		let td = controlCore.buildControlArea( 'td', 'div' );
-
 		td.classList.add( 'is-action-cell' );
 
 		if( hub.actionMode === 'move' ){
@@ -330,9 +487,7 @@ class TableRenderer {
 			btn.title = 'Переместить';
 			td.append( btn );
 
-		} else
-
-		if( hub.actionMode === 'delete' ){
+		} else if( hub.actionMode === 'delete' ){
 
 			let btn = controlCore.buildControlButton( { role: 'delete', icon: 'bi-x' }, hub );
 			btn.title = 'Удалить';
@@ -344,103 +499,221 @@ class TableRenderer {
 
 	}
 
-
-	// Управление шириной колонок //
-
-	getStorageKey(){
-
-		let { prop } = this.hub;
-
-		let key = prop.stateKey ?? prop.name ?? 'default';
-
-		return `table.columnWidths.${key}`;
-
-	}
-
-	loadColumnWidths(){
-
-		let { opts } = this.hub;
-
-		let stateKey = this.getStorageKey();
-
-		try {
-
-			let raw = localStorage.getItem( `bobber:${stateKey}` );
-
-			return raw ? JSON.parse( raw ) : {};
-
-		} catch {
-
-			return {};
-
-		}
-
-	}
-
-	saveColumnWidths(){
-
-		let stateKey = this.getStorageKey();
-
-		let hasWidths = Object.keys( this.columnWidths ).length > 0;
-
-		let payload = hasWidths ? { ...this.columnWidths } : null;
-
-		try {
-
-			if( payload ){
-
-				localStorage.setItem( `bobber:${stateKey}`, JSON.stringify( payload ) );
-
-			} else {
-
-				localStorage.removeItem( `bobber:${stateKey}` );
-
-			}
-
-		} catch {}
-
-	}
-
-	getColumnFlexWeight( col ){
-
-		let match = col.className?.match( /\bfl(\d+)\b/ );
-
-		return match ? Number( match[ 1 ] ) : 1;
-
-	}
-
-	updateGridColumns(){
+	refreshAutoIncrement(){
 
 		let { hub } = this;
+		let rows = hub.dataValue;
+		let trList = Array.from( hub.nodes.tbody?.children ?? [] );
 
-		let { table } = hub.nodes;
+		trList.forEach( ( tr, idx ) => {
 
-		if( !table ) return;
+			let rowData = hub.rowMap.get( tr ) ?? rows[ idx ];
+			if( !rowData ) return;
 
+			for( let col of hub.columns ){
 
-		let tracks = hub.columns.map( col => {
+				if( !col.autoIncrement ) continue;
 
-			let savedWidth = this.columnWidths[ col.name ];
+				let num = idx + 1;
+				rowData[ col.name ] = num;
 
-			if( Number.isFinite( savedWidth ) && savedWidth > 0 ){
-
-				return `${Math.round( savedWidth )}px`;
+				let label = tr.querySelector( `:scope > [data-area="td"][data-column="${col.name}"] > label` );
+				if( label ) label.textContent = String( num );
 
 			}
-
-			let weight = this.getColumnFlexWeight( col );
-
-			return `minmax(48px, ${weight}fr)`;
 
 		});
 
-		if( hub.actionMode ){
+	}
 
-			tracks.push( '4rem' );
+	setActiveToolbarButton( mode ){
+
+		let { legend } = this.hub.nodes;
+		if( !legend ) return;
+
+		legend.querySelectorAll( 'button.active' ).forEach( btn => btn.classList.remove( 'active' ) );
+
+		if( mode ){
+
+			legend.querySelector( `button[data-role="toggle-${mode}"]` )?.classList.add( 'active' );
 
 		}
 
-		table.style.setProperty( '--table-columns', tracks.join( ' ' ) );
+	}
+
+}
+
+class TableCellEditor {
+
+	activeCell = null;
+
+	activeCellControl = null;
+
+	activeRow = null;
+
+	constructor( hub ){
+
+		this.hub = hub;
+
+	}
+
+	async switchTo( cellNode, originalEvent = null ){
+
+		if( !cellNode || this.activeCell === cellNode ) return;
+
+		if( this.activeCell ){
+
+			let prevCtrl = this.activeCellControl;
+			await prevCtrl?.wait?.controlLosesFocus?.getWhenReady?.();
+			this.close( this.activeCell );
+
+		}
+
+		await this.open( cellNode, originalEvent );
+
+	}
+
+	async open( cellNode, originalEvent = null ){
+
+		let { hub } = this;
+		if( !cellNode || cellNode.hasAttribute( 'readonly' ) ) return;
+
+		let tr = cellNode.closest( '[data-area="tr"]' );
+		let rowData = hub.rowMap.get( tr );
+		let colName = cellNode.dataset.column;
+		let col = hub.columns.find( c => c.name === colName );
+
+		if( !tr || !rowData || !col ) return;
+
+		this.activeCell = cellNode;
+		this.activeRow = tr;
+
+		cellNode.removeAttribute( 'tabindex' );
+		cellNode.classList.add( 'focus' );
+		tr.classList.add( 'focus' );
+
+		await bobber.controls.importPromise( col.type );
+		let ControlClass = bobber.controls.get( col.type );
+		if( !ControlClass ) return;
+
+		let rowOpts = hub.buildRowOpts( rowData );
+		let cellProp = hub.buildCellControlProp( col );
+		let cellControl = this.activeCellControl = new ControlClass( cellProp, rowOpts, hub );
+
+		let ctrlNode = cellControl.getContainer();
+		cellNode.replaceChildren( ctrlNode );
+
+		await cellControl.wait?.controlReady?.getWhenReady?.();
+
+		if( this.activeCell !== cellNode ) return;
+
+		if( cellControl.activateEditing ){
+
+			cellControl.activateEditing({
+				reason: originalEvent ? 'click' : 'focus',
+				originalEvent
+			});
+
+		} else {
+
+			cellControl.focus?.();
+
+		}
+
+	}
+
+	close( cellNode = this.activeCell ){
+
+		if( !cellNode || this.activeCell !== cellNode ) return;
+
+		let { hub } = this;
+		let tr = this.activeRow;
+		let rowData = tr ? hub.rowMap.get( tr ) : null;
+		let colName = cellNode.dataset.column;
+		let col = hub.columns.find( c => c.name === colName );
+		let cellControl = this.activeCellControl;
+
+		let text = cellControl?.displayValue ?? ( rowData && col ? hub.getFastCellDisplay( col, rowData ) : '' );
+
+		cellControl?.disconnect?.();
+
+		cellNode.classList.remove( 'focus' );
+
+		if( !hub.prop.readOnly && !col?.readOnly && !col?.autoIncrement ){
+
+			cellNode.setAttribute( 'tabindex', '0' );
+
+		}
+
+		let label = document.createElement( 'label' );
+		if( col?.controlType ) label.dataset.type = col.controlType;
+		label.textContent = text;
+
+		cellNode.replaceChildren( label );
+
+		if( tr ){
+
+			tr.classList.remove( 'focus' );
+			delete tr.dataset.isNew;
+
+		}
+
+		this.activeCell = null;
+		this.activeCellControl = null;
+		this.activeRow = null;
+
+	}
+
+	focusNextEditable( currentCellNode ){
+
+		let tr = currentCellNode?.closest( '[data-area="tr"]' );
+		if( !tr ) return;
+
+		let cells = Array.from( tr.querySelectorAll( ':scope > [data-area="td"]:not(.is-action-cell)' ) );
+		let idx = cells.indexOf( currentCellNode );
+		let nextCell = cells.slice( idx + 1 ).find( td => !td.hasAttribute( 'readonly' ) );
+
+		if( nextCell ){
+
+			tr.dataset.isNew = '1';
+			this.switchTo( nextCell );
+
+		}
+
+	}
+
+	runAfterBlur( callback ){
+
+		let prevCell = this.activeCell;
+		let prevControl = this.activeCellControl?.getFocusRoot?.() ?? this.activeCellControl;
+
+		if( !prevCell || !prevControl ){
+
+			callback();
+			return;
+
+		}
+
+		let proceed = () => {
+
+			if( this.activeCell === prevCell && prevCell.contains( document.activeElement ) ) return;
+			callback();
+
+		};
+
+		if( prevControl.wait?.controlLosesFocus ){
+
+			queueMicrotask( () => {
+
+				prevControl.wait.controlLosesFocus.callWhenReady( proceed );
+
+			});
+
+		} else {
+
+			queueMicrotask( proceed );
+
+		}
 
 	}
 
@@ -450,6 +723,10 @@ class TableRenderer {
 class Table extends BaseControl {
 
 	renderer = null;
+
+	columnLayout = null;
+
+	cellEditor = null;
 
 	nodes = {
 		legend: null,
@@ -462,12 +739,6 @@ class Table extends BaseControl {
 	columns = [];
 
 	rowMap = new WeakMap();
-
-	activeCell = null;
-
-	activeCellControl = null;
-
-	activeRow = null;
 
 	actionMode = '';
 
@@ -497,7 +768,9 @@ class Table extends BaseControl {
 
 		controlCore.registerTwilightProp( 'instanceControl', prop, this );
 
+		this.columnLayout = new TableColumnLayout( this );
 		this.renderer = new TableRenderer( this );
+		this.cellEditor = new TableCellEditor( this );
 
 	}
 
@@ -525,20 +798,12 @@ class Table extends BaseControl {
 		this.initModifiers();
 
 		let baseOpts = Object.create( this.opts ?? {} );
-
-		let items = this.columns;
-
-		let callback = () => {};
-
 		let payload = {
-
 			parentControl: this,
-
 			prepareItem: col => this.buildCellControlProp( col )
-
 		};
 
-		await controlCore.withHeadlessControls( items, baseOpts, callback, payload );
+		await controlCore.withHeadlessControls( this.columns, baseOpts, () => {}, payload );
 
 		this.wait.controlReady.doneOne();
 
@@ -555,7 +820,6 @@ class Table extends BaseControl {
 		this.wait.runTrack( 'controlBusy', async () => {
 
 			await this.warmup();
-
 			await this.syncAllRowsDisplay();
 
 		});
@@ -563,7 +827,6 @@ class Table extends BaseControl {
 		return container;
 
 	}
-
 
 	buildRowOpts( rowData ){
 
@@ -586,16 +849,11 @@ class Table extends BaseControl {
 			pathData: resolveRowPath( column.pathData )
 		};
 
-		if( this.prop.readOnly ){
-
-			cellProp.readOnly = true;
-
-		}
+		if( this.prop.readOnly ) cellProp.readOnly = true;
 
 		return cellProp;
 
 	}
-
 
 	getFastCellDisplay( col, rowData ){
 
@@ -616,7 +874,6 @@ class Table extends BaseControl {
 	async resolveAsyncCellDisplay( col, rowData, labelNode ){
 
 		if( col.autoIncrement || !col.type ) return;
-
 		if( col.type === 'bobber.input' && !col.pathEntityList && !col.entityList && !col.sourceProvider ) return;
 
 		await bobber.controls.importPromise( col.type );
@@ -624,9 +881,7 @@ class Table extends BaseControl {
 		let ControlClass = bobber.controls.get( col.type );
 		if( !ControlClass ) return;
 
-		let rowOpts = this.buildRowOpts( rowData );
-
-		let tempCtrl = new ControlClass( this.buildCellControlProp( col ), rowOpts, this );
+		let tempCtrl = new ControlClass( this.buildCellControlProp( col ), this.buildRowOpts( rowData ), this );
 
 		try {
 
@@ -650,57 +905,34 @@ class Table extends BaseControl {
 
 		let rows = this.dataValue;
 		let trList = Array.from( this.nodes.tbody?.children ?? [] );
-
 		let needsAsync = this.columns.some( col => !col.virtual && ( col.type !== 'bobber.input' || col.pathEntityList || col.entityList || col.sourceProvider ) );
+
+		this.renderer.refreshAutoIncrement();
+
+		if( !needsAsync ) return;
 
 		await Promise.all(
 
 			trList.map( async ( tr, rowIndex ) => {
 
 				let rowData = this.rowMap.get( tr ) ?? rows[ rowIndex ];
-
 				if( !rowData ) return;
 
-				for( let col of this.columns ){
-
-					if( !col.autoIncrement ) continue;
-
-					let num = rowIndex + 1;
-					rowData[ col.name ] = num;
-
-					let label = tr.querySelector( `:scope > [data-area="td"][data-column="${col.name}"] > label` );
-
-					if( label ) label.textContent = String( num );
-
-				}
-
-				if( !needsAsync ) return;
-
-				let rowOpts = this.buildRowOpts( rowData );
-
-				let items = this.columns;
-
-				let callback = ( controls ) => {
-
-					for( let ctrl of controls ){
-
-						let label = tr.querySelector( `:scope > [data-area="td"][data-column="${ctrl.prop.name}"] > label` );
-						if( label?.isConnected ){
-
-							label.textContent = ctrl.displayValue ?? '';
-
-						}
-
-					}
-
-				};
-				
 				let payload = {
 					parentControl: this,
 					prepareItem: col => this.buildCellControlProp( col )
 				};
 
-				await controlCore.withHeadlessControls( items, rowOpts, callback, payload );
+				await controlCore.withHeadlessControls( this.columns, this.buildRowOpts( rowData ), controls => {
+
+					for( let ctrl of controls ){
+
+						let label = tr.querySelector( `:scope > [data-area="td"][data-column="${ctrl.prop.name}"] > label` );
+						if( label?.isConnected ) label.textContent = ctrl.displayValue ?? '';
+
+					}
+
+				}, payload );
 
 			})
 
@@ -708,39 +940,33 @@ class Table extends BaseControl {
 
 	}
 
-
 	subscribeEventHandlers(){
 
-		let { container, prop, nodes } = this;
-
+		let { container, prop, cellEditor, columnLayout } = this;
 		let handlers = this.eventHandlers = this.getParentEventHandlers( container );
 
-		handlers.button( 'add', 'click', ( btn ) => {
+		handlers.button( 'add', 'click', btn => {
 
 			if( bobber.elementInstances.get( btn ) !== this ) return;
-
-			this.runAfterCellBlur( () => this.addRow() );
+			cellEditor.runAfterBlur( () => this.addRow() );
 
 		}, this, scopeNameClass );
 
-		handlers.button( 'toggle-move', 'click', ( btn ) => {
+		handlers.button( 'toggle-move', 'click', btn => {
 
 			if( bobber.elementInstances.get( btn ) !== this ) return;
-
-			this.runAfterCellBlur( () => this.toggleActionMode( 'move', btn ) );
+			cellEditor.runAfterBlur( () => this.toggleActionMode( 'move' ) );
 
 		}, this, scopeNameClass );
 
-		handlers.button( 'toggle-delete', 'click', ( btn ) => {
+		handlers.button( 'toggle-delete', 'click', btn => {
 
 			if( bobber.elementInstances.get( btn ) !== this ) return;
-
-			this.runAfterCellBlur( () => this.toggleActionMode( 'delete', btn ) );
+			cellEditor.runAfterBlur( () => this.toggleActionMode( 'delete' ) );
 
 		}, this, scopeNameClass );
 
-
-		handlers.button( 'delete', 'click', ( btn ) => {
+		handlers.button( 'delete', 'click', btn => {
 
 			if( bobber.elementInstances.get( btn ) !== this ) return;
 			let tr = btn.closest( '[data-area="tr"]' );
@@ -752,7 +978,33 @@ class Table extends BaseControl {
 
 			if( bobber.elementInstances.get( btn ) !== this ) return;
 			let tr = btn.closest( '[data-area="tr"]' );
-			if( !tr ) return;
+			let { table } = this.nodes;
+			if( !tr || !table ) return;
+
+			let colsTemplate = table.style.getPropertyValue( '--table-columns' );
+			let rowWidth = table.offsetWidth;
+
+			let dragSheet = new CSSStyleSheet();
+			dragSheet.replaceSync(`
+				[data-control][data-type="bobber.table"] [data-area="table"].is-dragging [data-area="tbody"] {
+					display: block;
+					grid-column: 1 / -1;
+				}
+				[data-control][data-type="bobber.table"] [data-area="table"].is-dragging [data-area="tr"],
+				[data-area="tr"].drag-element {
+					display: grid;
+					grid-template-columns: ${colsTemplate};
+					width: ${rowWidth}px;
+				}
+			`);
+
+			document.adoptedStyleSheets = [ ...document.adoptedStyleSheets, dragSheet ];
+			table.classList.add( 'is-dragging' );
+
+			let restoreGrid = () => {
+				table.classList.remove( 'is-dragging' );
+				document.adoptedStyleSheets = document.adoptedStyleSheets.filter( s => s !== dragSheet );
+			};
 
 			let { signal } = pointerHelper.startDrag( ctx.originalEvent, tr, btn );
 
@@ -761,27 +1013,29 @@ class Table extends BaseControl {
 				tr.addEventListener( 'drag', e => {
 
 					let { startIndex, stopIndex } = e.detail;
-					let rows = this.dataValue;
-					let [ moved ] = rows.splice( startIndex, 1 );
-					rows.splice( stopIndex, 0, moved );
+					let [ moved ] = this.dataValue.splice( startIndex, 1 );
+					this.dataValue.splice( stopIndex, 0, moved );
 
-					this.refreshAutoIncrement();
+					this.renderer.refreshAutoIncrement();
 					this.emitDataChanged( 'moveRow' );
 
 				}, { signal } );
+
+				signal.addEventListener( 'abort', restoreGrid, { once: true } );
+
+			} else {
+
+				restoreGrid();
 
 			}
 
 		}, this, scopeNameClass );
 
-
 		handlers.area( 'td', 'pointerdown', ( td, ctx ) => {
 
 			if( ctx.originalEvent.button !== 0 ) return;
-
 			if( td.closest( '[data-control][data-type="bobber.table"]' ) !== container ) return;
-
-			if( td.hasAttribute( 'readonly' ) || td === this.activeCell ) return;
+			if( td.hasAttribute( 'readonly' ) || td === cellEditor.activeCell ) return;
 
 			this.#lastPointerDownEvent = ctx.originalEvent;
 
@@ -790,19 +1044,17 @@ class Table extends BaseControl {
 		handlers.area( 'td', 'focusin', ( td, ctx ) => {
 
 			if( td.closest( '[data-control][data-type="bobber.table"]' ) !== container ) return;
-
-			if( td.hasAttribute( 'readonly' ) || td === this.activeCell ) return;
+			if( td.hasAttribute( 'readonly' ) || td === cellEditor.activeCell ) return;
 
 			let processFocus = () => {
 
-				if( this.activeCell === td ) return;
-
+				if( cellEditor.activeCell === td ) return;
 				if( document.activeElement !== td && !td.contains( document.activeElement ) ) return;
 
 				let pointerEvent = this.#lastPointerDownEvent;
 				this.#lastPointerDownEvent = null;
 
-				this.switchActiveCell( td, pointerEvent );
+				cellEditor.switchTo( td, pointerEvent );
 
 			};
 
@@ -811,11 +1063,7 @@ class Table extends BaseControl {
 
 			if( relatedControl?.wait?.controlLosesFocus ){
 
-				queueMicrotask( () => {
-
-					relatedControl.wait.controlLosesFocus.callWhenReady( processFocus );
-
-				});
+				queueMicrotask( () => relatedControl.wait.controlLosesFocus.callWhenReady( processFocus ) );
 
 			} else {
 
@@ -825,33 +1073,29 @@ class Table extends BaseControl {
 
 		}, this, scopeNameClass );
 
-
 		handlers.control( `${prop.name}`, 'data-changed', ( el, ctx ) => {
 
 			let detail = ctx.originalEvent?.detail;
-
-			if( !detail?.control || detail.control !== this.activeCellControl ) return;
+			if( !detail?.control || detail.control !== cellEditor.activeCellControl ) return;
 
 			ctx.stop();
-
 			this.emitDataChanged( detail.reason ?? 'cellChange' );
 
 			let isComposite = detail.control.container?.classList?.contains( 'is-composite' );
 
 			if( isComposite && !detail.control.isEditing?.() ){
 
-				let cellNode = this.activeCell;
+				let cellNode = cellEditor.activeCell;
 				let isNewRow = Boolean( cellNode?.closest( '[data-area="tr"]' )?.dataset.isNew );
 
 				core.queueMacrotask( () => {
 
-					if( this.activeCell !== cellNode ) return;
-
-					this.deactivateCell( cellNode );
+					if( cellEditor.activeCell !== cellNode ) return;
+					cellEditor.close( cellNode );
 
 					if( isNewRow && detail.reason !== 'outFocus' && detail.reason !== 'clear' ){
 
-						this.focusNextEditableCell( cellNode );
+						cellEditor.focusNextEditable( cellNode );
 
 					}
 
@@ -864,21 +1108,19 @@ class Table extends BaseControl {
 		handlers.control( `${prop.name}`, 'input-deactivate-editing', ( el, ctx ) => {
 
 			let detail = ctx.originalEvent?.detail;
+			if( !detail?.control || detail.control !== cellEditor.activeCellControl ) return;
 
-			if( !detail?.control || detail.control !== this.activeCellControl ) return;
-
-			let cellNode = this.activeCell;
+			let cellNode = cellEditor.activeCell;
 			let isNewRow = Boolean( cellNode?.closest( '[data-area="tr"]' )?.dataset.isNew );
 
 			core.queueMacrotask( () => {
 
-				if( this.activeCell !== cellNode ) return;
-
-				this.deactivateCell( cellNode );
+				if( cellEditor.activeCell !== cellNode ) return;
+				cellEditor.close( cellNode );
 
 				if( isNewRow && [ 'pressEnter', 'valueChoice' ].includes( detail.reason ) ){
 
-					this.focusNextEditableCell( cellNode );
+					cellEditor.focusNextEditable( cellNode );
 
 				}
 
@@ -888,22 +1130,22 @@ class Table extends BaseControl {
 
 		handlers.control( `${prop.name}`, 'focusout', ( el, ctx ) => {
 
-			if( !this.activeCell ) return;
+			if( !cellEditor.activeCell ) return;
 
 			let { relatedTarget } = ctx.originalEvent;
-			if( relatedTarget && this.activeCell.contains( relatedTarget ) ) return;
+			if( relatedTarget && cellEditor.activeCell.contains( relatedTarget ) ) return;
 
-			let cellNode = this.activeCell;
-			let cellControl = this.activeCellControl;
+			let cellNode = cellEditor.activeCell;
+			let cellControl = cellEditor.activeCellControl;
 
 			let finish = () => {
 
 				core.queueMacrotask( () => {
 
-					if( this.activeCell !== cellNode ) return;
+					if( cellEditor.activeCell !== cellNode ) return;
 					if( cellNode.contains( document.activeElement ) ) return;
 
-					this.deactivateCell( cellNode );
+					cellEditor.close( cellNode );
 
 				}, 30 );
 
@@ -911,11 +1153,7 @@ class Table extends BaseControl {
 
 			if( cellControl?.wait?.controlLosesFocus ){
 
-				queueMicrotask( () => {
-
-					cellControl.wait.controlLosesFocus.callWhenReady( finish );
-
-				});
+				queueMicrotask( () => cellControl.wait.controlLosesFocus.callWhenReady( finish ) );
 
 			} else {
 
@@ -925,222 +1163,30 @@ class Table extends BaseControl {
 
 		}, this, scopeNameClass );
 
-
 		handlers.area( 'col-resizer', 'pointerdown', ( resizer, ctx ) => {
 
 			let e = ctx.originalEvent;
 			if( e.button !== 0 ) return;
 
-			let th = resizer.closest( '[data-area="th"]' );
-			let colName = th?.dataset.column;
-			if( !th || !colName ) return;
-			
-			let { renderer } = this;
-			
-
 			e.preventDefault();
 			e.stopPropagation();
 
-			let startX = e.clientX;
-			let startWidth = th.getBoundingClientRect().width;
-			let minWidth = 44;
-			let rafId = null;
-			let currentWidth = startWidth;
-
-			resizer.classList.add( 'is-resizing' );
-			resizer.setPointerCapture( e.pointerId );
-
-			let ac = new AbortController();
-			let { signal } = ac;
-
-			let onMove = moveEvent => {
-
-				currentWidth = Math.max( minWidth, startWidth + ( moveEvent.clientX - startX ) );
-				if( rafId ) return;
-
-				rafId = requestAnimationFrame( () => {
-
-					rafId = null;
-					renderer.columnWidths[ colName ] = currentWidth;
-					renderer.updateGridColumns();
-
-				});
-
-			};
-
-			let onUp = upEvent => {
-
-				if( rafId ) cancelAnimationFrame( rafId );
-				resizer.classList.remove( 'is-resizing' );
-
-				try { resizer.releasePointerCapture( upEvent.pointerId ); } catch {}
-
-				renderer.columnWidths[ colName ] = currentWidth;
-				renderer.updateGridColumns();
-				renderer.saveColumnWidths();
-
-				ac.abort();
-
-			};
-
-			resizer.addEventListener( 'pointermove', onMove, { signal } );
-			resizer.addEventListener( 'pointerup', onUp, { signal } );
-			resizer.addEventListener( 'pointercancel', onUp, { signal } );
+			columnLayout.startResize( e, resizer );
 
 		}, this, scopeNameClass );
 
 		handlers.area( 'col-resizer', 'doublepress', ( resizer, ctx ) => {
 
-			let { renderer } = this;
-
-			let th = resizer.closest( '[data-area="th"]' );
-			let colName = th?.dataset.column;
-			if( !colName ) return;
-
 			ctx.originalEvent.stopPropagation();
-
-			delete renderer.columnWidths[ colName ];
-
-			renderer.updateGridColumns();
-
-			renderer.saveColumnWidths();
+			columnLayout.reset();
 
 		}, this, scopeNameClass );
 
 	}
 
-	async switchActiveCell( cellNode, originalEvent = null ){
-
-		if( !cellNode || this.activeCell === cellNode ) return;
-
-		if( this.activeCell ){
-
-			let prevCtrl = this.activeCellControl;
-			await prevCtrl?.wait?.controlLosesFocus?.getWhenReady?.();
-			this.deactivateCell( this.activeCell );
-
-		}
-
-		await this.activateCell( cellNode, originalEvent );
-
-	}
-
-	async activateCell( cellNode, originalEvent = null ){
-
-		if( !cellNode || cellNode.hasAttribute( 'readonly' ) ) return;
-
-		let tr = cellNode.closest( '[data-area="tr"]' );
-		let rowData = this.rowMap.get( tr );
-		let colName = cellNode.dataset.column;
-		let col = this.columns.find( c => c.name === colName );
-
-		if( !tr || !rowData || !col ) return;
-
-		this.activeCell = cellNode;
-		this.activeRow = tr;
-
-		cellNode.removeAttribute( 'tabindex' );
-		cellNode.classList.add( 'focus' );
-		tr.classList.add( 'focus' );
-
-		await bobber.controls.importPromise( col.type );
-		let ControlClass = bobber.controls.get( col.type );
-		if( !ControlClass ) return;
-
-		let rowOpts = this.buildRowOpts( rowData );
-		let cellProp = this.buildCellControlProp( col );
-		let cellControl = this.activeCellControl = new ControlClass( cellProp, rowOpts, this );
-
-		let ctrlNode = cellControl.getContainer();
-		cellNode.replaceChildren( ctrlNode );
-
-		await cellControl.wait?.controlReady?.getWhenReady?.();
-
-		if( this.activeCell !== cellNode ) return;
-
-		if( cellControl.activateEditing ){
-
-			cellControl.activateEditing( {
-				reason: originalEvent ? 'click' : 'focus',
-				originalEvent
-			});
-
-		} else {
-
-			cellControl.focus?.();
-
-		}
-
-	}
-
-	deactivateCell( cellNode ){
-
-		if( !cellNode || this.activeCell !== cellNode ) return;
-
-		let tr = this.activeRow;
-		let rowData = tr ? this.rowMap.get( tr ) : null;
-		let colName = cellNode.dataset.column;
-		let col = this.columns.find( c => c.name === colName );
-		let cellControl = this.activeCellControl;
-
-		let text = cellControl?.displayValue ?? ( rowData && col ? this.getFastCellDisplay( col, rowData ) : '' );
-
-		cellControl?.disconnect?.();
-
-		cellNode.classList.remove( 'focus' );
-
-		if( !this.prop.readOnly && !col?.readOnly && !col?.autoIncrement ){
-
-			cellNode.setAttribute( 'tabindex', '0' );
-
-		}
-
-
-		let label = document.createElement( 'label' );
-		if( col?.controlType ) label.dataset.type = col.controlType;
-		label.textContent = text;
-
-		cellNode.replaceChildren( label );
-
-		if( tr ){
-
-			tr.classList.remove( 'focus' );
-			delete tr.dataset.isNew;
-
-		}
-
-		this.activeCell = null;
-		this.activeCellControl = null;
-		this.activeRow = null;
-
-	}
-
-	focusNextEditableCell( currentCellNode ){
-
-		let tr = currentCellNode?.closest( '[data-area="tr"]' );
-		if( !tr ) return;
-
-		let cells = Array.from( tr.querySelectorAll( ':scope > [data-area="td"]:not(.is-action-cell)' ) );
-		let idx = cells.indexOf( currentCellNode );
-
-		let nextCell = cells.slice( idx + 1 ).find( td => !td.hasAttribute( 'readonly' ) );
-
-		if( nextCell ){
-
-			tr.dataset.isNew = '1';
-			this.switchActiveCell( nextCell );
-
-		}
-
-	}
-
 	addRow( initialRow = {} ){
 
-		if( this.activeCell ){
-
-			this.deactivateCell( this.activeCell );
-
-		}
+		this.cellEditor.close();
 
 		let rows = this.dataValue;
 		let rowData = { ...initialRow };
@@ -1158,18 +1204,16 @@ class Table extends BaseControl {
 		rows.push( rowData );
 
 		let tr = this.renderer.buildRowNode( rowData, rows.length - 1 );
-
 		tr.dataset.isNew = '1';
 
 		this.nodes.tbody?.append( tr );
-
 		this.emitDataChanged( 'addRow' );
 
 		let firstEditable = tr.querySelector( ':scope > [data-area="td"]:not([readonly]):not(.is-action-cell)' );
 
 		if( firstEditable ){
 
-			core.queueMacrotask( () => this.switchActiveCell( firstEditable ) );
+			core.queueMacrotask( () => this.cellEditor.switchTo( firstEditable ) );
 
 		}
 
@@ -1179,117 +1223,33 @@ class Table extends BaseControl {
 
 	deleteRow( tr ){
 
-		if( this.activeRow === tr ){
+		if( this.cellEditor.activeRow === tr ){
 
-			this.deactivateCell( this.activeCell );
+			this.cellEditor.close();
 
 		}
 
 		let trList = Array.from( this.nodes.tbody?.children ?? [] );
 		let index = trList.indexOf( tr );
 
-		if( index !== -1 ){
-
-			this.dataValue.splice( index, 1 );
-
-		}
+		if( index !== -1 ) this.dataValue.splice( index, 1 );
 
 		tr.remove();
-		this.refreshAutoIncrement();
+		this.renderer.refreshAutoIncrement();
 		this.emitDataChanged( 'deleteRow' );
 
 	}
 
-	refreshAutoIncrement(){
-
-		let rows = this.dataValue;
-
-		let trList = Array.from( this.nodes.tbody?.children ?? [] );
-
-		trList.forEach( ( tr, idx ) => {
-
-			let rowData = this.rowMap.get( tr ) ?? rows[ idx ];
-			if( !rowData ) return;
-
-			for( let col of this.columns ){
-
-				if( !col.autoIncrement ) continue;
-
-				let num = idx + 1;
-				rowData[ col.name ] = num;
-
-				let label = tr.querySelector( `:scope > [data-area="td"][data-column="${col.name}"] > label` );
-
-				if( label ) label.textContent = String( num );
-
-			}
-
-		});
-
-	}
-
-	toggleActionMode( mode, button ){
+	toggleActionMode( mode ){
 
 		let isActivate = this.actionMode !== mode;
-
-		this.nodes.legend?.querySelectorAll( 'button.active' ).forEach( btn => btn.classList.remove( 'active' ) );
-
 		this.actionMode = isActivate ? mode : '';
 
-		if( isActivate ){
-
-			button.classList.add( 'active' );
-
-		}
-
-		if( this.activeCell ){
-
-			this.deactivateCell( this.activeCell );
-
-		}
+		this.renderer.setActiveToolbarButton( this.actionMode );
+		this.cellEditor.close();
 
 		this.renderer.renderHeader();
-
 		this.renderer.renderRows();
-
-	}
-
-	runAfterCellBlur( callback ){
-
-		let prevCell = this.activeCell;
-
-		let prevControl = this.activeCellControl?.getFocusRoot?.() ?? this.activeCellControl;
-
-		if( !prevCell || !prevControl ){
-
-			callback();
-
-			return;
-
-		}
-
-		let proceed = () => {
-
-			// Если контрол оказался невалидным и вернул фокус внутрь активной ячейки — отменяем действие кнопки
-			if( this.activeCell === prevCell && prevCell.contains( document.activeElement ) ) return;
-
-			callback();
-
-		};
-
-		if( prevControl.wait?.controlLosesFocus ){
-
-			queueMicrotask( () => {
-
-				prevControl.wait.controlLosesFocus.callWhenReady( proceed );
-
-			});
-
-		} else {
-
-			queueMicrotask( proceed );
-
-		}
 
 	}
 
@@ -1323,50 +1283,33 @@ class Table extends BaseControl {
 
 		valueByPath.set( this.opts, this.prop.pathData, Array.isArray( value ) ? value : [] );
 
-		if( syncDisplay ){
-
-			this.renderer.renderRows();
-
-		}
+		if( syncDisplay ) this.renderer.renderRows();
 
 	}
 
 	async switchOpts( newOpts, withDependencies, applyCallbacks = [] ){
 
-		if( this.activeCell ){
-
-			this.deactivateCell( this.activeCell );
-
-		}
+		this.cellEditor.close();
 
 		let clonedRows = structuredClone( this.dataValue );
 
 		if( withDependencies ){
 
 			let baseOpts = Object.create( this.opts ?? {} );
-
-			let items = this.columns;
-
-			let callback = async controls => {
-
-				await Promise.all( controls.map( c => c.switchOpts?.( newOpts, true, [] ) ) );
-
-			};
-
 			let payload = {
 				parentControl: this,
 				prepareItem: col => this.buildCellControlProp( col )
 			};
 
-			await controlCore.withHeadlessControls( items, baseOpts, callback, payload );
+			await controlCore.withHeadlessControls( this.columns, baseOpts, async controls => {
+
+				await Promise.all( controls.map( c => c.switchOpts?.( newOpts, true, [] ) ) );
+
+			}, payload );
 
 		}
 
-		applyCallbacks.push( () => {
-
-			this.setDataValue( clonedRows, true );
-
-		});
+		applyCallbacks.push( () => this.setDataValue( clonedRows, true ) );
 
 		super.switchOpts( newOpts, withDependencies, applyCallbacks );
 
@@ -1374,12 +1317,7 @@ class Table extends BaseControl {
 
 	disconnect(){
 
-		if( this.activeCell ){
-
-			this.deactivateCell( this.activeCell );
-
-		}
-
+		this.cellEditor.close();
 		super.disconnect();
 
 	}
@@ -1404,6 +1342,7 @@ export { Table };
 	В режиме покоя рендерит лёгкие <label> с представлениями (displayValue),
 	а при клике/навигации монтирует живой контрол колонки на контексте строки.
 
+
 	ОСНОВНЫЕ СВОЙСТВА PROP:
 	- name: string						-> Имя контрола
 	- type: 'bobber.table'				-> Тип контрола
@@ -1419,7 +1358,9 @@ export { Table };
 	    - pathData: string				-> Относительный путь внутри объекта строки (по умолчанию name)
 	    - autoIncrement: boolean		-> Автонумерация строк (1, 2, 3...)
 	    - readOnly: boolean				-> Запрет редактирования колонки
-	    - className: string				-> CSS-классы ширины ('fl1', 'fl2', 'fl4')
+   	    - width: number					-> Относительная ширина колонки в долях (1, 2, 4 — по умолчанию 1)
+
+
 
 	ПРИМЕР КОНФИГУРАЦИИ ( Расписание проекта ):
 	schedules: {
@@ -1433,14 +1374,14 @@ export { Table };
 				title: 'п/п',
 				autoIncrement: true,
 				readOnly: true,
-				className: 'fl1'
+				width: 1
 			},
 			recurrenceComposite: {
 				name: 'recurrenceComposite',
 				type: 'bobber.dependentControl',
 				title: 'Расписание',
 				pathData: '',
-				className: 'fl4',
+				width: 4,
 				master: {
 					name: 'recurrence',
 					type: 'bobber.refInput',
@@ -1480,7 +1421,7 @@ export { Table };
 				title: 'Время суток',
 				pathData: 'timeSlot',
 				pathEntityList: 'enums.schedule.timeSlot',
-				className: 'fl2'
+				width: 2
 			}
 		}
 	}
