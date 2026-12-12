@@ -45,7 +45,6 @@ class DateCalendarRenderer{
 		'time':  () => this.renderTime()
 	};
 
-
 	constructor( hub ){
 
 		this.hub = hub;

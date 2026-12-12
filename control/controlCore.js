@@ -61,9 +61,29 @@ let controlCore = {
 
 		if( role ) node.dataset.role = role;
 
-		if( text ) node.textContent = text;
+		if( icon ){
 
-		if( icon ) node.append( this.getIconNode( icon ) );
+			node.append( this.getIconNode( icon ) );
+
+		}
+
+		if( text ){
+
+			if( icon ){
+
+				let span = document.createElement( 'span' );
+
+				span.textContent = text;
+
+				node.append( span );
+
+			} else{
+
+				node.textContent = text;
+
+			}
+
+		}
 
 		if( control ) bobber.elementInstances.set( node, control );
 

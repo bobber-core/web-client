@@ -36,12 +36,12 @@ const ToolbarButtons = Object.freeze({
 		</button>`,
 
 	setting:( name ) =>  `
-		<button class="btn btn-link" name="${name}-setting">
+		<button class="btn" name="${name}-setting">
 			<i class="bi bi-sliders"></i>
 		</button>`,
 
 	filtsort:( name ) =>  `
-		<button class="btn btn-link" name="${name}-filtsort">
+		<button class="btn" name="${name}-filtsort">
 			<i class="bi bi-filter"></i>
 		</button>`,
 
