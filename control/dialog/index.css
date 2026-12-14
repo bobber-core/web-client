@@ -1,13 +1,13 @@
 
 @scope( dialog ){
-
+	
 	border: none;
 	
 	outline: none;
 
 	border-radius: var(--block-radius);
 
-	background: var(--body-bg); 
+	background: var(--surface-bg); 
 
 	padding: 0;
 
@@ -146,6 +146,7 @@
 				cursor: pointer;
 				user-select: none;
 				background-image: none;
+				background-color: var(--surface-bg);
 				border-radius: var(--btn-radius);
 
 				&:last-child{

@@ -75,6 +75,12 @@ export class UiLocalStateManager {
 
 	}
 
+	getIf( target, stateKey, condition, defaultValue = null ){
+
+		return condition ? this.get( target, stateKey, defaultValue ) : defaultValue;
+
+	}
+
 	set( target, stateKey, value ){
 
 		let storageKey = this.buildStorageKey( target, stateKey );
@@ -93,6 +99,12 @@ export class UiLocalStateManager {
 			}
 
 		} catch {}
+
+	}
+
+	setFilled( target, stateKey, value ){
+
+		core.isFilled( value ) ? this.set( target, stateKey, value ) : this.remove( target, stateKey );
 
 	}
 
@@ -121,9 +133,11 @@ export const uiLocalStateManager = new UiLocalStateManager();
 	например: bobber:local:/tools/91/dialogTable8888Debug/schedules/columnLayout
 
 	ОСНОВНЫЕ МЕТОДЫ:
-	- uiLocalStateManager.get( control, stateKey, defaultValue = null ) -> Чтение настройки контрола
-	- uiLocalStateManager.set( control, stateKey, value )              -> Сохранение настройки (при пустом значении удаляет ключ)
-	- uiLocalStateManager.remove( control, stateKey )                  -> Удаление настройки
-	- uiLocalStateManager.resolveControlPath( control )                -> Возвращает путь иерархии ('dialogId.tableName')
+	- uiLocalStateManager.get( control, stateKey, defaultValue = null )               -> Чтение настройки контрола
+	- uiLocalStateManager.getIf( control, stateKey, condition, defaultValue = null )  -> Условное чтение настройки (при false сразу возвращает defaultValue)
+	- uiLocalStateManager.set( control, stateKey, value )                             -> Сохранение настройки (при пустом значении удаляет ключ)
+	- uiLocalStateManager.setFilled( control, stateKey, value )                       -> Сохранение только заполненного значения, иначе удаление ключа
+	- uiLocalStateManager.remove( control, stateKey )                                 -> Удаление настройки
+	- uiLocalStateManager.resolveControlPath( control )                               -> Возвращает путь иерархии ('dialogId/tableName')
 
 */

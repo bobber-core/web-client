@@ -151,10 +151,16 @@ https://raw.githubusercontent.com/bobber-core/web-client/main/utils/pointerHelpe
 
 * BaseControl (базовый класс всех контролов):
 https://raw.githubusercontent.com/bobber-core/web-client/main/control/atoms/baseControl/index.js
+
 * BaseModifier (базовый класс модификаторов):
 https://raw.githubusercontent.com/bobber-core/web-client/main/control/atoms/baseModifier/index.js
+
 * CompositeControl (атом составных транзакционных контролов):
 https://raw.githubusercontent.com/bobber-core/web-client/main/control/atoms/compositeControl/index.js
+
+* Toolbar (переиспользуемая командная панель для таблиц и списков):
+https://raw.githubusercontent.com/bobber-core/web-client/main/control/atoms/toolbar/index.js
+
 
 
 ## Контролы ввода и композиты

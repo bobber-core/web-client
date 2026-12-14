@@ -12,9 +12,13 @@ import pointerHelper from '/lib/bobber/utils/pointerHelper/index.js';
 
 import { BaseControl } from '/lib/bobber/control/atoms/baseControl/index.js';
 
+import { Toolbar } from '/lib/bobber/control/atoms/toolbar/index.js';
+
 import { EventHandlers } from '/lib/bobber/utils/eventHandlers.js';
 
 import { uiLocalStateManager } from '/lib/bobber/service/uiLocalStateManager.js';
+
+
 
 
 
@@ -103,18 +107,9 @@ class TableColumnLayout {
 
 	save(){
 
-		let hasWeights = Object.keys( this.state.weights ).length > 0;
-		let hasScale = this.state.scale > 1.001;
+		let hasState = Object.keys( this.state.weights ).length > 0 || this.state.scale > 1.001;
 
-		if( hasWeights || hasScale ){
-
-			uiLocalStateManager.set( this.hub, 'columnLayout', this.state );
-
-		} else {
-
-			uiLocalStateManager.remove( this.hub, 'columnLayout' );
-
-		}
+		uiLocalStateManager.setFilled( this.hub, 'columnLayout', hasState ? this.state : null );
 
 	}
 
@@ -290,49 +285,25 @@ class TableRenderer {
 		if( prop.layout ) container.setAttribute( 'data-layout', prop.layout );
 		if( prop.readOnly ) container.setAttribute( 'readonly', '' );
 
-		if( prop.showLegend ){
+		if( prop.showLegend && prop.title ){
 
 			let legend = nodes.legend = controlCore.buildControlArea( 'legend', 'div' );
-			let left = controlCore.buildControlArea( 'legend-left', 'div' );
-
-			if( prop.title ){
-
-				let label = document.createElement( 'label' );
-				label.textContent = `${prop.title}:`;
-				left.append( label );
-
-			}
-
-			if( prop.toolbar?.add && !prop.readOnly ){
-
-				let addBtn = controlCore.buildControlButton( { role: 'add', icon: 'glyphicon-plus', text: ' Добавить' }, hub );
-				addBtn.className = 'btn btn-link';
-				left.append( addBtn );
-
-			}
-
-			let right = controlCore.buildControlArea( 'legend-right', 'div' );
-
-			if( prop.toolbar?.move && !prop.readOnly ){
-
-				let moveBtn = controlCore.buildControlButton( { role: 'toggle-move', icon: 'glyphicon-sort' }, hub );
-				moveBtn.className = 'btn btn-icon';
-				moveBtn.title = 'Переместить строки';
-				right.append( moveBtn );
-
-			}
-
-			if( prop.toolbar?.delete && !prop.readOnly ){
-
-				let delBtn = controlCore.buildControlButton( { role: 'toggle-delete', icon: 'glyphicon-trash' }, hub );
-				delBtn.className = 'btn btn-icon';
-				delBtn.title = 'Удалить строки';
-				right.append( delBtn );
-
-			}
-
-			legend.append( left, right );
+			let label = document.createElement( 'label' );
+			label.textContent = `${prop.title}:`;
+			legend.append( label );
 			container.append( legend );
+
+		}
+
+		let toolbarNode = hub.toolbar.buildNode();
+
+		if( toolbarNode ){
+
+			nodes.toolbar = toolbarNode;
+
+			container.append( toolbarNode );
+
+			hub.toolbar.setActiveMode( hub.actionMode );
 
 		}
 
@@ -347,8 +318,11 @@ class TableRenderer {
 		body.append( table );
 		container.append( body );
 
+
 		this.renderHeader();
+
 		this.renderRows();
+
 
 		return container;
 
@@ -462,11 +436,6 @@ class TableRenderer {
 			rowData[ col.name ] = num;
 			label.textContent = String( num );
 
-		} else {
-
-			label.textContent = hub.getFastCellDisplay( col, rowData );
-			hub.resolveAsyncCellDisplay( col, rowData, label );
-
 		}
 
 		td.append( label );
@@ -478,7 +447,9 @@ class TableRenderer {
 	buildActionCellNode(){
 
 		let { hub } = this;
+
 		let td = controlCore.buildControlArea( 'td', 'div' );
+
 		td.classList.add( 'is-action-cell' );
 
 		if( hub.actionMode === 'move' ){
@@ -487,7 +458,9 @@ class TableRenderer {
 			btn.title = 'Переместить';
 			td.append( btn );
 
-		} else if( hub.actionMode === 'delete' ){
+		} else
+
+		if( hub.actionMode === 'delete' ){
 
 			let btn = controlCore.buildControlButton( { role: 'delete', icon: 'bi-x' }, hub );
 			btn.title = 'Удалить';
@@ -523,21 +496,6 @@ class TableRenderer {
 			}
 
 		});
-
-	}
-
-	setActiveToolbarButton( mode ){
-
-		let { legend } = this.hub.nodes;
-		if( !legend ) return;
-
-		legend.querySelectorAll( 'button.active' ).forEach( btn => btn.classList.remove( 'active' ) );
-
-		if( mode ){
-
-			legend.querySelector( `button[data-role="toggle-${mode}"]` )?.classList.add( 'active' );
-
-		}
 
 	}
 
@@ -733,8 +691,12 @@ class Table extends BaseControl {
 		body: null,
 		table: null,
 		thead: null,
-		tbody: null
+		toolbar: null,
+		tbody: null,
+		skeleton: null
 	};
+
+	toolbar = null;
 
 	columns = [];
 
@@ -758,10 +720,9 @@ class Table extends BaseControl {
 		prop.showLegend ??= true;
 		prop.pathData ??= prop.name;
 		prop.emptyText ??= 'Добавьте строки в таблицу';
-		prop.toolbar ??= {
-			add: !prop.readOnly,
-			move: !prop.readOnly,
-			delete: !prop.readOnly
+		prop.toolbar ??= prop.readOnly ? {} : {
+			add: true,
+			actions: true
 		};
 
 		this.columns = this.#parseItems( prop.items ?? prop.columns );
@@ -769,8 +730,19 @@ class Table extends BaseControl {
 		controlCore.registerTwilightProp( 'instanceControl', prop, this );
 
 		this.columnLayout = new TableColumnLayout( this );
+
+		this.toolbar = new Toolbar( this, prop.toolbar );
+
+
 		this.renderer = new TableRenderer( this );
+
 		this.cellEditor = new TableCellEditor( this );
+
+
+		let savedMode = uiLocalStateManager.getIf( this, 'actionMode', !prop.readOnly, '' );
+
+		this.actionMode = [ 'move', 'delete' ].includes( savedMode ) ? savedMode : '';
+
 
 	}
 
@@ -855,6 +827,34 @@ class Table extends BaseControl {
 
 	}
 
+	toggleSkeletonState( show ){
+
+		let { body, skeleton } = this.nodes;
+		if( !body ) return;
+
+		if( show ){
+
+			body.classList.add( 'is-loading' );
+
+			if( !skeleton ){
+
+				let skeletonNode = this.nodes.skeleton = controlCore.buildControlArea( 'skeleton', 'div' );
+
+				body.append( skeletonNode );
+
+			}
+
+		} else {
+
+			body.classList.remove( 'is-loading' );
+			this.nodes.skeleton?.remove?.();
+			this.nodes.skeleton = null;
+
+		}
+
+	}
+
+
 	getFastCellDisplay( col, rowData ){
 
 		let ref = rowData?.[ `${col.name}_ref` ];
@@ -865,39 +865,13 @@ class Table extends BaseControl {
 
 		}
 
+		if( !col.pathData ) return '';
+
 		let val = valueByPath.get( rowData, col.pathData, '' );
 
-		return core.isNil( val ) ? '' : String( val );
+		if( core.isNil( val ) || typeof val === 'object' ) return '';
 
-	}
-
-	async resolveAsyncCellDisplay( col, rowData, labelNode ){
-
-		if( col.autoIncrement || !col.type ) return;
-		if( col.type === 'bobber.input' && !col.pathEntityList && !col.entityList && !col.sourceProvider ) return;
-
-		await bobber.controls.importPromise( col.type );
-
-		let ControlClass = bobber.controls.get( col.type );
-		if( !ControlClass ) return;
-
-		let tempCtrl = new ControlClass( this.buildCellControlProp( col ), this.buildRowOpts( rowData ), this );
-
-		try {
-
-			await tempCtrl.warmup?.();
-
-			if( labelNode?.isConnected ){
-
-				labelNode.textContent = tempCtrl.displayValue ?? '';
-
-			}
-
-		} finally {
-
-			tempCtrl.disconnect?.();
-
-		}
+		return String( val );
 
 	}
 
@@ -905,11 +879,10 @@ class Table extends BaseControl {
 
 		let rows = this.dataValue;
 		let trList = Array.from( this.nodes.tbody?.children ?? [] );
-		let needsAsync = this.columns.some( col => !col.virtual && ( col.type !== 'bobber.input' || col.pathEntityList || col.entityList || col.sourceProvider ) );
 
 		this.renderer.refreshAutoIncrement();
 
-		if( !needsAsync ) return;
+		if( !trList.length ) return;
 
 		await Promise.all(
 
@@ -944,6 +917,48 @@ class Table extends BaseControl {
 
 		let { container, prop, cellEditor, columnLayout } = this;
 		let handlers = this.eventHandlers = this.getParentEventHandlers( container );
+
+		handlers.button( 'actions', 'click', ( btn, ctx ) => {
+
+			if( bobber.elementInstances.get( btn ) !== this ) return;
+			if( ctx.originalEvent?.target?.closest?.( '.context-menu' ) ) return;
+
+			let menuRef = null;
+
+			let selectMode = mode => {
+
+				menuRef?.container?.hidePopover?.();
+				cellEditor.runAfterBlur( () => this.toggleActionMode( mode ) );
+
+			};
+
+			let items = [
+				{
+					title: 'Режимы таблицы',
+					type: 'header'
+				},
+				{
+					name: 'table-mode-move',
+					title: 'Переместить строки',
+					icon: 'glyphicon-sort',
+					useCheck: true,
+					check: this.actionMode === 'move',
+					handler: () => selectMode( 'move' )
+				},
+				{
+					name: 'table-mode-delete',
+					title: 'Удалить строки',
+					icon: 'glyphicon-trash',
+					useCheck: true,
+					check: this.actionMode === 'delete',
+					handler: () => selectMode( 'delete' )
+				}
+			];
+
+			menuRef = this.toolbar.openActionsMenu( btn, items )?.menu;
+
+		}, this, scopeNameClass );
+
 
 		handlers.button( 'add', 'click', btn => {
 
@@ -1242,16 +1257,21 @@ class Table extends BaseControl {
 
 	toggleActionMode( mode ){
 
-		let isActivate = this.actionMode !== mode;
-		this.actionMode = isActivate ? mode : '';
+		this.actionMode = this.actionMode !== mode ? mode : '';
 
-		this.renderer.setActiveToolbarButton( this.actionMode );
+		uiLocalStateManager.setFilled( this, 'actionMode', this.actionMode );
+
+		this.toolbar.setActiveMode( this.actionMode );
+
 		this.cellEditor.close();
-
 		this.renderer.renderHeader();
 		this.renderer.renderRows();
+		this.wait.runTrack( 'controlBusy', () => this.syncAllRowsDisplay() );
 
 	}
+
+
+
 
 	emitDataChanged( reason ){
 
@@ -1283,9 +1303,16 @@ class Table extends BaseControl {
 
 		valueByPath.set( this.opts, this.prop.pathData, Array.isArray( value ) ? value : [] );
 
-		if( syncDisplay ) this.renderer.renderRows();
+		if( syncDisplay ){
+
+			this.renderer.renderRows();
+
+			this.wait.runTrack( 'controlBusy', () => this.syncAllRowsDisplay() );
+
+		}
 
 	}
+
 
 	async switchOpts( newOpts, withDependencies, applyCallbacks = [] ){
 
@@ -1318,9 +1345,16 @@ class Table extends BaseControl {
 	disconnect(){
 
 		this.cellEditor.close();
+
+		this.toggleSkeletonState( false );
+
+		this.toolbar?.disconnect?.();
+
 		super.disconnect();
 
 	}
+
+
 
 }
 
