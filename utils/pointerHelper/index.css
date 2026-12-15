@@ -1,3 +1,4 @@
+/* /lib/bobber/utils/pointerHelper/index.css */
 
 .drag-element {
 
@@ -19,7 +20,6 @@
 	user-select: none;
 
 }
-
 
 .drag-trash {
 
@@ -77,6 +77,71 @@
 
 }
 
+
+@scope( [data-area="resizer"] ){
+
+	position: absolute;
+	top: 0;
+	bottom: 0;
+	right: -6px;
+	width: 12px;
+	cursor: ew-resize;
+	z-index: 20;
+	touch-action: none;
+	user-select: none;
+
+	&[data-side="left"]{
+		right: auto;
+		left: -6px;
+	}
+
+	&::after{
+		content: "";
+		position: absolute;
+		top: 50%;
+		left: 50%;
+		width: 10px;
+		height: 10px;
+		border-radius: 50%;
+		background-color: var(--control-bg-color, var(--surface-bg));
+		border: 2px solid var(--control-bg-color, var(--surface-bg));
+		box-shadow: 0 0 0 1px var(--control-border-color-focus);
+		transform: translate(-50%, -50%) scale(0.7);
+		opacity: 0;
+		transition: opacity 0.15s, transform 0.15s;
+	}
+
+	&:hover::after,
+	&.is-resizing::after{
+		opacity: 1;
+		transform: translate(-50%, -50%) scale(1);
+	}
+
+	&[data-edge="flush"]{
+		right: 0;
+		width: 8px;
+
+		&::after{
+			left: auto;
+			right: 0;
+			width: 5px;
+			border-radius: 5px 0 0 5px;
+			border-right: none;
+			box-shadow:
+				-1px 0 0 0 var(--control-border-color-focus),
+				0 -1px 0 0 var(--control-border-color-focus),
+				0 1px 0 0 var(--control-border-color-focus);
+			transform-origin: right center;
+			transform: translateY(-50%) scale(0.7);
+		}
+
+		&:hover::after,
+		&.is-resizing::after{
+			transform: translateY(-50%) scale(1);
+		}
+	}
+
+}
 
 
 @keyframes slideInTrash {

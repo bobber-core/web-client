@@ -725,7 +725,94 @@ let pointerHelper = {
 
         return { signal };
 
-    }
+    },
+
+
+
+	/**
+	 * Создаёт стандартный DOM-элемент ручки ресайза [data-area="resizer"].
+	 * @param {Object} options - { side?: 'right' | 'left', edge?: 'flush', title?: string }
+	 * @returns {HTMLElement}
+	 */
+	createResizer( options = {} ){
+
+		let resizer = document.createElement( 'div' );
+
+		resizer.dataset.area = 'resizer';
+		resizer.title = options.title ?? 'Потяните для изменения ширины (двойной клик — сброс)';
+
+		if( options.side ) resizer.dataset.side = options.side;
+		if( options.edge ) resizer.dataset.edge = options.edge;
+
+		return resizer;
+
+	},
+
+	/**
+	 * Запускает процесс изменения размера по горизонтали/вертикали с rAF и pointerCapture.
+	 * @param {PointerEvent} e - Исходное событие pointerdown
+	 * @param {HTMLElement} resizer - Ручка ресайза
+	 * @param {Object} callbacks - { onMove?: ({ deltaX, deltaY, event }) => void, onEnd?: ({ deltaX, deltaY, event }) => void }
+	 * @returns {Object} { signal }
+	 */
+	startResize( e, resizer, callbacks = {} ){
+
+		if( !e || e.button !== 0 || !resizer ) return {};
+
+		let { onMove, onEnd } = callbacks;
+
+		let startX = e.clientX;
+		let startY = e.clientY;
+		let rafId = null;
+
+		let eventControl = new AbortController();
+		let { signal } = eventControl;
+
+		resizer.classList.add( 'is-resizing' );
+		resizer.setPointerCapture( e.pointerId );
+
+		let buildDetail = event => ({
+			deltaX: event.clientX - startX,
+			deltaY: event.clientY - startY,
+			event
+		});
+
+		let handleMove = moveEvent => {
+
+			if( rafId ) cancelAnimationFrame( rafId );
+
+			rafId = requestAnimationFrame( () => {
+
+				rafId = null;
+				onMove?.( buildDetail( moveEvent ) );
+
+			});
+
+		};
+
+		let handleUp = upEvent => {
+
+			if( rafId ) cancelAnimationFrame( rafId );
+
+			onMove?.( buildDetail( upEvent ) );
+			onEnd?.( buildDetail( upEvent ) );
+
+			resizer.classList.remove( 'is-resizing' );
+
+			try { resizer.releasePointerCapture( upEvent.pointerId ); } catch {}
+
+			eventControl.abort();
+
+		};
+
+		resizer.addEventListener( 'pointermove', handleMove, { signal } );
+		resizer.addEventListener( 'pointerup', handleUp, { signal } );
+		resizer.addEventListener( 'pointercancel', handleUp, { signal } );
+		resizer.addEventListener( 'contextmenu', ev => ev.preventDefault(), { signal } );
+
+		return { signal };
+
+	},
 
 };
 
@@ -977,6 +1064,30 @@ export default pointerHelper;
 		//console.log( '[ project-title ]', { area, ctx } );
 
 	}, this, scopeNameClass );
+
+
+	/////////////////////////////////////////////////////////////
+	// startResize / createResizer
+	/////////////////////////////////////////////////////////////
+
+	let resizer = pointerHelper.createResizer({ side: 'right' }); // или { edge: 'flush' }
+	container.append( resizer );
+
+	resizer.addEventListener( 'pointerdown', e => {
+
+		if( e.button !== 0 ) return;
+		e.preventDefault();
+		e.stopPropagation();
+
+		pointerHelper.press( e, resizer );
+		pointerHelper.startResize( e, resizer, {
+			onMove: ({ deltaX, deltaY }) => { `обновление размеров` },
+			onEnd: () => { `сохранение в uiLocalStateManager` }
+		});
+
+	}, { signal } );
+
+	resizer.addEventListener( 'doublepress', () => { ` сброс размеров ` }, { signal } );
 
 
 */

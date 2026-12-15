@@ -168,98 +168,67 @@ class TableColumnLayout {
 		let viewportWidth = bodyNode.clientWidth;
 		let baseDataWidth = Math.max( 1, viewportWidth - actionWidth );
 
-		let startX = e.clientX;
 		let minWidth = 44;
 		let isLastCol = colIndex === columns.length - 1;
-		let rafId = null;
 
-		resizer.classList.add( 'is-resizing' );
-		resizer.setPointerCapture( e.pointerId );
+		pointerHelper.startResize( e, resizer, {
 
-		let ac = new AbortController();
-		let { signal } = ac;
+			onMove: ({ deltaX }) => {
 
-		let applyDelta = clientX => {
+				let delta = deltaX;
+				let widths = [ ...startWidths ];
 
-			let delta = clientX - startX;
-			let widths = [ ...startWidths ];
+				if( isLastCol ){
 
-			if( isLastCol ){
-
-				widths[ colIndex ] = Math.max( minWidth, startWidths[ colIndex ] + delta );
-
-			} else {
-
-				let rightStart = startWidths[ colIndex + 1 ];
-				let minDelta = minWidth - startWidths[ colIndex ];
-				let maxFreeShrink = rightStart - minWidth;
-
-				if( delta < minDelta ) delta = minDelta;
-
-				if( delta <= maxFreeShrink ){
-
-					widths[ colIndex ] = startWidths[ colIndex ] + delta;
-					widths[ colIndex + 1 ] = rightStart - delta;
+					widths[ colIndex ] = Math.max( minWidth, startWidths[ colIndex ] + delta );
 
 				} else {
 
-					widths[ colIndex ] = startWidths[ colIndex ] + delta;
-					widths[ colIndex + 1 ] = minWidth;
+					let rightStart = startWidths[ colIndex + 1 ];
+					let minDelta = minWidth - startWidths[ colIndex ];
+					let maxFreeShrink = rightStart - minWidth;
+
+					if( delta < minDelta ) delta = minDelta;
+
+					if( delta <= maxFreeShrink ){
+
+						widths[ colIndex ] = startWidths[ colIndex ] + delta;
+						widths[ colIndex + 1 ] = rightStart - delta;
+
+					} else {
+
+						widths[ colIndex ] = startWidths[ colIndex ] + delta;
+						widths[ colIndex + 1 ] = minWidth;
+
+					}
 
 				}
 
-			}
+				let newDataTotal = widths.reduce( ( sum, w ) => sum + w, 0 );
+				let newScale = Math.max( 1, ( newDataTotal + actionWidth ) / viewportWidth );
 
-			let newDataTotal = widths.reduce( ( sum, w ) => sum + w, 0 );
-			let newScale = Math.max( 1, ( newDataTotal + actionWidth ) / viewportWidth );
+				let ratio = newScale === 1 ? baseDataWidth / newDataTotal : 1;
+				let normalizedWidths = widths.map( w => w * ratio );
+				let sumNorm = normalizedWidths.reduce( ( sum, w ) => sum + w, 0 );
 
-			let ratio = newScale === 1 ? baseDataWidth / newDataTotal : 1;
-			let normalizedWidths = widths.map( w => w * ratio );
-			let sumNorm = normalizedWidths.reduce( ( sum, w ) => sum + w, 0 );
+				columns.forEach( ( col, i ) => {
+					this.state.weights[ col.name ] = ( normalizedWidths[ i ] / sumNorm ) * columns.length;
+				});
 
-			columns.forEach( ( col, i ) => {
-				this.state.weights[ col.name ] = ( normalizedWidths[ i ] / sumNorm ) * columns.length;
-			});
+				this.state.scale = newScale;
+				this.apply();
 
-			this.state.scale = newScale;
-			this.apply();
+				if( newScale > 1 && delta > 0 ){
 
-			if( newScale > 1 && delta > 0 ){
+					bodyNode.scrollLeft = bodyNode.scrollWidth;
 
-				bodyNode.scrollLeft = bodyNode.scrollWidth;
+				}
 
-			}
+			},
 
-		};
+			onEnd: () => this.save()
 
-		let onMove = moveEvent => {
-
-			if( rafId ) cancelAnimationFrame( rafId );
-			rafId = requestAnimationFrame( () => {
-
-				rafId = null;
-				applyDelta( moveEvent.clientX );
-
-			});
-
-		};
-
-		let onUp = upEvent => {
-
-			if( rafId ) cancelAnimationFrame( rafId );
-			applyDelta( upEvent.clientX );
-			resizer.classList.remove( 'is-resizing' );
-
-			try { resizer.releasePointerCapture( upEvent.pointerId ); } catch {}
-
-			this.save();
-			ac.abort();
-
-		};
-
-		resizer.addEventListener( 'pointermove', onMove, { signal } );
-		resizer.addEventListener( 'pointerup', onUp, { signal } );
-		resizer.addEventListener( 'pointercancel', onUp, { signal } );
+		});
 
 	}
 
@@ -338,7 +307,7 @@ class TableRenderer {
 
 		let tr = controlCore.buildControlArea( 'tr', 'div' );
 
-		hub.columns.forEach( col => {
+		hub.columns.forEach( ( col, idx ) => {
 
 			let th = controlCore.buildControlArea( 'th', 'div' );
 			th.dataset.column = col.name;
@@ -348,8 +317,8 @@ class TableRenderer {
 			titleNode.textContent = col.title;
 			th.append( titleNode );
 
-			let resizer = controlCore.buildControlArea( 'col-resizer', 'div' );
-			resizer.title = 'Потяните для изменения ширины (двойной клик — сброс)';
+			let isLast = !hub.actionMode && idx === hub.columns.length - 1;
+			let resizer = pointerHelper.createResizer({ edge: isLast ? 'flush' : '' });
 			th.append( resizer );
 
 			tr.append( th );
@@ -364,7 +333,9 @@ class TableRenderer {
 
 		}
 
+
 		thead.append( tr );
+
 		hub.columnLayout.apply();
 
 	}
@@ -1178,7 +1149,7 @@ class Table extends BaseControl {
 
 		}, this, scopeNameClass );
 
-		handlers.area( 'col-resizer', 'pointerdown', ( resizer, ctx ) => {
+		handlers.area( 'resizer', 'pointerdown', ( resizer, ctx ) => {
 
 			let e = ctx.originalEvent;
 			if( e.button !== 0 ) return;
@@ -1190,7 +1161,7 @@ class Table extends BaseControl {
 
 		}, this, scopeNameClass );
 
-		handlers.area( 'col-resizer', 'doublepress', ( resizer, ctx ) => {
+		handlers.area( 'resizer', 'doublepress', ( resizer, ctx ) => {
 
 			ctx.originalEvent.stopPropagation();
 			columnLayout.reset();

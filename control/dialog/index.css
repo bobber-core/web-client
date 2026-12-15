@@ -1,3 +1,4 @@
+/* /lib/bobber/control/dialog/index.css */
 
 @scope( dialog ){
 	
@@ -21,13 +22,26 @@
 	max-height: calc( 100vh - var(--space-block) * 2 );
 	max-height: calc( 100dvh - var(--space-block) * 2 );
 
+
+	/* Для изменения размера */
+	overflow: visible;
+
+	width: var( --dialog-width, fit-content );
+
+
 	&{
 
 		@media( width < 500px ){
 
-			width: 100%;
+			width: 100% !important;
 
 			min-width: unset !important;
+
+			> [data-area="resizer"]{
+
+				display: none;
+
+			}
 
 		}
 

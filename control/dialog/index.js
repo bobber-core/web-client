@@ -15,9 +15,103 @@ import { Page } from '/lib/bobber/control/page/index.js';
 import { sanitizerHtml } from '/lib/bobber/utils/sanitizerHtml.js';
 
 
+import pointerHelper from '/lib/bobber/utils/pointerHelper/index.js';
+
+import { uiLocalStateManager } from '/lib/bobber/service/uiLocalStateManager.js';
+
+
 import sheet from './index.css' with { type: 'css' };
 
 document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+
+
+class DialogWidthLayout {
+
+	width = null;
+
+	constructor( hub ){
+
+		this.hub = hub;
+
+		this.width = this.load();
+
+	}
+
+	load(){
+
+		let saved = uiLocalStateManager.get( this.hub, 'dialogWidth', null );
+
+		return Number.isFinite( saved ) && saved >= 300 ? saved : null;
+
+	}
+
+	save(){
+
+		uiLocalStateManager.setFilled( this.hub, 'dialogWidth', this.width );
+
+	}
+
+	reset(){
+
+		this.width = null;
+
+		this.apply();
+
+		this.save();
+
+	}
+
+	apply(){
+
+		let { container } = this.hub;
+
+		if( !container ) return;
+
+		if( Number.isFinite( this.width ) && this.width >= 300 ){
+
+			container.style.setProperty( '--dialog-width', `${Math.round( this.width )}px` );
+
+		} else {
+
+			container.style.removeProperty( '--dialog-width' );
+
+		}
+
+	}
+
+	startResize( e, resizer ){
+
+		let { container } = this.hub;
+		if( !container ) return;
+
+		let startWidth = container.getBoundingClientRect().width;
+
+		let minWidth = 300;
+		let maxWidth = Math.max( minWidth, document.documentElement.clientWidth - 32 );
+
+		pointerHelper.startResize( e, resizer, {
+
+			onMove: ({ deltaX }) => {
+
+				let signedDelta = deltaX;
+				let nextWidth = startWidth + signedDelta * 2;
+				nextWidth = Math.max( minWidth, Math.min( maxWidth, nextWidth ) );
+
+				this.width = Math.round( nextWidth );
+
+				this.apply();
+
+			},
+
+			onEnd: () => this.save()
+
+		});
+
+	}
+
+}
+
+
 
 
 let scopeNameClass = 'Dialog';
@@ -28,8 +122,8 @@ class Dialog extends BaseControl {
 		header: null,
 		main: null,
 		footer: null,
+		resizer: null
 	};
-
 
 	constructor( prop, events, parent ){
 
@@ -96,6 +190,15 @@ class Dialog extends BaseControl {
 		prop.isSingleton ??= true; // Не позволяет открывать больше одного диалога с переданным id; Ранее открытый диалог закроется автоматически при открытии нового
 
 		prop.backdropLocked ??= false; // Блокировать закрытие по клику на backdrop
+
+
+		prop.resizable ??= true; // Разрешить изменять ширину диалога
+
+		if( prop.resizable && prop.id ){
+
+			this.widthLayout = new DialogWidthLayout( this );
+
+		}
 
 
 		events ??= {};
@@ -223,6 +326,17 @@ class Dialog extends BaseControl {
 
 	}
 
+	buildResizerNodes(){
+
+		if( !this.widthLayout ) return;
+
+		let resizer = this.nodes.resizer = pointerHelper.createResizer({ side: 'right' });
+
+		return resizer;
+
+	}
+
+
 
 	#create()
 	{
@@ -248,6 +362,16 @@ class Dialog extends BaseControl {
 		if( footer ) container.append( footer );
 
 
+		let resizer = this.buildResizerNodes();
+		if( resizer ){
+
+			container.append( resizer );
+
+			this.widthLayout.apply();
+
+		}
+
+
 		root.append( container );
 
 
@@ -260,7 +384,7 @@ class Dialog extends BaseControl {
 	#subscribeEvents()
 	{
 
-		let { container, eventControl: { signal }, events, prop} = this;
+		let { container, eventControl: { signal }, events, nodes: { resizer } , prop } = this;
 
 		container.addEventListener( 'click', e => {
 
@@ -340,8 +464,32 @@ class Dialog extends BaseControl {
 
 		}, { signal } );
 
-	}
+		let handlers = this.getParentEventHandlers( container );
 
+		if( this.widthLayout ){
+
+			handlers.area( 'resizer', 'pointerdown', ( resizer, ctx ) => {
+
+				let e = ctx.originalEvent;
+				if( e.button !== 0 ) return;
+
+				e.preventDefault();
+				e.stopPropagation();
+
+				this.widthLayout.startResize( e, resizer );
+
+			}, this, scopeNameClass );
+
+			handlers.area( 'resizer', 'doublepress', ( resizer, ctx ) => {
+
+				ctx.originalEvent.stopPropagation();
+				this.widthLayout.reset();
+
+			}, this, scopeNameClass );
+
+		}
+
+	}
 
 	displayHTML( htmlContent ){
 
@@ -395,7 +543,6 @@ class Dialog extends BaseControl {
 		super.displayItems( items, {}, 'group', parentNode );
 
 	}
-
 
 
 	open(){
@@ -505,6 +652,7 @@ class Dialog extends BaseControl {
 		nodes.header = null;
 		nodes.main = null;
 		nodes.footer = null;
+		nodes.resizer = null;
 
 		this.eventControl?.abort?.();
 		this.eventControl = null;
@@ -552,8 +700,10 @@ class Dialog extends BaseControl {
 
 		config.cancelButton ??= config.cancel ?? 'Отмена';
 
+		config.resizable ??= false;
 
-		let { text = '', icon = '', title = "Подтверждение", confirmButtons, cancelButton } = config;
+
+		let { text = '', icon = '', title = "Подтверждение", confirmButtons, cancelButton, resizable } = config;
 
 		if( icon ){
 
@@ -569,7 +719,8 @@ class Dialog extends BaseControl {
 			id: 'dialogConfirm',
 			title,
 			confirmButtons,
-			cancelButton 
+			cancelButton,
+			resizable
 		};
 
 		let open = ( e ) => {
@@ -1261,6 +1412,13 @@ export { Dialog };
 		}
 	};
 
+	=============================================================================
+	110. Изменение ширины диалога ( resizable )
+	=============================================================================
+	// По умолчанию resizable: true ( для Dialog.confirm — false ).
+	// При наличии prop.id ширина сохраняется в UiLocalStateManager (ключ 'dialogWidth')
+	// и применяется как желаемая через CSS-переменную --dialog-width (на экранах < 500px игнорируется).
+	// Двойной клик по боковому кружку сбрасывает ширину к исходной.
 
 
 */
