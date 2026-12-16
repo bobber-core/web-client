@@ -78,14 +78,16 @@
             font-weight: 500;
 			opacity: .5;
 		}
-		
+
 		>.btn-group{
-		
+
+			gap: 0;
+
 			button{
 				background: none;
 				border: none;
 			}
-		
+
 		}
 
 	}

@@ -61,8 +61,7 @@
 
 	&[data-layout="icon"]{
 
-		width: var(--control-height, 32px);
-		padding: 0;
+		padding: 6px 12px;
 		border: 1px solid transparent;
 		background: transparent;
 		color: color-mix(in srgb, var(--control-color, currentColor) 75%, var(--surface-bg, transparent));
@@ -94,7 +93,6 @@
 	&[data-layout="overlay"]{
 
 		aspect-ratio: 1 / 1;
-		padding: 0;
 		background-color: color-mix(in srgb, #f8f9fa 70%, transparent);
 		border: 1px solid #dee2e6;
 		border-radius: 50rem;

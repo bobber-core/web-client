@@ -234,11 +234,11 @@ class CommitsList extends EntityList {
 						view: {
 							name: `${prop.name}-view-toggle`,
 							type: 'toggleButtons',
-							mode: 'single',
+							layout: 'single',
 							itemsAttr: {
 								type: 'button',
 								isDefault: false,
-								className: "btn btn-overlay"
+								layout: 'overlay',
 							},
 							items: {
 								list: {

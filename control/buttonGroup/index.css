@@ -11,7 +11,7 @@
 	&[data-layout="inline"]{
 
 		flex-wrap: wrap;
-		gap: 8px;
+		gap: 1rem;
 
 	}
 
