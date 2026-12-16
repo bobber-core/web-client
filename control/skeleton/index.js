@@ -70,7 +70,8 @@ class Skeleton extends BaseControl{
 
 		let container = this.container = controlCore.buildControlContainer( prop, 'div', this );
 
-		if( className ) container.classList.add( className );
+		if( className ) container.classList.add( ...className.trim().split( /\s+/ ) );
+
 
         if( layout ) container.setAttribute( 'data-layout', layout );
 

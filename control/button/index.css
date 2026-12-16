@@ -1,27 +1,106 @@
+/* /lib/bobber/control/button/index.css */
+
+
 @scope( button ){
 
-	&.btn-overlay{
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	gap: 6px;
+	min-width: 0;
+	max-width: 100%;
+	padding: 0 12px;
+	font-size: var( --btn-font-size, 14px );
+	font-weight: 500;
+	line-height: 1.2;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	border-radius: var( --btn-radius, 2px );
+	cursor: pointer;
+	box-sizing: border-box;
+
+	> span:not(.badge){
+
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
+
+	}
+
+	> i{
+
+		flex-shrink: 0;
+		font-size: 14px;
+
+	}
+
+	> .badge{
+
+		flex-shrink: 0;
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		min-width: 18px;
+		height: 18px;
+		padding: 0 5px;
+		border-radius: 999px;
+		font-size: 11px;
+		font-weight: 600;
+		line-height: 1;
+		background-color: color-mix(in srgb, currentColor 14%, transparent);
+		color: inherit;
+
+	}
+
+	&.active > .badge{
+
+		background-color: rgba(255, 255, 255, 0.25);
+
+	}
+
+	&[data-layout="icon"]{
+
+		width: var(--control-height, 32px);
+		padding: 0;
+		border: 1px solid transparent;
+		background: transparent;
+		color: color-mix(in srgb, var(--control-color, currentColor) 75%, var(--surface-bg, transparent));
+
+		&:hover{
+
+			background-color: color-mix(in srgb, currentColor 6%, transparent);
+			color: var(--control-color, currentColor);
+
+		}
+
+	}
+
+	&[data-layout="link"]{
+
+		padding: 0 6px;
+		border: 1px solid transparent;
+		background: transparent;
+		color: var( --a-color );
+
+		&:hover{
+
+			background-color: color-mix(in srgb, currentColor 6%, transparent);
+
+		}
+
+	}
+
+	&[data-layout="overlay"]{
 
 		aspect-ratio: 1 / 1;
-
-		background-color: color-mix(in srgb, #f8f9fa 70%, transparent); 
-
-		border: 1px solid #dee2e6; 
+		padding: 0;
+		background-color: color-mix(in srgb, #f8f9fa 70%, transparent);
+		border: 1px solid #dee2e6;
 		border-radius: 50rem;
-
 		box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08), 0 2px 8px rgba(0, 0, 0, 0.05);
 
-		.btn-group:not(.gap) > &{
-			border-radius: 16px;
-		}
-
-		.btn-group.single > &:not(.active){
-
-			display: none;
-
-		}
-
-		i{
+		> i{
 
 			font-size: 16px;
 

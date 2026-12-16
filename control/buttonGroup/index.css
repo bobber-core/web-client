@@ -1,0 +1,90 @@
+/* /lib/bobber/control/buttonGroup/index.css */
+
+@scope( .btn-group ){
+
+	display: inline-flex;
+	align-items: center;
+	min-width: 0;
+	max-width: 100%;
+	box-sizing: border-box;
+
+	&[data-layout="inline"]{
+
+		flex-wrap: wrap;
+		gap: 8px;
+
+	}
+
+	&[data-layout="stacked"]{
+
+		flex-direction: column;
+		align-items: stretch;
+		gap: 8px;
+
+	}
+
+	&[data-layout="compact"]{
+
+		gap: 0;
+
+		> button.btn-overlay{
+
+			border-radius: 16px;
+
+		}
+
+	}
+
+	&[data-layout="single"]{
+
+		gap: 0;
+
+		> button:not(.active){
+
+			display: none;
+
+		}
+
+	}
+
+	&[data-layout="segmented"]{
+
+		display: flex;
+		width: 100%;
+		gap: 4px;
+		padding: 3px;
+		border-radius: var(--control-border-radius, 8px);
+		background-color: color-mix(in srgb, currentColor 7%, var(--surface-bg, transparent));
+		border: 1px solid color-mix(in srgb, currentColor 12%, transparent);
+
+		> button{
+
+			flex: 1 1 0;
+			min-width: 0;
+			height: calc(var(--control-height, 32px) - 4px);
+			padding: 0 10px;
+			border: none;
+			border-radius: calc(var(--control-border-radius, 8px) - 2px);
+			background: transparent;
+			color: color-mix(in srgb, currentColor 75%, transparent);
+			transition: background-color 0.15s ease, color 0.15s ease;
+
+			&:hover:not(.active){
+
+				background-color: color-mix(in srgb, currentColor 5%, transparent);
+				color: inherit;
+
+			}
+
+			&.active{
+
+				background-color: var(--primary-color, #3b82f6);
+				color: #fff;
+
+			}
+
+		}
+
+	}
+
+}

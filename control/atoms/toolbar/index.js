@@ -22,16 +22,16 @@ const BUTTON_PRESETS = Object.freeze({
 	add: {
 		role: 'add',
 		icon: 'glyphicon-plus',
-		text: 'Добавить',
-		className: 'btn btn-link',
+		title: 'Добавить',
+		layout: 'link',
 		align: 'left'
 	},
 
 	filtsort: {
 		role: 'filtsort',
 		icon: 'bi-filter',
-		title: 'Фильтры и сортировка',
-		className: 'btn btn-icon',
+		tooltip: 'Фильтры и сортировка',
+		layout: 'icon',
 		align: 'right'
 	},
 
@@ -39,8 +39,8 @@ const BUTTON_PRESETS = Object.freeze({
 		role: 'toggle-edit',
 		mode: 'edit',
 		icon: 'glyphicon-pencil',
-		title: 'Редактировать записи',
-		className: 'btn btn-icon',
+		tooltip: 'Редактировать записи',
+		layout: 'icon',
 		align: 'right'
 	},
 
@@ -48,8 +48,8 @@ const BUTTON_PRESETS = Object.freeze({
 		role: 'toggle-move',
 		mode: 'move',
 		icon: 'glyphicon-sort',
-		title: 'Переместить строки',
-		className: 'btn btn-icon',
+		tooltip: 'Переместить строки',
+		layout: 'icon',
 		align: 'right'
 	},
 
@@ -57,24 +57,24 @@ const BUTTON_PRESETS = Object.freeze({
 		role: 'toggle-delete',
 		mode: 'delete',
 		icon: 'glyphicon-trash',
-		title: 'Удалить строки',
-		className: 'btn btn-icon',
+		tooltip: 'Удалить строки',
+		layout: 'icon',
 		align: 'right'
 	},
 
 	setting: {
 		role: 'setting',
 		icon: 'bi-sliders',
-		title: 'Настройки',
-		className: 'btn btn-icon',
+		tooltip: 'Настройки',
+		layout: 'icon',
 		align: 'right'
 	},
 
 	actions: {
 		role: 'actions',
 		icon: 'bi-three-dots-vertical',
-		title: 'Действия',
-		className: 'btn btn-icon',
+		tooltip: 'Действия',
+		layout: 'icon',
 		align: 'right'
 	}
 
@@ -115,7 +115,7 @@ class Toolbar {
 
 			item.key = key;
 			item.role ??= key;
-			item.className ??= item.text ? 'btn btn-link' : 'btn btn-icon';
+			item.layout ??= item.title ? 'link' : 'icon';
 			item.align ??= 'right';
 
 			if( item.align === 'left' ){
@@ -134,19 +134,13 @@ class Toolbar {
 
 	}
 
+
 	#buildButtonNode( item )
 	{
 
-		let btn = controlCore.buildControlButton({
-			role: item.role,
-			icon: item.icon,
-			text: item.text
-		}, this.owner );
+		let btn = controlCore.buildControlButton( item, this.owner );
 
-		if( item.name ) btn.setAttribute( 'name', item.name );
-		if( item.mode ) btn.dataset.mode = item.mode;
-		if( item.className ) btn.className = item.className;
-		if( item.title ) btn.title = item.title;
+		btn.dataset.key = item.key;
 
 		return btn;
 
@@ -189,6 +183,36 @@ class Toolbar {
 
 	}
 
+	setBadge( key, value ){
+
+		let btn = this.nodes.toolbar?.querySelector( `button[data-key="${key}"]` );
+
+		if( !btn ) return;
+
+		let badgeNode = btn.querySelector( ':scope > .badge' );
+
+		if( value === undefined || value === null || value === '' ){
+
+			badgeNode?.remove();
+
+			return;
+
+		}
+
+		if( !badgeNode ){
+
+			badgeNode = document.createElement( 'span' );
+
+			badgeNode.className = 'badge';
+
+			btn.append( badgeNode );
+
+		}
+
+		badgeNode.textContent = value;
+
+	}
+
 	openActionsMenu( anchorBtn, items ){
 
 		if( !anchorBtn || !Array.isArray( items ) || !items.length ) return null;
@@ -213,6 +237,7 @@ class Toolbar {
 
 export { Toolbar };
 
+
 /* Описание, Примеры, Examples
 
 	=============================================================================
@@ -222,24 +247,43 @@ export { Toolbar };
 	По умолчанию все кнопки выключены — состав задаёт родительский контрол.
 
 	ДОСТУПНЫЕ ПРЕСЕТЫ КНОПОК:
-	- add       -> Кнопка добавления слева (+ Добавить)
-	- filtsort  -> Кнопка фильтров и сортировки справа
-	- edit      -> Кнопка переключения режима редактирования (mode: 'edit')
-	- move      -> Кнопка переключения режима сортировки (mode: 'move')
-	- delete    -> Кнопка переключения режима удаления (mode: 'delete')
-	- setting   -> Кнопка настроек
-	- actions   -> Кнопка выпадающего меню действий (ContextMenu)
+	- add       -> Кнопка добавления слева (+ Добавить, layout: 'link')
+	- filtsort  -> Кнопка фильтров и сортировки справа (layout: 'icon')
+	- edit      -> Кнопка переключения режима редактирования (mode: 'edit', layout: 'icon')
+	- move      -> Кнопка переключения режима сортировки (mode: 'move', layout: 'icon')
+	- delete    -> Кнопка переключения режима удаления (mode: 'delete', layout: 'icon')
+	- setting   -> Кнопка настроек (layout: 'icon')
+	- actions   -> Кнопка выпадающего меню действий (ContextMenu, layout: 'icon')
+
+	ПАРАМЕТРЫ КНОПКИ В КОНФИГЕ:
+	- title     -> Текст внутри кнопки
+	- tooltip   -> Всплывающая подсказка (атрибут title)
+	- badge     -> Счётчик / бейдж внутри кнопки (<span class="badge">)
+	- layout    -> Вариант отображения (data-layout): 'icon' (по умолчанию без title), 'link' (по умолчанию с title), 'overlay' или не задан
+	- icon      -> Имя иконки (glyphicon-* или bi-*)
+	- role      -> Атрибут data-role
+	- align     -> 'left' | 'right'
 
 	ПРИМЕР ИСПОЛЬЗОВАНИЯ В КОНТРОЛЕ:
 	let toolbar = new Toolbar( this, {
 		add: true,
+		inbox: {
+			role: 'inbox',
+			icon: 'bi-inbox',
+			title: 'Входящие',
+			badge: 12,
+			align: 'left'
+		},
+		filtsort: { badge: 2 },
 		actions: true
 	});
 	let node = toolbar.buildNode();
 	if( node ) container.append( node );
 
-*/
+	// Обновление бейджа на лету:
+	toolbar.setBadge( 'inbox', 15 );
 
+*/
 
 
 /* TODO / ПЛАН ДОРАБОТОК ПО TOOLBAR И ИНТЕГРАЦИИ:

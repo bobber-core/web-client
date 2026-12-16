@@ -55,33 +55,63 @@ let controlCore = {
 
 		let node = document.createElement( 'button' );
 
-		node.setAttribute( 'tabindex', "-1");
+		node.setAttribute( 'tabindex', '-1' );
 
-		let { icon, role, text } = config ?? {};
+		let { icon, role, mode, name, layout, className, title, tooltip, badge, check, visible } = config ?? {};
+
+		if( name ) node.setAttribute( 'name', name );
+
+		if( layout ) node.dataset.layout = layout;
+
+		if( className ) node.className = className;
+
+		if( tooltip ) node.setAttribute( 'title', tooltip );
 
 		if( role ) node.dataset.role = role;
 
-		if( icon ){
+		if( mode ) node.dataset.mode = mode;
+
+		if( check ) node.classList.add( 'active' );
+
+		if( visible === false ) node.classList.add( 'hidden' );
+
+		let hasIcon = Boolean( icon );
+		let hasTitle = title !== undefined && title !== null && title !== '';
+		let hasBadge = badge !== undefined && badge !== null && badge !== '';
+
+		if( hasIcon ){
 
 			node.append( this.getIconNode( icon ) );
 
 		}
 
-		if( text ){
+		if( hasTitle ){
 
-			if( icon ){
+			if( hasIcon || hasBadge ){
 
 				let span = document.createElement( 'span' );
 
-				span.textContent = text;
+				span.textContent = title;
 
 				node.append( span );
 
-			} else{
+			} else {
 
-				node.textContent = text;
+				node.textContent = title;
 
 			}
+
+		}
+
+		if( hasBadge ){
+
+			let badgeNode = document.createElement( 'span' );
+
+			badgeNode.className = 'badge';
+
+			badgeNode.textContent = badge;
+
+			node.append( badgeNode );
 
 		}
 
@@ -192,30 +222,29 @@ let controlCore = {
 
 			controlsList.push( control );
 
-
-			let сontainer = null;
+			let container = null;
 
 			if( control.getContainer ){
 
-				сontainer = control.getContainer();
+				container = control.getContainer();
 
 			} else
 
 			if( control.getControl ){
 
-				сontainer = control.getControl();
+				container = control.getControl();
 
 			} else
 
 			if( control.get_control ){
 
-				сontainer = control.get_control();
+				container = control.get_control();
 
 			}
 
-			if ( сontainer ) {
+			if ( container ) {
 
-				let controlNode = сontainer.jquery ? сontainer[ 0 ] : сontainer;
+				let controlNode = container.jquery ? container[ 0 ] : container;
 
 				parentNode.append( controlNode );
 
@@ -356,5 +385,7 @@ let controlCore = {
 	}
 
 }
+
+console.log( '[ controlCore:: Инициализация модуля ]' );
 
 export default controlCore;
