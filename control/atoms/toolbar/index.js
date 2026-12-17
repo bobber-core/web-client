@@ -153,8 +153,8 @@ class Toolbar {
 		if( !left.length && !right.length ) return null;
 
 		let toolbar = this.nodes.toolbar = controlCore.buildControlArea( 'toolbar', 'div', this.owner );
-		let leftGroup = this.nodes.left = controlCore.buildControlArea( 'btn-group', 'div' );
-		let rightGroup = this.nodes.right = controlCore.buildControlArea( 'btn-group', 'div' );
+		let leftGroup = this.nodes.left = controlCore.buildControlArea( 'button-group', 'div' );
+		let rightGroup = this.nodes.right = controlCore.buildControlArea( 'button-group', 'div' );
 
 		leftGroup.dataset.align = 'left';
 		rightGroup.dataset.align = 'right';

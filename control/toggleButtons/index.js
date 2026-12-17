@@ -1,12 +1,9 @@
-
 // import { ToggleButtons } from '/lib/bobber/control/toggleButtons/index.js';
 
 
 import bobber from '/lib/bobber/bobber.js';
 
 import core from '/lib/bobber/utils/core.js';
-
-import controlCore from '/lib/bobber/control/controlCore.js';
 
 import valueByPath from '/lib/bobber/utils/valueByPath.js';
 
@@ -21,7 +18,16 @@ class ToggleButtons extends ButtonGroup {
 
 	constructor( prop, opts, parent ){
 
-		prop.layout ??= 'segmented';
+		let buttonLayouts = [ 'segmented', 'single', 'compact', 'wrap' ];
+
+		if( buttonLayouts.includes( prop.layout ) && !prop.buttonsLayout ){
+
+			prop.buttonsLayout = prop.layout;
+			prop.layout = 'stacked';
+
+		}
+
+		prop.buttonsLayout ??= 'segmented';
 
 		super( prop, opts, parent );
 
@@ -35,47 +41,19 @@ class ToggleButtons extends ButtonGroup {
 
 		}
 
-    }
-
-	buildContainerNodes(){
-
-		let { prop } = this;
-
-		let container = super.getContainer();
-
-        if( prop.mode === 'single' ){
-
-			container.classList.add( 'single', 'gap' ); 
-
-		}
-
-		let value = this.getValue();
-
-		let buttons = Array.from( container.querySelectorAll( 'button' ) );
-
-		let activeButton = buttons.find( button => {
-
-			let context = bobber.nodeContexter.get( button );
-
-			return context.prop.value === value;
-
-		});
-
-		if( activeButton ) this.activateButton( activeButton );
-
-		return container;
-
 	}
 
 	getContainer(){
 
 		let container = super.getContainer();
 
+		let groupNode = this.nodes.buttonGroup;
+
 		this.wait.controlReady.callWhenReady( () => {
 
 			let value = this.getValue();
 
-			let buttons = Array.from( container.querySelectorAll( ':scope > button' ) );
+			let buttons = Array.from( groupNode.querySelectorAll( ':scope > button' ) );
 
 			let activeButton = buttons.find( button => {
 
@@ -113,7 +91,7 @@ class ToggleButtons extends ButtonGroup {
 
 	setValue( value ){
 
-		let { container, prop, opts } = this;
+		let { prop, opts } = this;
 
 		let { pathData } = prop;
 
@@ -125,10 +103,9 @@ class ToggleButtons extends ButtonGroup {
 
 		}
 
-		container.dataset.value = value;
+		this.nodes.buttonGroup.dataset.value = value;
 
 	}
-
 	get defaultValue(){
 
 		let item = Object.values( this.prop.items ).find( s => s.isDefault );
@@ -139,7 +116,7 @@ class ToggleButtons extends ButtonGroup {
 
 	switchToButton( buttonNode ){
 
-		this.container.querySelectorAll( ':scope > button' ).forEach( s => s.classList.remove( this.prop.activeClass ) );
+		this.nodes.buttonGroup.querySelectorAll( ':scope > button' ).forEach( s => s.classList.remove( this.prop.activeClass ) );
 
 		this.activateButton( buttonNode );
 
@@ -151,7 +128,7 @@ class ToggleButtons extends ButtonGroup {
 
 		let context = bobber.nodeContexter.get( buttonNode );
 
-		this.container.dataset.value = context?.prop?.value ?? '';
+		this.nodes.buttonGroup.dataset.value = context?.prop?.value ?? '';
 
 	}
 
@@ -173,17 +150,19 @@ class ToggleButtons extends ButtonGroup {
 
 		let { prop, container } = this;
 
+		let groupNode = this.nodes.buttonGroup;
+
 		let handlers = this.eventHandlers = this.getParentEventHandlers( container );
 
 		handlers.button( prop.name, 'click', ( button ) => {
 
-			if( button.closest( '.btn-group' ) !== container ) return;
+			if( button.closest( '[data-area="button-group"]' ) !== groupNode ) return;
 
 			let control = bobber.nodeContexter.get( button );
 
 			if( !control ) return;
 
-			if( prop.layout === 'single' ){
+			if( prop.buttonsLayout === 'single' ){
 
 				let nextControl = this.getNextButtonControl( button );
 
@@ -213,16 +192,15 @@ bobber.controls.register( 'toggleButtons', ToggleButtons );
 export { ToggleButtons };
 
 
-
 /* Описание, Примеры, Examples
 
 	items: {
 
-		// 1. Сегментированный переключатель (табы / режимы) с бейджем
+		// 1. Сегментированный переключатель без заголовка (плоский DOM без лишних обёрток)
 		workspaceTabs: {
 			name: 'workspaceTabs',
 			type: 'toggleButtons',
-			layout: 'segmented',					// -> Вариант отображения (data-layout): 'segmented' (по умолчанию, общая капсула), 'single' (одна кнопка по кругу), 'inline' (отдельные кнопки в ряд)
+			buttonsLayout: 'segmented',				// -> Раскладка кнопок: 'segmented' (по умолчанию), 'inline', 'stacked', 'single'
 			pathData: 'data.workspaceTab',
 			itemsAttr: {
 				type: 'button'
@@ -241,11 +219,35 @@ export { ToggleButtons };
 			}
 		},
 
-		// 2. Одиночная плавающая кнопка переключения по кругу (layout: 'single')
+		// 2. Линейный переключатель с заголовком (разворачивает полный каркас legend + body)
+		lightMode: {
+			name: 'lightMode',
+			type: 'toggleButtons',
+			title: 'Свет',
+			layout: 'adaptive',						// -> Раскладка заголовка: 'stacked' | 'inline' | 'adaptive'
+			buttonsLayout: 'inline',
+			pathData: 'data.lightMode',
+			itemsAttr: {
+				type: 'button'
+			},
+			items: {
+				studio: {
+					title: 'Студия',
+					value: 'studio',
+					isDefault: true
+				},
+				shadows: {
+					title: 'Тени',
+					value: 'shadows'
+				}
+			}
+		},
+
+		// 3. Одиночная плавающая кнопка переключения по кругу (buttonsLayout: 'single')
 		view: {
 			name: 'view-toggle',
 			type: 'toggleButtons',
-			layout: 'single',
+			buttonsLayout: 'single',
 			itemsAttr: {
 				type: 'button',
 				layout: 'overlay',

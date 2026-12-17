@@ -8,11 +8,11 @@
 	gap: 0.75rem;
 	width: 100%;
 	box-sizing: border-box;
-	padding: 6px 12px;
-	border-radius: var(--control-border-radius);
-	background-color: color-mix(in srgb, currentColor 5%, var(--surface-bg));
+	padding: 6px 8px;
+	border-radius: var(--control-border-radius, 4px);
+	background-color: color-mix(in srgb, var(--surface-bg), black 5%);
 
-	> [data-area="btn-group"]{
+	> [data-area="button-group"]{
 
 		display: flex;
 		align-items: center;
@@ -20,13 +20,27 @@
 
 		> button{
 
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			gap: 6px;
 			height: 28px;
-			gap: 5px;
-			border-radius: var(--btn-radius);
+			padding: 0 8px;
+			border: none;
+			border-radius: var(--btn-radius, 4px);
+			background: transparent;
+			color: var(--control-color, currentColor);
+			transition: background-color 0.15s ease, color 0.15s ease;
 
-			&[data-layout="icon"]{
+			&:hover{
 
-				width: 28px;
+				background-color: color-mix(in srgb, var(--surface-bg), black 8%);
+
+			}
+
+			&.active{
+
+				background-color: color-mix(in srgb, var(--surface-bg), black 13%);
 
 			}
 
@@ -34,19 +48,13 @@
 
 		&[data-align="left"]{
 
-			gap: 0.75rem;
-
-			> button[data-layout="link"]{
-
-				padding: 0;
-
-			}
+			gap: 0.5rem;
 
 		}
 
 		&[data-align="right"]{
 
-			gap: 0.5rem;
+			gap: 0.25rem;
 			margin-left: auto;
 
 		}

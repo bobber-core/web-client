@@ -20,7 +20,7 @@ https://raw.githubusercontent.com/bobber-core/web-client/main
 ## 2. Базовые принципы архитектуры bobber
 
 ## 2.0. Разделение Control и Entity
-* **Control (`[data-control]`)** — интерактивный элемент управления со стандартизированным DOM-каркасом (`legend`, `body`, `field-group`, `field`) и единым циклом редактирования (`BaseControl`, `CompositeControl`).
+* **Control (`[data-control]`)** — интерактивный элемент управления со стандартизированным DOM-каркасом (`legend`, `body`, `field-group`, `field`, `button-group`) и единым циклом редактирования (`BaseControl`, `CompositeControl`). Для `ButtonGroup` / `ToggleButtons` полный каркас с `legend` и `body` создаётся только при наличии `title` (`showLegend`), иначе корневой узел сам является `[data-area="button-group"]`.
 * **Entity (`[data-entity]`)** — прикладная сущность или элемент списка, рендерящийся по гибкому шаблону (`EntityList`, `elemList.template`) без жёсткого каркаса контрола.
 
 
@@ -82,7 +82,7 @@ constructor( prop, opts, parentControl )
 * **Карта раскладки (`imap`)** — рекурсивное описание геометрии формы для `controlCore.displayItems( items, opts, imap, parentNode )`:
   * **Строка** — ключ контрола в объекте `items`.
   * **Массив** — последовательный рендер элементов в текущий контейнер.
-  * **Объект** — создание обёрток по ключам вида `tag.class1_class2`: поддерживаются теги `section` и `fieldset`, любой другой токен создаёт `<div>`, а остальные сегменты добавляются в `className` (например, `fieldset`, `grh`, `grv`, `btn-group.gap`).
+  * **Объект** — создание обёрток по ключам вида `tag.class1_class2`: поддерживаются теги `section` и `fieldset`, любой другой токен создаёт `<div>`, а остальные сегменты добавляются в `className` ( например, `fieldset`, `grh`, `grv` ).
 * **Асинхронный прокси (`Skeleton`)** — временный контрол-заглушка, который подставляется при автозагрузке незарегистрированного типа и реализует прокси-гейт `wait.controlReady`. После загрузки класса `skeleton.replaceWith( ControlClass )` заменяет DOM-узел и ссылку в `parentControl.controlsList`, передавая резолв `controlReady` реальному контролу (благодаря этому `ControlContextIsolator` и вызовы `callWhenReady` работают прозрачно до окончания загрузки).
 
 
