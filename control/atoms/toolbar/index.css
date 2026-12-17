@@ -9,7 +9,7 @@
 	width: 100%;
 	box-sizing: border-box;
 	padding: 6px 8px;
-	border-radius: var(--control-border-radius, 4px);
+	border-radius: var( --btn-radius, 4px );
 	background-color: color-mix(in srgb, var(--surface-bg), black 5%);
 
 	> [data-area="button-group"]{
@@ -24,13 +24,20 @@
 			align-items: center;
 			justify-content: center;
 			gap: 6px;
-			height: 28px;
-			padding: 0 8px;
+			padding: 6px 8px;
 			border: none;
 			border-radius: var(--btn-radius, 4px);
 			background: transparent;
 			color: var(--control-color, currentColor);
+			/*font-size: var(--btn-font-size, 14px);*/
 			transition: background-color 0.15s ease, color 0.15s ease;
+			height: var( --btn-toolbar-height, 28px );
+
+			&[data-layout="link"]{
+
+				color: var(--a-color, #2f69a7);
+
+			}
 
 			&:hover{
 
@@ -62,3 +69,4 @@
 	}
 
 }
+

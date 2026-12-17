@@ -18,15 +18,6 @@ class ToggleButtons extends ButtonGroup {
 
 	constructor( prop, opts, parent ){
 
-		let buttonLayouts = [ 'segmented', 'single', 'compact', 'wrap' ];
-
-		if( buttonLayouts.includes( prop.layout ) && !prop.buttonsLayout ){
-
-			prop.buttonsLayout = prop.layout;
-			prop.layout = 'stacked';
-
-		}
-
 		prop.buttonsLayout ??= 'segmented';
 
 		super( prop, opts, parent );

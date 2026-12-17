@@ -2,23 +2,24 @@
 
 @scope( [data-area="button-group"] ){
 
-/* /lib/bobber/control/buttonGroup/index.css */
+	:scope{
 
-@scope( [data-area="button-group"] ){
+		display: inline-flex;
+		flex-direction: row;
+		align-items: center;
+		min-width: 0;
+		width: fit-content;
+		max-width: 100%;
+		box-sizing: border-box;
 
-	display: flex;
-	flex-direction: row;
-	align-items: center;
-	min-width: 0;
-	width: 100%;
-	box-sizing: border-box;
+	}
 
 	&[data-buttons-layout="inline"],
 	&[data-buttons-layout="wrap"]{
 
 		flex-direction: row;
 		gap: 8px;
-		
+
 		&:is( [data-buttons-layout="inline"] ){
 
 			flex-wrap: nowrap;
@@ -34,14 +35,12 @@
 		> button{
 
 			flex-shrink: 0;
-			height: var(--control-height, 32px);
-			padding: 0 12px;
+			padding: 8px 12px;
 			border: 1px solid var(--control-border-color, #728b93);
-			border-radius: var(--control-border-radius, 4px);
+			border-radius: var( --btn-radius, 4px );
 			background-color: color-mix(in srgb, var(--surface-bg, transparent), black 3%);
 			color: var(--control-color, inherit);
 			font-size: var(--btn-font-size, 14px);
-			font-weight: 500;
 
 			&:hover:not(.active){
 
@@ -63,21 +62,21 @@
 
 	&[data-buttons-layout="stacked"]{
 
+		display: flex;
 		flex-direction: column;
 		align-items: stretch;
+		width: 100%;
 		gap: 6px;
 
 		> button{
 
 			width: 100%;
-			height: var(--control-height, 32px);
-			padding: 0 12px;
+			padding: 8px 12px;
 			border: 1px solid var(--control-border-color, #728b93);
-			border-radius: var(--control-border-radius, 4px);
+			border-radius: var( --btn-radius, 4px );
 			background-color: color-mix(in srgb, var(--surface-bg, transparent), black 3%);
 			color: var(--control-color, inherit);
 			font-size: var(--btn-font-size, 14px);
-			font-weight: 500;
 
 			&:hover:not(.active){
 
@@ -126,6 +125,7 @@
 
 	&[data-buttons-layout="segmented"]{
 
+		display: flex;
 		flex-direction: row;
 		width: 100%;
 		gap: 4px;
@@ -142,14 +142,12 @@
 			gap: 6px;
 			flex: 1 1 0;
 			min-width: 0;
-			height: calc(var(--control-height, 32px) - 4px);
-			padding: 0 10px;
+			padding: 8px 10px;
 			border: none;
 			border-radius: calc(var(--control-border-radius, 6px) - 2px);
 			background: transparent;
 			color: var(--control-color, inherit);
 			font-size: var(--btn-font-size, 14px);
-			font-weight: 500;
 			transition: background-color 0.15s ease, color 0.15s ease;
 
 			&:hover:not(.active){
@@ -162,6 +160,51 @@
 
 				background-color: var(--primary-bg, #3b82f6);
 				color: var(--primary-color, #fff);
+
+			}
+
+		}
+
+	}
+
+}
+
+
+/* Внутрь control/buttonGroup/index.css (вне @scope([data-area="button-group"]) или отдельным @scope) */
+
+@scope( [data-control]:has( > [data-area="body"] > [data-area="button-group"] ) ){
+
+	&[data-layout="inline"],
+	&[data-layout="adaptive"]{
+
+		> [data-area="legend"]{
+
+			flex: 1 1 auto;
+
+		}
+
+		> [data-area="body"]{
+
+			width: auto;
+			flex-shrink: 0;
+
+		}
+
+		@media (max-width: 500px){
+
+			&:is( [data-layout="adaptive"] ){
+
+				> [data-area="legend"]{
+
+					flex: unset;
+
+				}
+
+				> [data-area="body"]{
+
+					width: 100%;
+
+				}
 
 			}
 

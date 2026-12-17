@@ -1,25 +1,32 @@
 /* /lib/bobber/control/button/index.css */
 
 
+
 @scope( button ){
 
-	display: inline-flex;
-	align-items: center;
-	justify-content: center;
-	gap: 6px;
-	min-width: 0;
-	max-width: 100%;
-	padding: 0 12px;
-	font-size: var( --btn-font-size, 14px );
-	font-weight: 500;
-	line-height: 1.2;
-	white-space: nowrap;
-	overflow: hidden;
-	text-overflow: ellipsis;
-	border-radius: var( --btn-radius, 2px );
-	cursor: pointer;
-	box-sizing: border-box;
-	transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+	:scope{
+
+		display: inline-flex;
+		align-items: center;
+		justify-content: center;
+		gap: 6px;
+		min-width: 0;
+		max-width: 100%;
+		padding: 8px 12px;
+		font-family: inherit;
+		font-size: var( --btn-font-size, 14px );
+		line-height: 1.2;
+		white-space: nowrap;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		border-radius: var( --btn-radius, 4px );
+		cursor: pointer;
+		box-sizing: border-box;
+		transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+		
+		height: var(--btn-height, 32px);
+
+	}
 
 	> span:not(.badge){
 
@@ -34,6 +41,12 @@
 		flex-shrink: 0;
 		font-size: var( --btn-font-size, 14px );
 		line-height: 1;
+		
+		&.glyphicon{
+
+			top: unset;
+
+		}
 
 	}
 
@@ -43,12 +56,9 @@
 		display: inline-flex;
 		align-items: center;
 		justify-content: center;
-		min-width: 18px;
-		height: 18px;
-		padding: 0 5px;
+		padding: 2px 6px;
 		border-radius: 999px;
 		font-size: 11px;
-		font-weight: 600;
 		line-height: 1;
 		background-color: color-mix(in srgb, currentColor 14%, transparent);
 		color: inherit;
@@ -63,7 +73,7 @@
 
 	&[data-layout="icon"]{
 
-		padding: 6px 12px;
+		padding: 6px 10px;
 		border: 1px solid transparent;
 		background: transparent;
 		color: var(--control-color, currentColor);
@@ -78,14 +88,19 @@
 
 	&[data-layout="link"]{
 
-		padding: 0 10px;
-		border: 1px solid transparent;
+		align-self: flex-start;
+		width: fit-content;
+		height: auto;
+		padding: 0;
+		border: none;
 		background: transparent;
-		color: var(--control-color, currentColor);
+		color: var( --a-color, #2f69a7 );
+		font-size: var( --btn-font-size, 14px );
 
 		&:hover{
 
-			background-color: color-mix(in srgb, var(--surface-bg, currentColor), black 5%);
+			background: transparent;
+			color: color-mix(in srgb, var( --a-color, #2f69a7 ), black 22%);
 
 		}
 
@@ -93,6 +108,7 @@
 
 	&[data-layout="overlay"]{
 
+		height: auto;
 		aspect-ratio: 1 / 1;
 		background-color: color-mix(in srgb, #f8f9fa 70%, transparent);
 		border: 1px solid #dee2e6;

@@ -27,15 +27,6 @@ class ButtonGroup extends BaseControl {
 
 		super( prop, opts, parent );
 
-		let buttonLayouts = [ 'segmented', 'single', 'compact', 'wrap' ];
-
-		if( buttonLayouts.includes( prop.layout ) && !prop.buttonsLayout ){
-
-			prop.buttonsLayout = prop.layout;
-			prop.layout = 'stacked';
-
-		}
-
 		prop.layout ??= 'stacked';
 		prop.buttonsLayout ??= 'inline';
 		prop.showLegend ??= Boolean( prop?.title );

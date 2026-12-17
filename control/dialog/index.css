@@ -74,9 +74,15 @@
 		flex-shrink: 0;
 
 		>span{
-            font-size: 1.3em;
+
+			font-size: 1.3em;
             font-weight: 500;
 			opacity: .5;
+
+			overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+
 		}
 
 		>.btn-group{
