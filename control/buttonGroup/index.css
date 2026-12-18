@@ -15,7 +15,7 @@
 	}
 
 	&[data-buttons-layout="inline"],
-	&[data-buttons-layout="wrap"]{
+	&[data-buttons-layout="adaptive"]{
 
 		flex-direction: row;
 		gap: 8px;
@@ -23,6 +23,7 @@
 		&:is( [data-buttons-layout="inline"] ){
 
 			flex-wrap: nowrap;
+			flex-shrink: 0;
 
 		}
 

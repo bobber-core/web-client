@@ -273,6 +273,7 @@ class Dialog extends BaseControl {
 
 		this.displayButtonProps( buttonProps, headerNode );
 
+		return headerNode;
 
 	}
 
