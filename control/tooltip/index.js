@@ -718,15 +718,12 @@ class Tooltip extends BaseControl {
 		let { text, confirmButtons, cancelButton, ...prop } = payload;
 
 		prop.id ??= 'tooltipConfirm';
-		
+
 		let { layout = 'inline' } = prop; // inline ( в одну линию, row, wrap ), stacked ( стопкой, column ), adaptive ( на мобиле стопкой, на десктопе в линию )
 
 		let buttons = core.isArray( confirmButtons ) ? confirmButtons : [ confirmButtons ]; // Тут может быть строка, prop контрола Button или массив этих значений
 
-		let items = {};
-
-		let buttonKeys = [];
-
+		let groupItems = {};
 
 		buttons.forEach( ( button, i ) => {
 
@@ -734,33 +731,29 @@ class Tooltip extends BaseControl {
 
 			item.isTooltipConfirm = true;
 
-			let key = `btn${i}`;
-
-			items[ key ] = item;
-
-			buttonKeys.push( key );
+			groupItems[ `btn${i}` ] = item;
 
 		});
 
 		if( cancelButton ){
 
-			let key = 'cancelButton';
-
 			let item = controlCore.normalizeButtonProp( cancelButton );
 
 			item.isTooltipCancel = true;
 
-			items[ key ] = item;
-
-			buttonKeys.push( key );
+			groupItems[ 'cancelButton' ] = item;
 
 		}
 
-		let imap = { 'section.confirm':
-			{ [`btn-group.${ layout }`]:
-				buttonKeys
+		let items = {
+			buttons: {
+				type: 'buttonGroup',
+				buttonsLayout: layout,
+				items: groupItems
 			}
 		};
+
+		let imap = { 'section.confirm': [ 'buttons' ] };
 
 		let open = ( e ) => {
 

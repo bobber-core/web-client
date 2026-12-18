@@ -213,24 +213,50 @@ https://raw.githubusercontent.com/bobber-core/web-client/main/control/input/modi
 
 * Page (корневой контрол страницы):
 https://raw.githubusercontent.com/bobber-core/web-client/main/control/page/index.js
+
 * Dialog (модальные окна, confirm, prompt):
 https://raw.githubusercontent.com/bobber-core/web-client/main/control/dialog/index.js
+
 * Tooltip (всплывающие подсказки и подтверждения):
 https://raw.githubusercontent.com/bobber-core/web-client/main/control/tooltip/index.js
+
 * ContextMenu (контекстные меню):
 https://raw.githubusercontent.com/bobber-core/web-client/main/control/contextMenu/index.js
+
 * EntityList (списки сущностей с фильтрами, сортировкой и шаблонами):
 https://raw.githubusercontent.com/bobber-core/web-client/main/control/entityList/index.js
+
 * FilterSorting (движок фильтрации и сортировки):
 https://raw.githubusercontent.com/bobber-core/web-client/main/control/filterSorting/index.js
+
 * Toaster (уведомления и логгер):
 https://raw.githubusercontent.com/bobber-core/web-client/main/control/toaster/index.js
+
 * Button / ButtonGroup / ToggleButtons / ProgressBar / Skeleton:
 * https://raw.githubusercontent.com/bobber-core/web-client/main/control/button/index.js
    * https://raw.githubusercontent.com/bobber-core/web-client/main/control/buttonGroup/index.js
    * https://raw.githubusercontent.com/bobber-core/web-client/main/control/toggleButtons/index.js
    * https://raw.githubusercontent.com/bobber-core/web-client/main/control/progressBar/index.js
    * https://raw.githubusercontent.com/bobber-core/web-client/main/control/skeleton/index.js
+
+* OverlayAreas (оверлей-зоны поверх контейнера через CSS Anchor Positioning):
+https://raw.githubusercontent.com/bobber-core/web-client/main/control/overlayAreas/index.js
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
    
 ## Слой данных и сервисы
 

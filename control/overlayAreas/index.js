@@ -177,7 +177,7 @@ export { OverlayAreas };
 					itemsAttr: {
 						type: 'button',
 						isDefault: false,
-						className: "btn btn-overlay"
+						layout: 'overlay'
 					},
 					items: {
 						list: {

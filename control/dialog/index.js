@@ -250,23 +250,29 @@ class Dialog extends BaseControl {
 		}
 
 
-		let buttonProps = header.buttons ?? [];
+		let buttonProps = ( header.buttons ?? [] ).map( btn => {
+
+			let item = controlCore.normalizeButtonProp( btn );
+
+			item.layout ??= 'icon';
+
+			return item;
+
+		});
 
 		if( header.hasCancelButton ){
 
 			let item = controlCore.normalizeButtonProp( "✕" );
 
+			item.layout ??= 'icon';
 			item.isDialogCancel = true;
 
 			buttonProps.push( item );
 
 		}
 
-
 		this.displayButtonProps( buttonProps, headerNode );
 
-
-		return headerNode;
 
 	}
 

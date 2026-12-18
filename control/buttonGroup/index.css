@@ -101,7 +101,7 @@
 		flex-direction: row;
 		gap: 0;
 
-		> button.btn-overlay{
+		> button[data-layout="overlay"]{
 
 			border-radius: 16px;
 

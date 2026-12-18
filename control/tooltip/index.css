@@ -328,58 +328,11 @@
 				font-size: 18px;
 			}
 
-			.btn-group{
+			> [data-area="button-group"]{
 
-				gap: var(--gap);
-
-				flex-wrap: wrap;
-
-				&.stacked{
-
-					display: flex;
-					flex-direction: column;
-					align-items: stretch;
-
-				}
-
-				&.inline, &.adaptive{
-
-					display: inline-flex;
-
-				}
-
-				@media( width <= 500px ){
-
-					&.adaptive{
-
-						display: flex;
-
-						flex-direction: column;
-
-						align-items: stretch;
-
-					}
-
-				}
+				width: 100%;
 
 				> button{
-
-					display: flex;
-					background: var(--control-bg-color);
-					color: var(--control-color);
-					border-radius: var(--btn-radius);
-					min-height: 4rem;
-					font-size: 14px;
-					padding: 0.6rem 1.6rem;
-					gap: 1rem;
-
-					text-align: justify;
-					align-items: center;
-					justify-content: center;
-
-					cursor: pointer;
-					user-select: none;
-					transition: background 0.15s ease;
 
 					&.btn-success{
 
