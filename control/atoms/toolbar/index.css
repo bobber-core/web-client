@@ -31,7 +31,7 @@
 			color: var(--control-color, currentColor);
 			/*font-size: var(--btn-font-size, 14px);*/
 			transition: background-color 0.15s ease, color 0.15s ease;
-			height: var( --btn-toolbar-height, 28px );
+			/*height: var( --btn-toolbar-height, 28px );  // Отказываемся от фиксированной высты */
 
 			&[data-layout="link"]{
 

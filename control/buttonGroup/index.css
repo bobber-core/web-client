@@ -50,9 +50,9 @@
 
 			&.active{
 
-				background-color: var(--primary-bg, #3b82f6);
-				border-color: var(--primary-br, #3b82f6);
-				color: var(--primary-color, #fff);
+				background-color: var(--success-bg, #3b82f6);
+				border-color: var(--success-br, #3b82f6);
+				color: var(--success-color, #fff);
 
 			}
 
@@ -86,9 +86,9 @@
 
 			&.active{
 
-				background-color: var(--primary-bg, #3b82f6);
-				border-color: var(--primary-br, #3b82f6);
-				color: var(--primary-color, #fff);
+				background-color: var(--success-bg, #3b82f6);
+				border-color: var(--success-br, #3b82f6);
+				color: var(--success-color, #fff);
 
 			}
 
@@ -158,8 +158,8 @@
 
 			&.active{
 
-				background-color: var(--primary-bg, #3b82f6);
-				color: var(--primary-color, #fff);
+				background-color: var(--success-bg, #3b82f6);
+				color: var(--success-color, #fff);
 
 			}
 
