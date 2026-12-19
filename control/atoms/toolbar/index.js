@@ -433,6 +433,8 @@ class Toolbar {
 
 		toolbar.addEventListener( 'click', e => {
 
+				if( e.target.closest( '.context-menu' ) ) return;
+
 				let btn = e.target.closest( 'button' );
 
 				if( !btn || !toolbar.contains( btn ) ) return;
@@ -757,10 +759,9 @@ class Toolbar {
 			}
 
 			let menuItem = {
-				name: entry.name ?? entry.key,
+				name: entry.name,
 				role: entry.role,
 				mode: entry.mode,
-				owner: this.owner,
 				title: entry.title || entry.tooltip || entry.key,
 				icon: entry.icon,
 				value: entry.value,
@@ -785,10 +786,12 @@ class Toolbar {
 				} else {
 
 					menuItem.radioGroup = entry.group.key;
+					menuItem.allowEmpty = entry.group.allowEmpty;
 
 				}
 
 			}
+
 
 			items.push( menuItem );
 

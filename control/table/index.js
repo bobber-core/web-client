@@ -272,7 +272,17 @@ class TableRenderer {
 
 			container.append( toolbarNode );
 
-			hub.toolbar.setActiveMode( hub.actionMode );
+			let initialMode = hub.toolbar.getValue( 'actionMode' );
+
+			if( initialMode && !hub.actionMode ){
+
+				hub.actionMode = initialMode;
+
+			} else {
+
+				hub.toolbar.setActiveMode( hub.actionMode );
+
+			}
 
 		}
 
@@ -918,30 +928,23 @@ class Table extends BaseControl {
 
 		}, this, scopeNameClass );
 
+		handlers.button( 'add', 'click', btn => {
+
+			if( btn.closest( '[data-control][data-type="bobber.table"]' ) !== container ) return;
+			cellEditor.runAfterBlur( () => this.addRow() );
+
+		}, this, scopeNameClass );
+
 		handlers.button( 'toggle-move', 'click', btn => {
 
-			if( bobber.elementInstances.get( btn ) !== this ) return;
+			if( btn.closest( '[data-control][data-type="bobber.table"]' ) !== container ) return;
 			cellEditor.runAfterBlur( () => this.toggleActionMode( 'move' ) );
 
 		}, this, scopeNameClass );
 
 		handlers.button( 'toggle-delete', 'click', btn => {
 
-			if( bobber.elementInstances.get( btn ) !== this ) return;
-			cellEditor.runAfterBlur( () => this.toggleActionMode( 'delete' ) );
-
-		}, this, scopeNameClass );
-
-		handlers.button( 'toggle-move', 'click', btn => {
-
-			if( bobber.elementInstances.get( btn ) !== this ) return;
-			cellEditor.runAfterBlur( () => this.toggleActionMode( 'move' ) );
-
-		}, this, scopeNameClass );
-
-		handlers.button( 'toggle-delete', 'click', btn => {
-
-			if( bobber.elementInstances.get( btn ) !== this ) return;
+			if( btn.closest( '[data-control][data-type="bobber.table"]' ) !== container ) return;
 			cellEditor.runAfterBlur( () => this.toggleActionMode( 'delete' ) );
 
 		}, this, scopeNameClass );
@@ -1238,6 +1241,7 @@ class Table extends BaseControl {
 		this.wait.runTrack( 'controlBusy', () => this.syncAllRowsDisplay() );
 
 	}
+
 
 	toggleActionMode( mode ){
 

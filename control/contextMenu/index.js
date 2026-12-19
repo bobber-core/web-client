@@ -109,9 +109,12 @@ class ContextMenu{
 
 		let itemNode = document.createElement( 'button' );
 
-		let { name, className, handler, type = 'button', icon, useCheck, radioGroup, check, value } = item;
+		let { name, role, className, handler, type = 'button', icon, useCheck, radioGroup, check, value } = item;
 
 		if( name ) itemNode.setAttribute( 'name', name );
+
+		if( role ) itemNode.dataset.role = role;
+
 
 		if( className ) itemNode.classList.add( className );
 
@@ -256,7 +259,9 @@ class ContextMenu{
 
 				if( radioGroup ){
 
-					let curInput = setCheckButton( btn, itemMenu, true );
+					let nextVal = itemMenu.allowEmpty ? !itemMenu.check : true;
+
+					let curInput = setCheckButton( btn, itemMenu, nextVal );
 
 					btn.parentElement.querySelectorAll( `input[name="${radioGroup}"]` ).forEach( input => {
 
@@ -264,11 +269,11 @@ class ContextMenu{
 
 						let button = input.closest( 'button' );
 
-						let itemMenu = ContextMenu.itemNodes.get( button );
+						let otherItem = ContextMenu.itemNodes.get( button );
 
-						if( itemMenu ){
+						if( otherItem ){
 
-							itemMenu.check = false;
+							otherItem.check = false;
 
 							input.checked = false;
 
