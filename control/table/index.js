@@ -691,9 +691,35 @@ class Table extends BaseControl {
 		prop.showLegend ??= true;
 		prop.pathData ??= prop.name;
 		prop.emptyText ??= 'Добавьте строки в таблицу';
+
+		let savedMode = uiLocalStateManager.getIf( this, 'actionMode', !prop.readOnly, '' );
+
+		this.actionMode = [ 'move', 'delete' ].includes( savedMode ) ? savedMode : '';
+
 		prop.toolbar ??= prop.readOnly ? {} : {
 			add: true,
-			actions: true
+			actionMode: {
+				type: 'radio',
+				allowEmpty: true,
+				groupTitle: 'Режимы таблицы',
+				value: this.actionMode,
+				items: {
+					move: {
+						role: 'toggle-move',
+						value: 'move',
+						icon: 'glyphicon-sort',
+						title: 'Переместить строки',
+						placement: 'menu'
+					},
+					delete: {
+						role: 'toggle-delete',
+						value: 'delete',
+						icon: 'glyphicon-trash',
+						title: 'Удалить строки',
+						placement: 'menu'
+					}
+				}
+			}
 		};
 
 		this.columns = this.#parseItems( prop.items ?? prop.columns );
@@ -704,15 +730,11 @@ class Table extends BaseControl {
 
 		this.toolbar = new Toolbar( this, prop.toolbar );
 
+		this.toolbar.setActiveMode( this.actionMode );
 
 		this.renderer = new TableRenderer( this );
 
 		this.cellEditor = new TableCellEditor( this );
-
-
-		let savedMode = uiLocalStateManager.getIf( this, 'actionMode', !prop.readOnly, '' );
-
-		this.actionMode = [ 'move', 'delete' ].includes( savedMode ) ? savedMode : '';
 
 
 	}
@@ -889,52 +911,24 @@ class Table extends BaseControl {
 		let { container, prop, cellEditor, columnLayout } = this;
 		let handlers = this.eventHandlers = this.getParentEventHandlers( container );
 
-		handlers.button( 'actions', 'click', ( btn, ctx ) => {
-
-			if( bobber.elementInstances.get( btn ) !== this ) return;
-			if( ctx.originalEvent?.target?.closest?.( '.context-menu' ) ) return;
-
-			let menuRef = null;
-
-			let selectMode = mode => {
-
-				menuRef?.container?.hidePopover?.();
-				cellEditor.runAfterBlur( () => this.toggleActionMode( mode ) );
-
-			};
-
-			let items = [
-				{
-					title: 'Режимы таблицы',
-					type: 'header'
-				},
-				{
-					name: 'table-mode-move',
-					title: 'Переместить строки',
-					icon: 'glyphicon-sort',
-					useCheck: true,
-					check: this.actionMode === 'move',
-					handler: () => selectMode( 'move' )
-				},
-				{
-					name: 'table-mode-delete',
-					title: 'Удалить строки',
-					icon: 'glyphicon-trash',
-					useCheck: true,
-					check: this.actionMode === 'delete',
-					handler: () => selectMode( 'delete' )
-				}
-			];
-
-			menuRef = this.toolbar.openActionsMenu( btn, items )?.menu;
-
-		}, this, scopeNameClass );
-
-
 		handlers.button( 'add', 'click', btn => {
 
 			if( bobber.elementInstances.get( btn ) !== this ) return;
 			cellEditor.runAfterBlur( () => this.addRow() );
+
+		}, this, scopeNameClass );
+
+		handlers.button( 'toggle-move', 'click', btn => {
+
+			if( bobber.elementInstances.get( btn ) !== this ) return;
+			cellEditor.runAfterBlur( () => this.toggleActionMode( 'move' ) );
+
+		}, this, scopeNameClass );
+
+		handlers.button( 'toggle-delete', 'click', btn => {
+
+			if( bobber.elementInstances.get( btn ) !== this ) return;
+			cellEditor.runAfterBlur( () => this.toggleActionMode( 'delete' ) );
 
 		}, this, scopeNameClass );
 
@@ -1226,9 +1220,13 @@ class Table extends BaseControl {
 
 	}
 
-	toggleActionMode( mode ){
+	setActionMode( mode = '' ){
 
-		this.actionMode = this.actionMode !== mode ? mode : '';
+		let nextMode = [ 'move', 'delete' ].includes( mode ) ? mode : '';
+
+		if( this.actionMode === nextMode ) return;
+
+		this.actionMode = nextMode;
 
 		uiLocalStateManager.setFilled( this, 'actionMode', this.actionMode );
 
@@ -1241,7 +1239,13 @@ class Table extends BaseControl {
 
 	}
 
+	toggleActionMode( mode ){
 
+		let nextMode = this.actionMode !== mode ? mode : '';
+
+		this.setActionMode( nextMode );
+
+	}
 
 
 	emitDataChanged( reason ){

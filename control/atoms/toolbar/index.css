@@ -2,15 +2,23 @@
 
 @scope( [data-area="toolbar"] ){
 
+	position: relative;
 	display: flex;
 	align-items: center;
 	justify-content: space-between;
 	gap: 0.75rem;
 	width: 100%;
+	min-width: 0;
 	box-sizing: border-box;
 	padding: 6px 8px;
 	border-radius: var( --btn-radius, 4px );
 	background-color: color-mix(in srgb, var(--surface-bg), black 5%);
+
+	&.is-loading{
+
+		pointer-events: none;
+
+	}
 
 	> [data-area="button-group"]{
 
@@ -29,9 +37,9 @@
 			border-radius: var(--btn-radius, 4px);
 			background: transparent;
 			color: var(--control-color, currentColor);
-			/*font-size: var(--btn-font-size, 14px);*/
+			white-space: nowrap;
+			flex-shrink: 0;
 			transition: background-color 0.15s ease, color 0.15s ease;
-			/*height: var( --btn-toolbar-height, 28px );  // Отказываемся от фиксированной высты */
 
 			&[data-layout="link"]{
 
@@ -48,6 +56,13 @@
 			&.active{
 
 				background-color: color-mix(in srgb, var(--surface-bg), black 13%);
+
+			}
+
+			&.is-overflowed,
+			&.hidden{
+
+				display: none;
 
 			}
 
@@ -69,4 +84,3 @@
 	}
 
 }
-

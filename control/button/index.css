@@ -11,6 +11,7 @@
 		min-width: 0;
 		max-width: 100%;
 		padding: 7px 12px;
+		padding: 9px 12px;
 		font-family: inherit;
 		font-size: var( --btn-font-size, 14px );
 		line-height: 16px;
@@ -42,10 +43,16 @@
 		font-size: var( --btn-icon-size, 15px );
 		line-height: 1;
 
+		&.bi{
+
+			line-height: 16px;
+		
+		}
+
 		&.glyphicon{
 
 			top: unset;
-			line-height: 1.6;
+			line-height: 16px;
 
 		}
 
