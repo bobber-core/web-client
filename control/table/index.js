@@ -923,13 +923,6 @@ class Table extends BaseControl {
 
 		handlers.button( 'add', 'click', btn => {
 
-			if( bobber.elementInstances.get( btn ) !== this ) return;
-			cellEditor.runAfterBlur( () => this.addRow() );
-
-		}, this, scopeNameClass );
-
-		handlers.button( 'add', 'click', btn => {
-
 			if( btn.closest( '[data-control][data-type="bobber.table"]' ) !== container ) return;
 			cellEditor.runAfterBlur( () => this.addRow() );
 

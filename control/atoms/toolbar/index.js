@@ -6,8 +6,6 @@ import core from '/lib/bobber/utils/core.js';
 
 import controlCore from '/lib/bobber/control/controlCore.js';
 
-import { EventHandlers } from '/lib/bobber/utils/eventHandlers.js';
-
 import { ContextMenu } from '/lib/bobber/control/contextMenu/index.js';
 
 
@@ -501,24 +499,6 @@ class Toolbar {
 		this.#syncGroupState( group );
 
 		let nextValue = this.getValue( group.key );
-
-		let detail = {
-			toolbar: this,
-			group: group.key,
-			key: entry.key,
-			value: nextValue,
-			prevValue,
-			originalEvent
-		};
-
-		this.config.onChange?.( detail );
-
-		if( this.nodes.toolbar ){
-
-			EventHandlers.emit( this.nodes.toolbar, 'toolbar-change', detail );
-
-		}
-
 
 	}
 
