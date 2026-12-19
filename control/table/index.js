@@ -1356,7 +1356,11 @@ export { Table };
 	- pathData: string					-> Путь к массиву строк в opts (по умолчанию prop.name)
 	- readOnly: boolean					-> Запрет редактирования, добавления и удаления
 	- emptyText: string					-> Текст пустой таблицы (по умолчанию 'Добавьте строки в таблицу')
-	- toolbar: { add, move, delete }	-> Кнопки управления строками в шапке
+	- toolbar: Object					-> Конфигурация адаптивного Toolbar (по умолчанию { add: true, actionMode: { type: 'radio', ... } }):
+	    - add: boolean | Object			-> Кнопка добавления строки (слева, placement: 'main')
+	    - <key>: Object					-> Одиночная кнопка (align: 'left'|'right', placement: 'main'|'auto'|'menu', layout: 'link'|'icon')
+	    - <groupKey>: Object			-> Группа переключателей (type: 'radio'|'checkbox', allowEmpty, groupTitle, value, items)
+
 	- items: Object | Array				-> Описание колонок:
 	    - name: string					-> Имя поля в объекте строки
 	    - type: string					-> Тип контрола ячейки ('bobber.input', 'bobber.refInput', 'bobber.dateInput', 'bobber.dependentControl' и др.)

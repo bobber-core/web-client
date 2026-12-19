@@ -21,14 +21,18 @@
 ///////////////////////////////////////////////////////////////////////////////
 // «В работе / Следующий шаг»
 
-## ЗАДАЧА: Доработка Toolbar и перевод списков на единый атом — Унификация командных панелей и адаптивное скрытие кнопок
-- [ ] Расширить кнопку меню действий в `Toolbar` (`control/atoms/toolbar/index.js`): поддержка произвольного набора пунктов (меню как в 1С, куда можно прятать кнопки правой группы при нехватке места или по конфигу) без привязки к подсветке `.active` на кнопке меню.
+## ЗАДАЧА: Перевод списков на единый атом Toolbar — Унификация командных панелей
 - [ ] Перевести `EntityList` (`control/entityList/index.js` + `index.css`) на атом `Toolbar` (заменить HTML-шаблоны `ToolbarButtons` и класс `.toolbar` на `[data-area="toolbar"]`).
 - [ ] Перевести тудушник (`TodoControl` + его CSS) на `[data-area="toolbar"]` и удалить дублирующие стили тулбара из бизнес-CSS.
 
 
 ///////////////////////////////////////////////////////////////////////////////
 // «Лог внедрений (Последние фиксы)»
+
+### 2026-12-19 — Адаптивный Toolbar, ContextMenu и Table
+- В `Toolbar` (`control/atoms/toolbar/index.js` + `index.css`) реализованы три режима размещения кнопок (`main`, `auto` с расчётом переполнения слева направо через `ResizeObserver` и `menu`), поддержка произвольных `radio` и `checkbox` групп со сквозной синхронизацией состояния между основной панелью и выпадающим меню, автозакрытие открытого `ContextMenu` при ресайзе и скелетон `[data-area="skeleton"]` на время первичного расчёта.
+- В `ContextMenu` (`control/contextMenu/index.js`) добавлена поддержка `role` (`data-role`) для пунктов меню и `allowEmpty` для `radioGroup` [source: 23].
+- В `Table` (`control/table/index.js`) дефолтный `prop.toolbar` переведён на `radio`-группу `actionMode` с сохранением совместимости через `EventHandlers` (`handlers.button( 'toggle-move' | 'toggle-delete', ... )`) [source: 24].
 
 ### 2026-12-19 — Toolbar, Table и UiLocalStateManager
 - Создан атом `Toolbar` (`control/atoms/toolbar/index.js` + `index.css`) с разметкой `[data-area="toolbar"]` и двумя группами кнопок `[data-area="btn-group"][data-align="left" | "right"]`.

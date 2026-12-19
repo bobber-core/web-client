@@ -985,39 +985,54 @@ export { Toolbar };
 	списков сущностей (EntityList) и шапок секций.
 
 	РЕЖИМЫ РАЗМЕЩЕНИЯ КНОПОК ( placement ):
-		- 'main' -> Всегда выводится в основной панели (не уходит в доп. меню)
-		- 'auto' -> (По умолчанию для правой группы) Выводится в панели, пока хватает
-				места слева направо; при нехватке ширины переносится в меню (⋮)
-		- 'menu' -> Всегда выводится только в выпадающем меню (⋮)
-		
-	ГРУППЫ ПЕРЕКЛЮЧАТЕЛЕЙ ( type: 'radio' | 'checkbox' ):
-		- Синхронизируют состояние (.active на панели и галочку/точку в ContextMenu)
-		независимо от того, какие пункты группы остались на панели, а какие ушли в (⋮).
-		- При переключении генерируют событие 'toolbar-change' на [data-area="toolbar"].
-		
-	ПРИМЕР КОНФИГУРАЦИИ:
+	- 'main' -> Всегда выводится в основной панели (не уходит в доп. меню)
+	- 'auto' -> (По умолчанию для правой группы) Выводится в панели, пока хватает
+	            места слева направо; при нехватке ширины переносится в меню (⋮)
+	- 'menu' -> Всегда выводится только в выпадающем меню (⋮)
 
+	ГРУППЫ ПЕРЕКЛЮЧАТЕЛЕЙ ( type: 'radio' | 'checkbox' ):
+	- Синхронизируют состояние (.active на панели и отметку в ContextMenu)
+	  независимо от того, какие пункты группы остались на панели, а какие ушли в (⋮).
+	- При ресайзе контейнера (ResizeObserver) открытое меню (⋮) автоматически
+	  закрывается, а раскладка кнопок пересчитывается заново.
+
+	ОБРАБОТКА СОБЫТИЙ:
+	- Кнопки на основной панели и пункты в ContextMenu несут одинаковые name / data-role.
+	- Подписка выполняется штатно через EventHandlers:
+	  handlers.button( 'toggle-move', 'click', btn => { ... }, this, scopeNameClass );
+
+	ПРИМЕР КОНФИГУРАЦИИ ( смешанный тулбар: тайтлы + иконки + радиогруппа ):
 	let toolbar = new Toolbar( this, {
-		add: true,
+		add: {
+			title: 'Добавить запись',
+			align: 'left',
+			placement: 'main'
+		},
+		export: {
+			role: 'export',
+			icon: 'bi-download',
+			title: 'Экспорт',
+			align: 'right',
+			placement: 'auto'
+		},
 		filtsort: {
 			role: 'filtsort',
 			icon: 'bi-filter',
 			title: 'Фильтры',
 			badge: 2,
-			placement: 'main'
+			align: 'right',
+			placement: 'auto'
 		},
 		actionMode: {
 			type: 'radio',
 			allowEmpty: true,
-			groupTitle: 'Режимы таблицы',
+			groupTitle: 'Действия со строками',
 			value: '',
 			items: {
-				edit:   { role: 'toggle-edit',   value: 'edit',   icon: 'glyphicon-pencil', title: 'Редактировать', placement: 'auto' },
-				move:   { role: 'toggle-move',   value: 'move',   icon: 'glyphicon-sort',   title: 'Переместить',   placement: 'menu' },
-				delete: { role: 'toggle-delete', value: 'delete', icon: 'glyphicon-trash',  title: 'Удалить',       placement: 'menu' }
+				move:   { role: 'toggle-move',   value: 'move',   icon: 'glyphicon-sort',  title: 'Переместить строки', layout: 'icon', placement: 'main' },
+				delete: { role: 'toggle-delete', value: 'delete', icon: 'glyphicon-trash', title: 'Удалить строки',     layout: 'icon', placement: 'menu' }
 			}
 		}
-		
 	});
 
 */
