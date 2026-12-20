@@ -416,23 +416,62 @@ const bobber = {
 
 		}
 
-	}
+	},
+
+
+	waitContentLoaded( callback ){ // Выполняет колбэк после готовности DOM или возвращает Promise
+
+		if( typeof callback === 'function' ){
+
+			if( document.readyState === 'loading' ){
+
+				document.addEventListener( 'DOMContentLoaded', callback, { once: true } );
+
+			} else {
+
+				callback();
+
+			}
+
+			return;
+
+		}
+
+		return new Promise( ( resolve ) => {
+
+			if( document.readyState === 'loading' ){
+
+				document.addEventListener( 'DOMContentLoaded', resolve, { once: true } );
+
+			} else {
+
+				resolve();
+
+			}
+
+		} );
+
+	},
+
 
 };
 
-{ // MutationObserver - removedNodes
+
+bobber.waitContentLoaded( () => { // MutationObserver - removedNodes
+
+	if( !document.body ) return;
 
 	let mutationObserver = new MutationObserver( ( mutations ) => {
 
-		for( let mutation of mutations ) {
+		for( let mutation of mutations ){
 
-			mutation.removedNodes.forEach( node => {
+			mutation.removedNodes.forEach( ( node ) => {
 
-				if( node.nodeName == '#text' ) return; // Исключить текстовые ноды
+				if( node.nodeName === '#text' ) return; // Исключить текстовые ноды
 
-				if( node.isConnected ) return; // // Нода перемещена, а не удалена
+				if( node.isConnected ) return; // Нода перемещена, а не удалена
 
-				if ( bobber.nodeContexter.has( node ) ) {
+				if( bobber.nodeContexter.has( node ) ){
 
 					let control = bobber.nodeContexter.get( node );
 
@@ -442,17 +481,16 @@ const bobber = {
 
 				bobber.untrackNodes( [ node ] );
 
-			});
+			} );
 
 		}
 
-	});
+	} );
 
-	let body = document.querySelector( 'body' );
+	mutationObserver.observe( document.body, { childList: true, subtree: true } );
 
-	mutationObserver.observe( body, { childList: true, subtree: true } );
+} );
 
-}
 
 
 window[ 'bobber.js' ] = bobber;

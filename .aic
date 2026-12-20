@@ -1,4 +1,7 @@
+# bobber-shell/web-client/.aic
+
 # https://raw.githubusercontent.com/bobber-core/web-client/main/.aic
+# https://raw.githubusercontent.com/bobber-core/web-client/main/.aic.todo
 
 # .aic - Архитектурная карта bobber — Архитектурная карта и инструкция для нейросети по библиотеке bobber
 Репозиторий: https://github.com/bobber-core/web-client
@@ -44,6 +47,7 @@ constructor( prop, opts, parentControl )
 * bobber.nodeContexter (WeakMap) — связывает DOM-узел [data-control] с инстансом контрола.
 * bobber.elementInstances (WeakMap) — связывает внутренние кнопки и области ([data-role], [data-area]) с инстансом контрола.
 * Автоочистка: глобальный MutationObserver на body при удалении узла автоматически вызывает control.disconnect() и bobber.untrackNodes().
+* Ожидание готовности DOM (`bobber.waitContentLoaded( callback )`): единый хелпер ядра для запуска кода после парсинга DOM-дерева (вызывает `callback` сразу при `document.readyState !== 'loading'` или подписывается на `DOMContentLoaded`; без аргументов возвращает `Promise`). Используется во всех модулях вместо дублирования проверок `readyState`. / bobber.waitContentLoaded( () => { ... } ); / await bobber.waitContentLoaded();
 
 
 ## 2.4. Событийная модель (EventHandlers)
