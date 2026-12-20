@@ -919,6 +919,7 @@ class Table extends BaseControl {
 	subscribeEventHandlers(){
 
 		let { container, prop, cellEditor, columnLayout } = this;
+
 		let handlers = this.eventHandlers = this.getParentEventHandlers( container );
 
 		handlers.button( 'add', 'click', btn => {
