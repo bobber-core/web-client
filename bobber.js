@@ -378,6 +378,26 @@ const bobber = {
     },
 
 
+	shell: { // Хранит и управляет инстансом оболочки BobberShell
+
+		instance: null,
+
+		register( shellInstance ){
+
+			this.instance = shellInstance;
+
+		},
+
+		cacheLoadedResources(){
+
+			this.instance?.router?.cacheLoadedResources?.();
+
+		}
+
+	},
+
+
+
 	untrackNodes( nodes ){ // Очищает кеш и контекст переданных node
 
 		// bobber.untrackNodes( node?.children ); // Очистка детей ноды

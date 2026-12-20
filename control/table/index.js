@@ -1356,6 +1356,7 @@ export { Table };
 	- pathData: string					-> Путь к массиву строк в opts (по умолчанию prop.name)
 	- readOnly: boolean					-> Запрет редактирования, добавления и удаления
 	- emptyText: string					-> Текст пустой таблицы (по умолчанию 'Добавьте строки в таблицу')
+
 	- toolbar: Object					-> Конфигурация адаптивного Toolbar (по умолчанию { add: true, actionMode: { type: 'radio', ... } }):
 	    - add: boolean | Object			-> Кнопка добавления строки (слева, placement: 'main')
 	    - <key>: Object					-> Одиночная кнопка (align: 'left'|'right', placement: 'main'|'auto'|'menu', layout: 'link'|'icon')
@@ -1435,5 +1436,33 @@ export { Table };
 			}
 		}
 	}
+
+
+	ПРИМЕР КОНФИГУРАЦИИ С КАСТОМНЫМ TOOLBAR:
+	toolbarDemo: {
+		name: 'toolbarDemo',
+		type: 'bobber.table',
+		title: 'Записи с адаптивным тулбаром',
+		pathData: 'data.records',
+		toolbar: {
+			add: { title: 'Добавить запись', align: 'left', placement: 'main' },
+			export: { role: 'export', icon: 'bi-download', title: 'Экспорт', placement: 'auto' },
+			actionMode: {
+				type: 'radio',
+				allowEmpty: true,
+				groupTitle: 'Действия со строками',
+				items: {
+					move:   { role: 'toggle-move',   value: 'move',   icon: 'glyphicon-sort',  title: 'Переместить строки', layout: 'icon', placement: 'main' },
+					delete: { role: 'toggle-delete', value: 'delete', icon: 'glyphicon-trash', title: 'Удалить строки',     layout: 'icon', placement: 'menu' }
+				}
+			}
+		},
+		items: {
+			code: { name: 'code', type: 'bobber.input', title: 'Код', pathData: 'code', width: 2 },
+			description: { name: 'description', type: 'bobber.input', title: 'Описание', pathData: 'description', width: 4 }
+		}
+	}
+
+
 
 */
