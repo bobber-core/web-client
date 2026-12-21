@@ -8,6 +8,11 @@ import controlCore from '/lib/bobber/control/controlCore.js';
 
 import { ContextMenu } from '/lib/bobber/control/contextMenu/index.js';
 
+import { EventHandlers } from '/lib/bobber/utils/eventHandlers.js';
+
+import { uiLocalStateManager } from '/lib/bobber/service/uiLocalStateManager.js';
+
+
 
 import sheet from './index.css' with { type: 'css' };
 
@@ -19,125 +24,228 @@ document.adoptedStyleSheets = [ ...document.adoptedStyleSheets, sheet ];
 
 const BUTTON_PRESETS = Object.freeze( {
 
-		add: {
+	add: {
 
-			role: 'add',
+		role: 'add',
 
-			icon: 'glyphicon-plus',
+		icon: 'glyphicon-plus',
 
-			title: 'Добавить',
+		title: 'Добавить',
 
-			layout: 'link',
+		layout: 'link',
 
-			align: 'left',
+		align: 'left',
 
-			placement: 'main'
+		placement: 'main'
 
-		},
+	},
 
-		filtsort: {
+	filtsort: {
 
-			role: 'filtsort',
+		role: 'filtsort',
 
-			icon: 'bi-filter',
+		icon: 'bi-filter',
 
-			title: 'Фильтры',
+		title: 'Фильтры',
 
-			tooltip: 'Фильтры и сортировка',
+		tooltip: 'Фильтры и сортировка',
 
-			align: 'right',
+		align: 'right',
 
-			placement: 'auto'
+		placement: 'auto'
 
-		},
+	},
 
-		edit: {
+	edit: {
 
-			role: 'toggle-edit',
+		role: 'toggle-edit',
 
-			mode: 'edit',
+		mode: 'edit',
 
-			icon: 'glyphicon-pencil',
+		icon: 'glyphicon-pencil',
 
-			title: 'Редактировать',
+		title: 'Редактировать',
 
-			tooltip: 'Редактировать записи',
+		tooltip: 'Редактировать записи',
 
-			align: 'right',
+		align: 'right',
 
-			placement: 'auto'
+		placement: 'auto'
 
-		},
+	},
 
-		move: {
+	move: {
 
-			role: 'toggle-move',
+		role: 'toggle-move',
 
-			mode: 'move',
+		mode: 'move',
 
-			icon: 'glyphicon-sort',
+		icon: 'glyphicon-sort',
 
-			title: 'Переместить',
+		title: 'Переместить',
 
-			tooltip: 'Переместить строки',
+		tooltip: 'Переместить строки',
 
-			align: 'right',
+		align: 'right',
 
-			placement: 'auto'
+		placement: 'auto'
 
-		},
+	},
 
-		delete: {
+	delete: {
 
-			role: 'toggle-delete',
+		role: 'toggle-delete',
 
-			mode: 'delete',
+		mode: 'delete',
 
-			icon: 'glyphicon-trash',
+		icon: 'glyphicon-trash',
 
-			title: 'Удалить',
+		title: 'Удалить',
 
-			tooltip: 'Удалить строки',
+		tooltip: 'Удалить строки',
 
-			align: 'right',
+		align: 'right',
 
-			placement: 'auto'
+		placement: 'auto'
 
-		},
+	},
 
-		setting: {
+	setting: {
 
-			role: 'setting',
+		role: 'setting',
 
-			icon: 'bi-sliders',
+		icon: 'bi-sliders',
 
-			title: 'Настройки',
+		title: 'Настройки',
 
-			tooltip: 'Настройки',
+		tooltip: 'Настройки',
 
-			align: 'right',
+		align: 'right',
 
-			placement: 'auto'
+		placement: 'auto'
 
-		},
+	}
 
-		actions: {
+} );
 
-			role: 'actions',
 
-			icon: 'bi-three-dots-vertical',
+class ToolbarRegistry {
 
-			tooltip: 'Действия',
+	static activeToolbars = new Set();
 
-			layout: 'icon',
+	static resizeObserver = null;
 
-			align: 'right',
+	static abortController = null;
 
-			placement: 'main'
+	static register( toolbarNode, instance ){
+
+		if( !toolbarNode || !instance ) return;
+
+		bobber.nodeContexter.set( toolbarNode, instance );
+
+		this.activeToolbars.add( toolbarNode );
+
+		this.#ensureListeners();
+
+		this.resizeObserver?.observe( toolbarNode );
+
+	}
+
+	static unregister( toolbarNode ){
+
+		if( !toolbarNode ) return;
+
+		this.resizeObserver?.unobserve( toolbarNode );
+
+		this.activeToolbars.delete( toolbarNode );
+
+		bobber.untrackNodes( [ toolbarNode ] );
+
+		if( this.activeToolbars.size === 0 ){
+
+			this.#destroyListeners();
 
 		}
 
-} );
+	}
+
+	static #ensureListeners()
+	{
+
+		if( !this.resizeObserver ){
+
+			this.resizeObserver = new ResizeObserver( entries => {
+
+				for( let entry of entries ){
+
+					let toolbar = bobber.nodeContexter.get( entry.target );
+
+					if( !toolbar ) continue;
+
+					toolbar.closeMoreMenu();
+
+					toolbar.recalculateLayout();
+
+				}
+
+			});
+
+		}
+
+		if( !this.abortController ){
+
+			this.abortController = new AbortController();
+
+			let { signal } = this.abortController;
+
+			document.addEventListener( 'click', e => {
+
+				if( e.target.closest( '.context-menu' ) ) return;
+
+				let toolbarNode = e.target.closest( '[data-area="toolbar"]' );
+
+				if( !toolbarNode ) return;
+
+				let toolbar = bobber.nodeContexter.get( toolbarNode );
+
+				if( !toolbar ) return;
+
+				let btn = e.target.closest( 'button' );
+
+				if( !btn || !toolbarNode.contains( btn ) ) return;
+
+				if( btn.name === 'toolbar-more' ){
+
+					e.stopPropagation();
+
+					toolbar.openMoreMenu( btn );
+
+					return;
+
+				}
+
+				toolbar.handleButtonClick( btn, e );
+
+			}, { signal } );
+
+		}
+
+	}
+
+	static #destroyListeners()
+	{
+
+		this.resizeObserver?.disconnect();
+
+		this.resizeObserver = null;
+
+		this.abortController?.abort();
+
+		this.abortController = null;
+
+	}
+
+}
 
 
 class Toolbar {
@@ -158,17 +266,31 @@ class Toolbar {
 
 		right: null,
 
-		actionsBtn: null,
+		moreButton: null,
 
 		skeleton: null
 
 	};
 
-	#resizeObserver = null;
-
-	#activeMenu = null;
+	#moreContextMenu = null;
 
 	#isCalculating = false;
+
+	static remove( toolbarNode ){
+
+		let instance = bobber.nodeContexter.get( toolbarNode );
+
+		if( instance ){
+
+			instance.disconnect();
+
+		} else {
+
+			ToolbarRegistry.unregister( toolbarNode );
+
+		}
+
+	}
 
 	constructor( owner, config = {} ){
 
@@ -178,12 +300,82 @@ class Toolbar {
 
 	}
 
-	#normalizeButton( key, rawVal, group = null )
+	#getStorageTarget()
+	{
+
+		let ownerPath = uiLocalStateManager.resolveControlPath( this.owner );
+
+		let toolbarName = this.config.name ?? 'toolbar';
+
+		return `${ownerPath}/${toolbarName}`;
+
+	}
+
+	#canPersist()
+	{
+
+		if( this.config.persist === false ) return false;
+
+		if( this.owner?.prop?.readOnly ) return false;
+
+		return true;
+
+	}
+
+	#loadGroupState( group )
+	{
+
+		if( !this.#canPersist() ) return;
+
+		let target = this.#getStorageTarget();
+
+		for( let item of group.items ){
+
+			let saved = uiLocalStateManager.get( target, item.key, undefined );
+
+			if( saved === true ){
+
+				if( group.type === 'checkbox' ){
+
+					group.value.add( item.value );
+
+				} else {
+
+					group.value = item.value;
+
+				}
+
+			}
+
+		}
+
+	}
+
+	#saveGroupState( group )
+	{
+
+		if( !this.#canPersist() ) return;
+
+		let target = this.#getStorageTarget();
+
+		for( let item of group.items ){
+
+			let checked = this.#isEntryChecked( item );
+
+			uiLocalStateManager.setFilled( target, item.key, checked ? true : null );
+
+		}
+
+	}
+
+	#normalizeButton( key, rawVal, itemsAttr = {}, group = null )
 	{
 
 		let preset = BUTTON_PRESETS[ key ] ?? {};
 
-		let item = core.isObject( rawVal ) ? { ...preset, ...rawVal } : { ...preset };
+		let custom = core.isObject( rawVal ) ? rawVal : {};
+
+		let item = { ...preset, ...itemsAttr, ...custom };
 
 		item.key = key;
 
@@ -196,6 +388,18 @@ class Toolbar {
 		item.placement ??= item.align === 'left' ? 'main' : 'auto';
 
 		item.layout ??= item.title ? 'link' : 'icon';
+
+		if( item.layout === 'icon' ){
+
+			if( item.title && !item.tooltip ){
+
+				item.tooltip = item.title;
+
+			}
+
+			item.title = '';
+
+		}
 
 		item.group = group;
 
@@ -214,29 +418,42 @@ class Toolbar {
 
 		this.groups.clear();
 
-		for( let [ key, rawVal ] of Object.entries( this.config ) ){
+		let rawItems = core.isObject( this.config.items ) ? this.config.items : {};
 
-			if( !rawVal || key === 'actions' ) continue;
+		let rootItemsAttr = core.isObject( this.config.itemsAttr ) ? this.config.itemsAttr : {};
 
-			let isGroup = core.isObject( rawVal ) && ( rawVal.type === 'radio' || rawVal.type === 'checkbox' ) && core.isObject( rawVal.items );
+		for( let [ key, rawVal ] of Object.entries( rawItems ) ){
+
+			if( !rawVal || key === 'toolbar-more' ) continue;
+
+			let isGroup = core.isObject( rawVal )
+				&& ( rawVal.type === 'toggleButtons' || rawVal.type === 'radio' || rawVal.type === 'checkbox' )
+				&& core.isObject( rawVal.items );
 
 			if( isGroup ){
+
+				let groupMode = rawVal.type === 'checkbox' ? 'checkbox' : 'radio';
+
+				let groupItemsAttr = {
+					...rootItemsAttr,
+					...( core.isObject( rawVal.itemsAttr ) ? rawVal.itemsAttr : {} )
+				};
 
 				let group = {
 
 					key,
 
-					type: rawVal.type,
+					type: groupMode,
 
-					allowEmpty: rawVal.allowEmpty ?? ( rawVal.type === 'radio' ),
+					buttonsLayout: rawVal.buttonsLayout ?? 'inline',
 
-					groupTitle: rawVal.groupTitle ?? rawVal.title ?? '',
+					allowEmpty: rawVal.allowEmpty ?? ( groupMode === 'radio' ),
 
-					value: rawVal.type === 'checkbox'
+					title: rawVal.title ?? rawVal.groupTitle ?? '',
 
-					? new Set( Array.isArray( rawVal.value ) ? rawVal.value : [] )
-
-					: ( rawVal.value ?? '' ),
+					value: groupMode === 'checkbox'
+						? new Set( Array.isArray( rawVal.value ) ? rawVal.value : [] )
+						: ( rawVal.value ?? '' ),
 
 					items: []
 
@@ -246,7 +463,19 @@ class Toolbar {
 
 					if( !itemRaw ) continue;
 
-					let entry = this.#normalizeButton( itemKey, itemRaw, group );
+					let entry = this.#normalizeButton( itemKey, itemRaw, groupItemsAttr, group );
+
+					if( entry.isDefault && groupMode === 'radio' && group.value === '' ){
+
+						group.value = entry.value;
+
+					}
+
+					if( entry.isDefault && groupMode === 'checkbox' ){
+
+						group.value.add( entry.value );
+
+					}
 
 					group.items.push( entry );
 
@@ -256,53 +485,17 @@ class Toolbar {
 
 				if( group.items.length ){
 
+					this.#loadGroupState( group );
+
 					this.groups.set( key, group );
 
 				}
 
 			} else {
 
-				let entry = this.#normalizeButton( key, rawVal, null );
+				let entry = this.#normalizeButton( key, rawVal, rootItemsAttr, null );
 
 				this.entries.push( entry );
-
-			}
-
-		}
-
-		// Совместимость со старым плоским конфигом edit / move / delete
-
-		if( !this.groups.has( 'actionMode' ) ){
-
-			let legacyModes = this.entries.filter( e => !e.group && [ 'edit', 'move', 'delete' ].includes( e.key ) );
-
-			if( legacyModes.length > 1 ){
-
-				let group = {
-
-					key: 'actionMode',
-
-					type: 'radio',
-
-					allowEmpty: true,
-
-					groupTitle: 'Режимы',
-
-					value: '',
-
-					items: legacyModes
-
-				};
-
-				legacyModes.forEach( e => {
-
-						e.group = group;
-
-						e.value ??= e.mode ?? e.key;
-
-				} );
-
-				this.groups.set( 'actionMode', group );
 
 			}
 
@@ -340,14 +533,6 @@ class Toolbar {
 
 		let btn = controlCore.buildControlButton( config, this.owner );
 
-		btn.dataset.key = entry.key;
-
-		if( entry.group ){
-
-			btn.dataset.group = entry.group.key;
-
-		}
-
 		entry.node = btn;
 
 		return btn;
@@ -358,11 +543,17 @@ class Toolbar {
 
 		this.#resolveEntries();
 
-		let hasMenuActions = Boolean( this.config.actions ) || this.entries.some( e => e.placement === 'menu' || e.placement === 'auto' );
+		if( !this.entries.length ) return null;
 
-		if( !this.entries.length && !hasMenuActions ) return null;
+		let hasMoreButton = this.entries.some( e => e.placement === 'menu' || e.placement === 'auto' );
 
 		let toolbar = this.nodes.toolbar = controlCore.buildControlArea( 'toolbar', 'div', this.owner );
+
+		if( this.config.className ){
+
+			toolbar.classList.add( ...this.config.className.trim().split( /\s+/ ) );
+
+		}
 
 		let leftGroup = this.nodes.left = controlCore.buildControlArea( 'button-group', 'div' );
 
@@ -390,74 +581,42 @@ class Toolbar {
 
 		}
 
-		if( hasMenuActions ){
+		if( hasMoreButton ){
 
-			let actionsPreset = core.isObject( this.config.actions )
+			let moreButton = this.nodes.moreButton = controlCore.buildControlButton( {
+				name: 'toolbar-more',
+				icon: 'bi-three-dots-vertical',
+				tooltip: 'Действия',
+				layout: 'icon'
+			}, this.owner );
 
-			? { ...BUTTON_PRESETS.actions, ...this.config.actions }
-
-			: { ...BUTTON_PRESETS.actions };
-
-			let actionsBtn = this.nodes.actionsBtn = controlCore.buildControlButton( actionsPreset, this.owner );
-
-			actionsBtn.dataset.key = 'actions';
-
-			rightGroup.append( actionsBtn );
+			rightGroup.append( moreButton );
 
 		}
 
 		toolbar.append( leftGroup, rightGroup );
 
-		this.#bindEvents();
-
 		this.#syncAllGroupStates();
 
 		this.toggleSkeletonState( true );
 
-		this.#initLayoutObserver();
+		ToolbarRegistry.register( toolbar, this );
+
+		this.#scheduleInitialLayout();
 
 		return toolbar;
 
 	}
 
-	#bindEvents()
-	{
+	handleButtonClick( btn, originalEvent = null ){
 
-		let { toolbar } = this.nodes;
+		let entry = this.entries.find( item => item.node === btn );
 
-		if( !toolbar ) return;
+		if( entry?.group ){
 
-		let { signal } = bobber.abortController.registerNode( toolbar );
+			this.#handleEntryActivate( entry, originalEvent );
 
-		toolbar.addEventListener( 'click', e => {
-
-				if( e.target.closest( '.context-menu' ) ) return;
-
-				let btn = e.target.closest( 'button' );
-
-				if( !btn || !toolbar.contains( btn ) ) return;
-
-				let key = btn.dataset.key;
-
-				if( key === 'actions' ){
-
-					e.stopPropagation();
-
-					this.openActionsMenu( btn );
-
-					return;
-
-				}
-
-				let entry = this.entries.find( item => item.key === key );
-
-				if( entry?.group ){
-
-					this.#handleEntryActivate( entry, e );
-
-				}
-
-			}, { signal } );
+		}
 
 	}
 
@@ -468,7 +627,7 @@ class Toolbar {
 
 		if( !group ) return;
 
-		let prevValue = this.getValue( group.key );
+		let prevStates = new Map( group.items.map( item => [ item.key, this.#isEntryChecked( item ) ] ) );
 
 		if( group.type === 'checkbox' ){
 
@@ -498,7 +657,42 @@ class Toolbar {
 
 		this.#syncGroupState( group );
 
-		let nextValue = this.getValue( group.key );
+		this.#saveGroupState( group );
+
+		let changes = {};
+
+		for( let item of group.items ){
+
+			let nextChecked = this.#isEntryChecked( item );
+
+			if( prevStates.get( item.key ) !== nextChecked ){
+
+				changes[ item.key ] = nextChecked;
+
+			}
+
+		}
+
+		if( Object.keys( changes ).length > 0 ){
+
+			EventHandlers.emit( this.nodes.toolbar, 'toolbar-button-state-changed', {
+
+				toolbar: this,
+
+				owner: this.owner,
+
+				group: group.key,
+
+				changes,
+
+				values: this.getValues(),
+
+				states: this.getStates()
+
+			} );
+
+		}
+
 
 	}
 
@@ -532,29 +726,8 @@ class Toolbar {
 
 	}
 
-	#initLayoutObserver()
+	#scheduleInitialLayout()
 	{
-
-		let { toolbar } = this.nodes;
-
-		if( !toolbar ) return;
-
-		this.#resizeObserver?.disconnect?.();
-
-		this.#resizeObserver = new ResizeObserver( () => {
-
-			if( this.#activeMenu ){
-
-				this.closeActionsMenu();
-
-			}
-
-			this.recalculateLayout();
-
-		} );
-
-
-		this.#resizeObserver.observe( toolbar );
 
 		let finishInitial = () => {
 
@@ -580,7 +753,7 @@ class Toolbar {
 
 	recalculateLayout(){
 
-		let { toolbar, left, right, actionsBtn } = this.nodes;
+		let { toolbar, left, right, moreButton } = this.nodes;
 
 		if( !toolbar || !right || this.#isCalculating ) return;
 
@@ -594,8 +767,6 @@ class Toolbar {
 
 			let hasFixedMenuItems = this.entries.some( e => e.placement === 'menu' );
 
-			// 1. Временно показываем все кнопки правой группы и кнопку меню для точного замера
-
 			for( let entry of rightEntries ){
 
 				entry.overflowed = false;
@@ -604,9 +775,9 @@ class Toolbar {
 
 			}
 
-			if( actionsBtn ){
+			if( moreButton ){
 
-				actionsBtn.classList.remove( 'hidden' );
+				moreButton.classList.remove( 'hidden' );
 
 			}
 
@@ -620,13 +791,13 @@ class Toolbar {
 
 			let rightGap = parseFloat( rightStyle.columnGap || rightStyle.gap ) || 0;
 
+			let innerWidth = toolbar.clientWidth - padX;
+
 			let leftWidth = left?.offsetWidth ?? 0;
 
-			let actionsWidth = actionsBtn ? ( actionsBtn.offsetWidth + rightGap ) : 0;
+			let moreButtonWidth = moreButton ? ( moreButton.offsetWidth + rightGap ) : 0;
 
-			let availableForRight = toolbar.clientWidth - padX - leftWidth - ( leftWidth > 0 ? mainGap : 0 );
-
-			// 2. Считаем ширину обязательных кнопок (placement: 'main')
+			let availableForRight = innerWidth - leftWidth - ( leftWidth > 0 ? mainGap : 0 );
 
 			let fixedEntries = rightEntries.filter( e => e.placement === 'main' );
 
@@ -636,11 +807,9 @@ class Toolbar {
 
 			fixedEntries.forEach( ( entry, idx ) => {
 
-					usedWidth += entry.node.offsetWidth + ( idx > 0 ? rightGap : 0 );
+				usedWidth += entry.node.offsetWidth + ( idx > 0 ? rightGap : 0 );
 
-			} );
-
-			// 3. Проверяем слева направо, какие auto-кнопки влезают
+			});
 
 			let overflowCount = 0;
 
@@ -652,9 +821,7 @@ class Toolbar {
 
 				let hasRemainingAuto = i < autoEntries.length - 1;
 
-				let reserveMenu = ( hasFixedMenuItems || overflowCount > 0 || hasRemainingAuto ) ? actionsWidth : 0;
-
-				// Сначала пробуем уместить вообще без кнопки меню, если это последний элемент и нет пунктов 'menu'
+				let reserveMenu = ( hasFixedMenuItems || overflowCount > 0 || hasRemainingAuto ) ? moreButtonWidth : 0;
 
 				if( !hasFixedMenuItems && overflowCount === 0 && !hasRemainingAuto ){
 
@@ -684,13 +851,48 @@ class Toolbar {
 
 			}
 
-			// 4. Показываем или скрываем кнопку доп. меню
-
-			if( actionsBtn ){
+			if( moreButton ){
 
 				let needMenu = hasFixedMenuItems || overflowCount > 0;
 
-				actionsBtn.classList.toggle( 'hidden', !needMenu );
+				moreButton.classList.toggle( 'hidden', !needMenu );
+
+			}
+
+			// Контрольный проход по зазору между left и right (с запасом при появлении moreButton)
+			let visibleAuto = autoEntries.filter( e => !e.overflowed );
+
+			while( visibleAuto.length > 0 ){
+
+				let leftRect = left ? left.getBoundingClientRect() : null;
+
+				let rightRect = right.getBoundingClientRect();
+
+				let extraReserve = ( moreButton && moreButton.classList.contains( 'hidden' ) ) ? moreButton.offsetWidth : 4;
+
+				let minGap = ( leftRect && leftRect.width > 0 ? mainGap : 0 ) + extraReserve;
+
+				let actualGap = leftRect && leftRect.width > 0
+					? ( rightRect.left - leftRect.right )
+					: ( rightRect.left - toolbar.getBoundingClientRect().left );
+
+				let isOverflowing = actualGap < minGap || toolbar.scrollWidth > toolbar.clientWidth;
+
+				if( !isOverflowing ) break;
+
+				let lastVisible = visibleAuto.pop();
+
+				lastVisible.overflowed = true;
+
+				lastVisible.node.classList.add( 'is-overflowed' );
+
+				overflowCount++;
+
+				if( moreButton ){
+
+					moreButton.classList.remove( 'hidden' );
+
+				}
 
 			}
 
@@ -701,6 +903,7 @@ class Toolbar {
 		}
 
 	}
+
 
 	#buildMenuItems()
 	{
@@ -725,11 +928,11 @@ class Toolbar {
 
 				}
 
-				if( entry.group?.groupTitle ){
+				if( entry.group?.title ){
 
 					items.push( {
 						type: 'header',
-						title: entry.group.groupTitle
+						title: entry.group.title
 					} );
 
 				}
@@ -742,7 +945,7 @@ class Toolbar {
 				name: entry.name,
 				role: entry.role,
 				mode: entry.mode,
-				title: entry.title || entry.tooltip || entry.key,
+				title: entry.title || entry.tooltip || entry.role || '',
 				icon: entry.icon,
 				value: entry.value,
 				check: this.#isEntryChecked( entry ),
@@ -766,12 +969,12 @@ class Toolbar {
 				} else {
 
 					menuItem.radioGroup = entry.group.key;
+
 					menuItem.allowEmpty = entry.group.allowEmpty;
 
 				}
 
 			}
-
 
 			items.push( menuItem );
 
@@ -781,34 +984,33 @@ class Toolbar {
 
 	}
 
-	closeActionsMenu(){
+	closeMoreMenu(){
 
-		if( this.#activeMenu?.menu?.container?.isConnected ){
+		if( this.#moreContextMenu?.menu?.container?.isConnected ){
 
-			this.#activeMenu.menu.container.hidePopover?.();
+			this.#moreContextMenu.menu.container.hidePopover?.();
 
 		}
 
-		this.#activeMenu = null;
+		this.#moreContextMenu = null;
 
 	}
 
-	openActionsMenu( anchorBtn = this.nodes.actionsBtn, customItems = null ){
+	openMoreMenu( anchorBtn = this.nodes.moreButton, customItems = null ){
 
 		let items = Array.isArray( customItems ) ? customItems : this.#buildMenuItems();
 
 		if( !anchorBtn || !items.length ) return null;
 
-		this.closeActionsMenu();
+		this.closeMoreMenu();
 
-		this.#activeMenu = ContextMenu.show({
+		this.#moreContextMenu = ContextMenu.show({
 			items
 		}, anchorBtn );
 
-		return this.#activeMenu;
+		return this.#moreContextMenu;
 
 	}
-
 
 	getValue( groupKey ){
 
@@ -844,39 +1046,57 @@ class Toolbar {
 
 		this.#syncGroupState( group );
 
-	}
-
-	setActiveMode( mode = '' ){
-
-		if( this.groups.has( 'actionMode' ) ){
-
-			this.setValue( 'actionMode', mode );
-
-			return;
-
-		}
-
-		let { toolbar } = this.nodes;
-
-		if( !toolbar ) return;
-
-		toolbar.querySelectorAll( 'button.active' ).forEach( btn => btn.classList.remove( 'active' ) );
-
-		if( mode ){
-
-			toolbar.querySelector( `button[ data-mode="${mode}" ], button[ data-role="toggle-${mode}" ]` )?.classList.add( 'active' );
-
-		}
+		this.#saveGroupState( group );
 
 	}
 
-	setBadge( key, value ){
+	getValues(){
 
-		let entry = this.entries.find( item => item.key === key );
+		let result = {};
+
+		for( let [ key ] of this.groups ){
+
+			result[ key ] = this.getValue( key );
+
+		}
+
+		return result;
+
+	}
+
+	getState( itemKey ){
+
+		let entry = this.entries.find( item => item.key === itemKey || item.name === itemKey || item.role === itemKey );
+
+		return entry ? this.#isEntryChecked( entry ) : false;
+
+	}
+
+	getStates(){
+
+		let result = {};
+
+		for( let entry of this.entries ){
+
+			if( entry.group ){
+
+				result[ entry.key ] = this.#isEntryChecked( entry );
+
+			}
+
+		}
+
+		return result;
+
+	}
+
+	setBadge( target, value ){
+
+		let entry = this.entries.find( item => item.name === target || item.role === target );
 
 		if( entry ) entry.badge = value;
 
-		let btn = entry?.node ?? this.nodes.toolbar?.querySelector( `button[ data-key="${key}" ]` );
+		let btn = entry?.node ?? this.nodes.toolbar?.querySelector( `button[ name="${target}" ], button[ data-role="${target}" ]` );
 
 		if( !btn ) return;
 
@@ -940,19 +1160,11 @@ class Toolbar {
 
 	disconnect(){
 
-		this.#resizeObserver?.disconnect?.();
-
-		this.#resizeObserver = null;
-
-		this.#activeMenu?.menu?.container?.hidePopover?.();
-
-		this.#activeMenu = null;
+		this.closeMoreMenu();
 
 		if( this.nodes.toolbar ){
 
-			bobber.abortController.abort( this.nodes.toolbar );
-
-			bobber.untrackNodes( [ this.nodes.toolbar ] );
+			ToolbarRegistry.unregister( this.nodes.toolbar );
 
 		}
 
@@ -966,13 +1178,32 @@ class Toolbar {
 
 		this.nodes.right = null;
 
-		this.nodes.actionsBtn = null;
+		this.nodes.moreButton = null;
 
 		this.nodes.skeleton = null;
 
 	}
 
 }
+
+
+bobber.eventHandlerTypes.register( 'toolbar-button-state-changed', e => {
+
+	let { currentTarget, target } = e;
+
+	let element = target.closest( '[data-area="toolbar"]' );
+
+	if( !element || !currentTarget.contains( element ) ) return;
+
+	let command = `area:toolbar-button-state-changed[${element.dataset.area}]`;
+
+	return EventHandlers.triggerNodeHandlers( currentTarget, command, element, e );
+
+});
+
+
+
+console.log( '[ Toolbar:: Инициализация модуля ]' );
 
 export { Toolbar };
 
@@ -983,54 +1214,116 @@ export { Toolbar };
 	=============================================================================
 	Универсальная адаптивная командная панель [data-area="toolbar"] для таблиц,
 	списков сущностей (EntityList) и шапок секций.
+	Использует единый глобальный реестр слушателей ToolbarRegistry (один
+	ResizeObserver и один делегированный click на документ с автоочисткой
+	при удалении последнего тулбара со страницы; для ручного удаления доступен
+	статический метод Toolbar.remove( toolbarNode )).
 
-	РЕЖИМЫ РАЗМЕЩЕНИЯ КНОПОК ( placement ):
-	- 'main' -> Всегда выводится в основной панели (не уходит в доп. меню)
-	- 'auto' -> (По умолчанию для правой группы) Выводится в панели, пока хватает
-	            места слева направо; при нехватке ширины переносится в меню (⋮)
-	- 'menu' -> Всегда выводится только в выпадающем меню (⋮)
+	АВТОНОМНОЕ ХРАНЕНИЕ СОСТОЯНИЙ ( UiLocalStateManager ):
+	- Тулбар сам читает при инициализации и сохраняет при клике состояния
+	  переключателей (toggleButtons / radio / checkbox) в localStorage по пути:
+	  <путь_родителя>/<toolbar.name>/<ключ_кнопки>
+	- Для вложенных списков внутри элементов EntityList (например, тулбары
+	  списков задач у каждого проекта) передавайте в конфиг уникальное имя с ID
+	  сущности: name: `toolbar[${project.id}]` — это изолирует состояния каждого
+	  экземпляра тулбара в localStorage без привязки к индексам.
+	- Отключить сохранение для конкретного тулбара можно через persist: false
+	  (также отключается автоматически при owner.prop.readOnly === true).
 
-	ГРУППЫ ПЕРЕКЛЮЧАТЕЛЕЙ ( type: 'radio' | 'checkbox' ):
-	- Синхронизируют состояние (.active на панели и отметку в ContextMenu)
-	  независимо от того, какие пункты группы остались на панели, а какие ушли в (⋮).
-	- При ресайзе контейнера (ResizeObserver) открытое меню (⋮) автоматически
-	  закрывается, а раскладка кнопок пересчитывается заново.
+	СВОЙСТВА КОНФИГУРАЦИИ TOOLBAR:
+	- name: string					-> Имя тулбара в пути хранения (по умолчанию 'toolbar')
+	- persist: boolean				-> Сохранять состояния переключателей в localStorage (по умолчанию true)
+	- className: string				-> Дополнительные CSS-классы на [data-area="toolbar"]
+	- itemsAttr: Object				-> Общие атрибуты для кнопок в items
+	- items: Object					-> Словарь кнопок и групп переключателей:
+	    - <btnKey>: true | Object	-> Одиночная кнопка (наследует пресет из BUTTON_PRESETS по ключу):
+	        - name: string			-> Уникальное имя кнопки (для подписки handlers.button( name, ... ))
+	        - role: string			-> Роль кнопки (data-role, по умолчанию совпадает с ключом)
+	        - icon: string			-> Класс иконки ('glyphicon-plus', 'bi-filter' и др.)
+	        - title: string			-> Текст кнопки (если layout: 'icon', переносится в tooltip)
+	        - tooltip: string		-> Всплывающая подсказка и заголовок пункта при переносе в меню (⋮)
+	        - badge: string|number	-> Счётчик/бейдж на кнопке
+	        - align: 'left'|'right'	-> Выравнивание в группе (по умолчанию 'right')
+	        - placement: 'main'|'auto'|'menu' -> Режим размещения
+	        - layout: 'link'|'icon'	-> Вид кнопки (если задан 'icon', title не выводится в панели)
+	    - <groupKey>: Object		-> Группа переключателей (конфиг в стиле ToggleButtons):
+	        - type: 'toggleButtons' | 'radio' | 'checkbox'
+	        - allowEmpty: boolean	-> Разрешить повторным кликом снимать выбор в radio-режиме
+	        - title: string			-> Заголовок группы в выпадающем меню (⋮)
+	        - value: string|Array	-> Активное значение (или массив значений для checkbox)
+	        - itemsAttr: Object		-> Общие атрибуты кнопок группы
+	        - items: Object			-> Кнопки группы (поддерживают isDefault: true)
 
-	ОБРАБОТКА СОБЫТИЙ:
-	- Кнопки на основной панели и пункты в ContextMenu несут одинаковые name / data-role.
-	- Подписка выполняется штатно через EventHandlers:
-	  handlers.button( 'toggle-move', 'click', btn => { ... }, this, scopeNameClass );
-
-	ПРИМЕР КОНФИГУРАЦИИ ( смешанный тулбар: тайтлы + иконки + радиогруппа ):
+	ПРИМЕР 1 ( смешанный тулбар таблицы в стиле bobber ):
 	let toolbar = new Toolbar( this, {
-		add: {
-			title: 'Добавить запись',
-			align: 'left',
-			placement: 'main'
+		name: 'toolbar',
+		itemsAttr: {
+			layout: 'link'
 		},
-		export: {
-			role: 'export',
-			icon: 'bi-download',
-			title: 'Экспорт',
-			align: 'right',
-			placement: 'auto'
-		},
-		filtsort: {
-			role: 'filtsort',
-			icon: 'bi-filter',
-			title: 'Фильтры',
-			badge: 2,
-			align: 'right',
-			placement: 'auto'
-		},
-		actionMode: {
-			type: 'radio',
-			allowEmpty: true,
-			groupTitle: 'Действия со строками',
-			value: '',
-			items: {
-				move:   { role: 'toggle-move',   value: 'move',   icon: 'glyphicon-sort',  title: 'Переместить строки', layout: 'icon', placement: 'main' },
-				delete: { role: 'toggle-delete', value: 'delete', icon: 'glyphicon-trash', title: 'Удалить строки',     layout: 'icon', placement: 'menu' }
+		items: {
+			add: {
+				title: 'Добавить запись',
+				align: 'left',
+				placement: 'main'
+			},
+			export: {
+				role: 'export',
+				icon: 'bi-download',
+				title: 'Экспорт',
+				align: 'right',
+				placement: 'auto'
+			},
+			filtsort: {
+				role: 'filtsort',
+				icon: 'bi-filter',
+				title: 'Фильтры',
+				badge: 3,
+				align: 'right',
+				placement: 'auto'
+			},
+			actionMode: {
+				type: 'toggleButtons',
+				allowEmpty: true,
+				title: 'Действия со строками',
+				itemsAttr: {
+					layout: 'icon'
+				},
+				items: {
+					move: {
+						role: 'toggle-move',
+						value: 'move',
+						icon: 'glyphicon-sort',
+						tooltip: 'Переместить строки',
+						placement: 'main'
+					},
+					delete: {
+						role: 'toggle-delete',
+						value: 'delete',
+						icon: 'glyphicon-trash',
+						tooltip: 'Удалить строки',
+						placement: 'menu'
+					}
+				}
+			}
+		}
+	});
+
+	ПРИМЕР 2 ( тулбар вложенного списка внутри элемента EntityList с изоляцией по ID ):
+	let taskToolbar = new Toolbar( entityList, {
+		name: `toolbar[${project.id}]`,
+		items: {
+			add: { name: 'tasks-add', title: 'Добавить задачу', align: 'left', placement: 'main' },
+			filtsort: { name: 'tasks-filtsort', icon: 'bi-filter', title: 'Фильтры', placement: 'auto' },
+			listMode: {
+				type: 'toggleButtons',
+				allowEmpty: true,
+				title: 'Режим списка',
+				itemsAttr: { layout: 'icon' },
+				items: {
+					edit:   { role: 'task-mode-edit',   value: 'edit',   icon: 'bi-pencil', tooltip: 'Редактировать', placement: 'auto' },
+					move:   { role: 'task-mode-move',   value: 'move',   icon: 'bi-arrows-move', tooltip: 'Переместить', placement: 'auto' },
+					delete: { role: 'task-mode-delete', value: 'delete', icon: 'bi-trash', tooltip: 'Удалить', placement: 'menu' }
+				}
 			}
 		}
 	});

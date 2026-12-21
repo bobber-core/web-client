@@ -272,15 +272,10 @@ class TableRenderer {
 
 			container.append( toolbarNode );
 
-			let initialMode = hub.toolbar.getValue( 'actionMode' );
+			if( !prop.readOnly ){
 
-			if( initialMode && !hub.actionMode ){
-
-				hub.actionMode = initialMode;
-
-			} else {
-
-				hub.toolbar.setActiveMode( hub.actionMode );
+				if( hub.toolbar.getState( 'move' ) ) hub.actionMode = 'move';
+				else if( hub.toolbar.getState( 'delete' ) ) hub.actionMode = 'delete';
 
 			}
 
@@ -702,31 +697,33 @@ class Table extends BaseControl {
 		prop.pathData ??= prop.name;
 		prop.emptyText ??= 'Добавьте строки в таблицу';
 
-		let savedMode = uiLocalStateManager.getIf( this, 'actionMode', !prop.readOnly, '' );
-
-		this.actionMode = [ 'move', 'delete' ].includes( savedMode ) ? savedMode : '';
+		this.actionMode = '';
 
 		prop.toolbar ??= prop.readOnly ? {} : {
-			add: true,
-			actionMode: {
-				type: 'radio',
-				allowEmpty: true,
-				groupTitle: 'Режимы таблицы',
-				value: this.actionMode,
-				items: {
-					move: {
-						role: 'toggle-move',
-						value: 'move',
-						icon: 'glyphicon-sort',
-						title: 'Переместить строки',
-						placement: 'menu'
+			items: {
+				add: true,
+				actionMode: {
+					type: 'toggleButtons',
+					allowEmpty: true,
+					title: 'Режимы таблицы',
+					itemsAttr: {
+						layout: 'icon'
 					},
-					delete: {
-						role: 'toggle-delete',
-						value: 'delete',
-						icon: 'glyphicon-trash',
-						title: 'Удалить строки',
-						placement: 'menu'
+					items: {
+						move: {
+							role: 'toggle-move',
+							value: 'move',
+							icon: 'glyphicon-sort',
+							tooltip: 'Переместить строки',
+							placement: 'menu'
+						},
+						delete: {
+							role: 'toggle-delete',
+							value: 'delete',
+							icon: 'glyphicon-trash',
+							tooltip: 'Удалить строки',
+							placement: 'menu'
+						}
 					}
 				}
 			}
@@ -740,12 +737,9 @@ class Table extends BaseControl {
 
 		this.toolbar = new Toolbar( this, prop.toolbar );
 
-		this.toolbar.setActiveMode( this.actionMode );
-
 		this.renderer = new TableRenderer( this );
 
 		this.cellEditor = new TableCellEditor( this );
-
 
 	}
 
@@ -929,19 +923,40 @@ class Table extends BaseControl {
 
 		}, this, scopeNameClass );
 
-		handlers.button( 'toggle-move', 'click', btn => {
+
+		handlers.area( 'toolbar', 'toolbar-button-state-changed', ( area, ctx ) => {
+
+			if( area.closest( '[data-control][data-type="bobber.table"]' ) !== container ) return;
+
+			let { changes, states } = ctx.originalEvent.detail;
+
+			if( !( 'move' in changes ) && !( 'delete' in changes ) ) return;
+
+			let nextMode = states.move ? 'move' : ( states.delete ? 'delete' : '' );
+
+			cellEditor.runAfterBlur( () => this.setActionMode( nextMode ) );
+
+		}, this, scopeNameClass );
+
+
+
+
+
+		handlers.button( 'toggle-move___delete', 'click', btn => {
 
 			if( btn.closest( '[data-control][data-type="bobber.table"]' ) !== container ) return;
 			cellEditor.runAfterBlur( () => this.toggleActionMode( 'move' ) );
 
 		}, this, scopeNameClass );
 
-		handlers.button( 'toggle-delete', 'click', btn => {
+		handlers.button( 'toggle-delete___delete', 'click', btn => {
 
 			if( btn.closest( '[data-control][data-type="bobber.table"]' ) !== container ) return;
 			cellEditor.runAfterBlur( () => this.toggleActionMode( 'delete' ) );
 
 		}, this, scopeNameClass );
+
+
 
 		handlers.button( 'delete', 'click', btn => {
 
@@ -1225,16 +1240,13 @@ class Table extends BaseControl {
 
 		this.actionMode = nextMode;
 
-		uiLocalStateManager.setFilled( this, 'actionMode', this.actionMode );
-
-		this.toolbar.setActiveMode( this.actionMode );
-
 		this.cellEditor.close();
 		this.renderer.renderHeader();
 		this.renderer.renderRows();
 		this.wait.runTrack( 'controlBusy', () => this.syncAllRowsDisplay() );
 
 	}
+
 
 
 	toggleActionMode( mode ){
@@ -1358,10 +1370,13 @@ export { Table };
 	- readOnly: boolean					-> Запрет редактирования, добавления и удаления
 	- emptyText: string					-> Текст пустой таблицы (по умолчанию 'Добавьте строки в таблицу')
 
-	- toolbar: Object					-> Конфигурация адаптивного Toolbar (по умолчанию { add: true, actionMode: { type: 'radio', ... } }):
-	    - add: boolean | Object			-> Кнопка добавления строки (слева, placement: 'main')
-	    - <key>: Object					-> Одиночная кнопка (align: 'left'|'right', placement: 'main'|'auto'|'menu', layout: 'link'|'icon')
-	    - <groupKey>: Object			-> Группа переключателей (type: 'radio'|'checkbox', allowEmpty, groupTitle, value, items)
+	- toolbar: Object					-> Конфигурация адаптивного Toolbar (по умолчанию { items: { add: true, actionMode: { type: 'toggleButtons', ... } } }):
+	    - name: string					-> Имя тулбара для пути хранения в localStorage (по умолчанию 'toolbar')
+	    - itemsAttr: Object				-> Общие атрибуты кнопок тулбара
+	    - items: Object					-> Словарь кнопок и групп переключателей:
+	        - add: boolean | Object		-> Кнопка добавления строки (слева, placement: 'main')
+	        - <key>: Object				-> Одиночная кнопка (align: 'left'|'right', placement: 'main'|'auto'|'menu', layout: 'link'|'icon')
+	        - <groupKey>: Object		-> Группа переключателей (type: 'toggleButtons'|'radio'|'checkbox', allowEmpty, title, itemsAttr, items)
 
 	- items: Object | Array				-> Описание колонок:
 	    - name: string					-> Имя поля в объекте строки
@@ -1446,15 +1461,18 @@ export { Table };
 		title: 'Записи с адаптивным тулбаром',
 		pathData: 'data.records',
 		toolbar: {
-			add: { title: 'Добавить запись', align: 'left', placement: 'main' },
-			export: { role: 'export', icon: 'bi-download', title: 'Экспорт', placement: 'auto' },
-			actionMode: {
-				type: 'radio',
-				allowEmpty: true,
-				groupTitle: 'Действия со строками',
-				items: {
-					move:   { role: 'toggle-move',   value: 'move',   icon: 'glyphicon-sort',  title: 'Переместить строки', layout: 'icon', placement: 'main' },
-					delete: { role: 'toggle-delete', value: 'delete', icon: 'glyphicon-trash', title: 'Удалить строки',     layout: 'icon', placement: 'menu' }
+			items: {
+				add: { title: 'Добавить запись', align: 'left', placement: 'main' },
+				export: { role: 'export', icon: 'bi-download', title: 'Экспорт', placement: 'auto' },
+				actionMode: {
+					type: 'toggleButtons',
+					allowEmpty: true,
+					title: 'Действия со строками',
+					itemsAttr: { layout: 'icon' },
+					items: {
+						move:   { role: 'toggle-move',   value: 'move',   icon: 'glyphicon-sort',  tooltip: 'Переместить строки', placement: 'main' },
+						delete: { role: 'toggle-delete', value: 'delete', icon: 'glyphicon-trash', tooltip: 'Удалить строки',     placement: 'menu' }
+					}
 				}
 			}
 		},

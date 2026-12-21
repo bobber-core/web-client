@@ -136,7 +136,9 @@ class ContextMenu{
 
 		}
 
-		itemNode.insertAdjacentHTML( 'beforeend', `<span>${item.title}</span>` );
+		let itemTitle = item.title || item.tooltip || '';
+
+		itemNode.insertAdjacentHTML( 'beforeend', `<span>${itemTitle}</span>` );
 
 		if( useCheck || radioGroup ){
 
