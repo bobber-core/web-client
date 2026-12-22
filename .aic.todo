@@ -44,8 +44,6 @@
 
 		## ЗАДАЧА: Перевод списков на единый атом Toolbar — Унификация командных панелей
 
-		-[ ] Проанализировать тулбар на возможность удаления правой левой панели. Попробовать оставить одну панель и кидать разделитель в состав элементов. разделитель с авто марджином справа который будет угонять кнопки в право (как вариант может както по другому обыграть)
-
 		-[ ] Перевести `EntityList` (`control/entityList/index.js` + `index.css`) на атом `Toolbar` (заменить HTML-шаблоны `ToolbarButtons` и класс `.toolbar` на `[data-area="toolbar"]`; для вложенных списков элементов передавать уникальный `name` с ID сущности, например `name: 'toolbar[uuid]'`, для изоляции состояний в `uiLocalStateManager`).
 
 		-[ ] Перевести тудушник (`TodoControl` + его CSS) на `[data-area="toolbar"]` и удалить дублирующие стили тулбара из бизнес-CSS.
@@ -55,8 +53,12 @@
 ///////////////////////////////////////////////////////////////////////////////
 { // ЛОГ ВНЕДРЕНИЙ ( ПОСЛЕДНИЕ ФИКСЫ )
 
-///////////////////////////////////////////////////////////////////////////////
-{ // ЛОГ ВНЕДРЕНИЙ ( ПОСЛЕДНИЕ ФИКСЫ )
+
+	## 2026-12-22 -[x] Единая плоская панель Toolbar с разделителем divider
+	- В `Toolbar` (`control/atoms/toolbar/index.js` + `index.css`) удалены обёртки `[data-area="btn-group"][data-align="left" | "right"]` — кнопки рендерятся напрямую в `[data-area="toolbar"]`.
+	- Добавлен пресет `divider: { type: 'divider' }` (`divider: true` / `divider`), рендерящий `<hr>` с `margin-inline-end: auto` для сдвига последующих кнопок вправо; при отсутствии `<hr>` кнопка `button[name="toolbar-more"]` прижимается вправо через `:not(:has(> hr)) > button[name="toolbar-more"] { margin-inline-start: auto; }`.
+	- Переполнение `placement: 'auto'` в `recalculateLayout()` унифицировано для всех кнопок панели справа налево; обновлены примеры в `control/atoms/toolbar/index.js` и `control/table/index.js`.
+
 
 	## 2026-12-22 -[x] Очистка событий Toolbar и Table от кастомного toolbar-button-state-changed
 	- Из `Toolbar` (`control/atoms/toolbar/index.js`) удалено кастомное событие `toolbar-button-state-changed`, его регистрация в `bobber.eventHandlerTypes` и неиспользуемый импорт `EventHandlers` — тулбар отвечает только за визуальное переключение и сохранение состояний в `uiLocalStateManager`.

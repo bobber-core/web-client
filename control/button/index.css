@@ -1,6 +1,6 @@
 /* /lib/bobber/control/button/index.css */
 
-button{
+@scope( button ) {
 
 	display: inline-flex;
 	align-items: center;
@@ -36,7 +36,7 @@ button{
 		align-items: center;
 		justify-content: center;
 		height: 16px;
-		font-size: var( --btn-icon-size, 15px );
+		font-size: 16px;
 		line-height: 1;
 
 		&.bi{
