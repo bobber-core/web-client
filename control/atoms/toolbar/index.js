@@ -8,8 +8,6 @@ import controlCore from '/lib/bobber/control/controlCore.js';
 
 import { ContextMenu } from '/lib/bobber/control/contextMenu/index.js';
 
-import { EventHandlers } from '/lib/bobber/utils/eventHandlers.js';
-
 import { uiLocalStateManager } from '/lib/bobber/service/uiLocalStateManager.js';
 
 
@@ -24,6 +22,12 @@ document.adoptedStyleSheets = [ ...document.adoptedStyleSheets, sheet ];
 
 const BUTTON_PRESETS = Object.freeze( {
 
+	divider: {
+
+		type: 'divider'
+
+	},
+
 	add: {
 
 		role: 'add',
@@ -33,8 +37,6 @@ const BUTTON_PRESETS = Object.freeze( {
 		title: 'Добавить',
 
 		layout: 'link',
-
-		align: 'left',
 
 		placement: 'main'
 
@@ -49,8 +51,6 @@ const BUTTON_PRESETS = Object.freeze( {
 		title: 'Фильтры',
 
 		tooltip: 'Фильтры и сортировка',
-
-		align: 'right',
 
 		placement: 'auto'
 
@@ -68,8 +68,6 @@ const BUTTON_PRESETS = Object.freeze( {
 
 		tooltip: 'Редактировать записи',
 
-		align: 'right',
-
 		placement: 'auto'
 
 	},
@@ -85,8 +83,6 @@ const BUTTON_PRESETS = Object.freeze( {
 		title: 'Переместить',
 
 		tooltip: 'Переместить строки',
-
-		align: 'right',
 
 		placement: 'auto'
 
@@ -104,8 +100,6 @@ const BUTTON_PRESETS = Object.freeze( {
 
 		tooltip: 'Удалить строки',
 
-		align: 'right',
-
 		placement: 'auto'
 
 	},
@@ -119,8 +113,6 @@ const BUTTON_PRESETS = Object.freeze( {
 		title: 'Настройки',
 
 		tooltip: 'Настройки',
-
-		align: 'right',
 
 		placement: 'auto'
 
@@ -262,10 +254,6 @@ class Toolbar {
 
 		toolbar: null,
 
-		left: null,
-
-		right: null,
-
 		moreButton: null,
 
 		skeleton: null
@@ -375,6 +363,20 @@ class Toolbar {
 
 		let custom = core.isObject( rawVal ) ? rawVal : {};
 
+		if( ( custom.type ?? preset.type ) === 'divider' ){
+
+			return {
+
+				key,
+
+				type: 'divider',
+
+				node: null
+
+			};
+
+		}
+
 		let item = { ...preset, ...itemsAttr, ...custom };
 
 		item.key = key;
@@ -383,11 +385,7 @@ class Toolbar {
 
 		item.value ??= item.mode ?? key;
 
-		item.align = group ? 'right' : ( item.align ?? 'right' );
-
-		item.placement ??= item.align === 'left' ? 'main' : 'auto';
-
-		item.layout ??= item.title ? 'link' : 'icon';
+		item.placement ??= 'auto';
 
 		if( item.layout === 'icon' ){
 
@@ -403,6 +401,7 @@ class Toolbar {
 
 		item.group = group;
 
+
 		item.node = null;
 
 		item.overflowed = false;
@@ -410,6 +409,7 @@ class Toolbar {
 		return item;
 
 	}
+
 
 	#resolveEntries()
 	{
@@ -543,9 +543,11 @@ class Toolbar {
 
 		this.#resolveEntries();
 
-		if( !this.entries.length ) return null;
+		let buttonEntries = this.entries.filter( e => e.type !== 'divider' );
 
-		let hasMoreButton = this.entries.some( e => e.placement === 'menu' || e.placement === 'auto' );
+		if( !buttonEntries.length ) return null;
+
+		let hasMoreButton = buttonEntries.some( e => e.placement === 'menu' || e.placement === 'auto' );
 
 		let toolbar = this.nodes.toolbar = controlCore.buildControlArea( 'toolbar', 'div', this.owner );
 
@@ -555,29 +557,23 @@ class Toolbar {
 
 		}
 
-		let leftGroup = this.nodes.left = controlCore.buildControlArea( 'button-group', 'div' );
-
-		let rightGroup = this.nodes.right = controlCore.buildControlArea( 'button-group', 'div' );
-
-		leftGroup.dataset.align = 'left';
-
-		rightGroup.dataset.align = 'right';
-
 		for( let entry of this.entries ){
+
+			if( entry.type === 'divider' ){
+
+				let hr = entry.node = document.createElement( 'hr' );
+
+				toolbar.append( hr );
+
+				continue;
+
+			}
 
 			if( entry.placement === 'menu' ) continue;
 
 			let btnNode = this.#buildButtonNode( entry );
 
-			if( entry.align === 'left' ){
-
-				leftGroup.append( btnNode );
-
-			} else {
-
-				rightGroup.append( btnNode );
-
-			}
+			toolbar.append( btnNode );
 
 		}
 
@@ -590,11 +586,9 @@ class Toolbar {
 				layout: 'icon'
 			}, this.owner );
 
-			rightGroup.append( moreButton );
+			toolbar.append( moreButton );
 
 		}
-
-		toolbar.append( leftGroup, rightGroup );
 
 		this.#syncAllGroupStates();
 
@@ -607,6 +601,7 @@ class Toolbar {
 		return toolbar;
 
 	}
+
 
 	handleButtonClick( btn, originalEvent = null ){
 
@@ -626,8 +621,6 @@ class Toolbar {
 		let { group } = entry;
 
 		if( !group ) return;
-
-		let prevStates = new Map( group.items.map( item => [ item.key, this.#isEntryChecked( item ) ] ) );
 
 		if( group.type === 'checkbox' ){
 
@@ -658,41 +651,6 @@ class Toolbar {
 		this.#syncGroupState( group );
 
 		this.#saveGroupState( group );
-
-		let changes = {};
-
-		for( let item of group.items ){
-
-			let nextChecked = this.#isEntryChecked( item );
-
-			if( prevStates.get( item.key ) !== nextChecked ){
-
-				changes[ item.key ] = nextChecked;
-
-			}
-
-		}
-
-		if( Object.keys( changes ).length > 0 ){
-
-			EventHandlers.emit( this.nodes.toolbar, 'toolbar-button-state-changed', {
-
-				toolbar: this,
-
-				owner: this.owner,
-
-				group: group.key,
-
-				changes,
-
-				values: this.getValues(),
-
-				states: this.getStates()
-
-			} );
-
-		}
-
 
 	}
 
@@ -753,9 +711,9 @@ class Toolbar {
 
 	recalculateLayout(){
 
-		let { toolbar, left, right, moreButton } = this.nodes;
+		let { toolbar, moreButton } = this.nodes;
 
-		if( !toolbar || !right || this.#isCalculating ) return;
+		if( !toolbar || this.#isCalculating ) return;
 
 		if( !toolbar.isConnected || toolbar.offsetWidth === 0 ) return;
 
@@ -763,11 +721,11 @@ class Toolbar {
 
 		try {
 
-			let rightEntries = this.entries.filter( e => e.align !== 'left' && e.placement !== 'menu' && e.node );
+			let visibleEntries = this.entries.filter( e => e.type !== 'divider' && e.placement !== 'menu' && e.node );
 
-			let hasFixedMenuItems = this.entries.some( e => e.placement === 'menu' );
+			let hasFixedMenuItems = this.entries.some( e => e.type !== 'divider' && e.placement === 'menu' );
 
-			for( let entry of rightEntries ){
+			for( let entry of visibleEntries ){
 
 				entry.overflowed = false;
 
@@ -783,71 +741,61 @@ class Toolbar {
 
 			let toolbarStyle = getComputedStyle( toolbar );
 
-			let rightStyle = getComputedStyle( right );
-
 			let padX = ( parseFloat( toolbarStyle.paddingLeft ) || 0 ) + ( parseFloat( toolbarStyle.paddingRight ) || 0 );
 
-			let mainGap = parseFloat( toolbarStyle.columnGap || toolbarStyle.gap ) || 0;
-
-			let rightGap = parseFloat( rightStyle.columnGap || rightStyle.gap ) || 0;
+			let gap = parseFloat( toolbarStyle.columnGap || toolbarStyle.gap ) || 0;
 
 			let innerWidth = toolbar.clientWidth - padX;
 
-			let leftWidth = left?.offsetWidth ?? 0;
+			let fixedEntries = visibleEntries.filter( e => e.placement === 'main' && !e.node.classList.contains( 'hidden' ) );
 
-			let moreButtonWidth = moreButton ? ( moreButton.offsetWidth + rightGap ) : 0;
+			let autoEntries = visibleEntries.filter( e => e.placement === 'auto' && !e.node.classList.contains( 'hidden' ) );
 
-			let availableForRight = innerWidth - leftWidth - ( leftWidth > 0 ? mainGap : 0 );
+			let calcUsedWidth = ( activeAuto, showMore ) => {
 
-			let fixedEntries = rightEntries.filter( e => e.placement === 'main' );
+				let count = fixedEntries.length + activeAuto.length + ( showMore ? 1 : 0 );
 
-			let autoEntries = rightEntries.filter( e => e.placement === 'auto' );
+				let itemsWidth = 0;
 
-			let usedWidth = 0;
+				for( let entry of fixedEntries ){
 
-			fixedEntries.forEach( ( entry, idx ) => {
+					itemsWidth += entry.node.offsetWidth;
 
-				usedWidth += entry.node.offsetWidth + ( idx > 0 ? rightGap : 0 );
+				}
 
-			});
+				for( let entry of activeAuto ){
+
+					itemsWidth += entry.node.offsetWidth;
+
+				}
+
+				if( showMore && moreButton ){
+
+					itemsWidth += moreButton.offsetWidth;
+
+				}
+
+				return itemsWidth + Math.max( 0, count - 1 ) * gap;
+
+			};
+
+			let activeAuto = [ ...autoEntries ];
 
 			let overflowCount = 0;
 
-			for( let i = 0; i < autoEntries.length; i++ ){
+			while( activeAuto.length > 0 ){
 
-				let entry = autoEntries[ i ];
+				let needMore = hasFixedMenuItems || overflowCount > 0;
 
-				let btnWidth = entry.node.offsetWidth + ( usedWidth > 0 ? rightGap : 0 );
+				if( calcUsedWidth( activeAuto, needMore ) <= innerWidth ) break;
 
-				let hasRemainingAuto = i < autoEntries.length - 1;
+				let hiddenEntry = activeAuto.pop();
 
-				let reserveMenu = ( hasFixedMenuItems || overflowCount > 0 || hasRemainingAuto ) ? moreButtonWidth : 0;
+				hiddenEntry.overflowed = true;
 
-				if( !hasFixedMenuItems && overflowCount === 0 && !hasRemainingAuto ){
+				hiddenEntry.node.classList.add( 'is-overflowed' );
 
-					if( usedWidth + btnWidth <= availableForRight ){
-
-						usedWidth += btnWidth;
-
-						continue;
-
-					}
-
-				}
-
-				if( usedWidth + btnWidth + reserveMenu <= availableForRight ){
-
-					usedWidth += btnWidth;
-
-				} else {
-
-					entry.overflowed = true;
-
-					entry.node.classList.add( 'is-overflowed' );
-
-					overflowCount++;
-
-				}
+				overflowCount++;
 
 			}
 
@@ -856,43 +804,6 @@ class Toolbar {
 				let needMenu = hasFixedMenuItems || overflowCount > 0;
 
 				moreButton.classList.toggle( 'hidden', !needMenu );
-
-			}
-
-			// Контрольный проход по зазору между left и right (с запасом при появлении moreButton)
-			let visibleAuto = autoEntries.filter( e => !e.overflowed );
-
-			while( visibleAuto.length > 0 ){
-
-				let leftRect = left ? left.getBoundingClientRect() : null;
-
-				let rightRect = right.getBoundingClientRect();
-
-				let extraReserve = ( moreButton && moreButton.classList.contains( 'hidden' ) ) ? moreButton.offsetWidth : 4;
-
-				let minGap = ( leftRect && leftRect.width > 0 ? mainGap : 0 ) + extraReserve;
-
-				let actualGap = leftRect && leftRect.width > 0
-					? ( rightRect.left - leftRect.right )
-					: ( rightRect.left - toolbar.getBoundingClientRect().left );
-
-				let isOverflowing = actualGap < minGap || toolbar.scrollWidth > toolbar.clientWidth;
-
-				if( !isOverflowing ) break;
-
-				let lastVisible = visibleAuto.pop();
-
-				lastVisible.overflowed = true;
-
-				lastVisible.node.classList.add( 'is-overflowed' );
-
-				overflowCount++;
-
-				if( moreButton ){
-
-					moreButton.classList.remove( 'hidden' );
-
-				}
 
 			}
 
@@ -905,12 +816,14 @@ class Toolbar {
 	}
 
 
+
 	#buildMenuItems()
 	{
 
-		let menuEntries = this.entries.filter( e => e.placement === 'menu' || e.overflowed );
+		let menuEntries = this.entries.filter( e => e.type !== 'divider' && ( e.placement === 'menu' || e.overflowed ) );
 
 		if( !menuEntries.length ) return [];
+
 
 		let items = [];
 
@@ -1078,7 +991,7 @@ class Toolbar {
 
 		for( let entry of this.entries ){
 
-			if( entry.group ){
+			if( entry.type !== 'divider' && entry.group ){
 
 				result[ entry.key ] = this.#isEntryChecked( entry );
 
@@ -1089,6 +1002,7 @@ class Toolbar {
 		return result;
 
 	}
+
 
 	setBadge( target, value ){
 
@@ -1174,10 +1088,6 @@ class Toolbar {
 
 		this.nodes.toolbar = null;
 
-		this.nodes.left = null;
-
-		this.nodes.right = null;
-
 		this.nodes.moreButton = null;
 
 		this.nodes.skeleton = null;
@@ -1187,23 +1097,8 @@ class Toolbar {
 }
 
 
-bobber.eventHandlerTypes.register( 'toolbar-button-state-changed', e => {
-
-	let { currentTarget, target } = e;
-
-	let element = target.closest( '[data-area="toolbar"]' );
-
-	if( !element || !currentTarget.contains( element ) ) return;
-
-	let command = `area:toolbar-button-state-changed[${element.dataset.area}]`;
-
-	return EventHandlers.triggerNodeHandlers( currentTarget, command, element, e );
-
-});
-
-
-
 console.log( '[ Toolbar:: Инициализация модуля ]' );
+
 
 export { Toolbar };
 
@@ -1214,6 +1109,12 @@ export { Toolbar };
 	=============================================================================
 	Универсальная адаптивная командная панель [data-area="toolbar"] для таблиц,
 	списков сущностей (EntityList) и шапок секций.
+	Рендерится в единый плоский flex-контейнер без разделения на левую/правую
+	группы: прижатие кнопок к правому краю задаётся элементом разделителя
+	(divider: true / divider: { type: 'divider' }), который рендерит <hr> с
+	margin-inline-end: auto. При нехватке ширины кнопки с placement: 'auto'
+	уходят в выпадающее меню (⋮) справа налево.
+
 	Использует единый глобальный реестр слушателей ToolbarRegistry (один
 	ResizeObserver и один делегированный click на документ с автоочисткой
 	при удалении последнего тулбара со страницы; для ручного удаления доступен
@@ -1223,10 +1124,9 @@ export { Toolbar };
 	- Тулбар сам читает при инициализации и сохраняет при клике состояния
 	  переключателей (toggleButtons / radio / checkbox) в localStorage по пути:
 	  <путь_родителя>/<toolbar.name>/<ключ_кнопки>
-	- Для вложенных списков внутри элементов EntityList (например, тулбары
-	  списков задач у каждого проекта) передавайте в конфиг уникальное имя с ID
-	  сущности: name: `toolbar[${project.id}]` — это изолирует состояния каждого
-	  экземпляра тулбара в localStorage без привязки к индексам.
+	- Для вложенных списков внутри элементов EntityList передавайте в конфиг
+	  уникальное имя с ID сущности: name: `toolbar[${project.id}]` — это
+	  изолирует состояния каждого экземпляра тулбара в localStorage.
 	- Отключить сохранение для конкретного тулбара можно через persist: false
 	  (также отключается автоматически при owner.prop.readOnly === true).
 
@@ -1235,7 +1135,8 @@ export { Toolbar };
 	- persist: boolean				-> Сохранять состояния переключателей в localStorage (по умолчанию true)
 	- className: string				-> Дополнительные CSS-классы на [data-area="toolbar"]
 	- itemsAttr: Object				-> Общие атрибуты для кнопок в items
-	- items: Object					-> Словарь кнопок и групп переключателей:
+	- items: Object					-> Словарь элементов панели:
+	    - divider: true | { type: 'divider' } -> Разделитель (<hr>), прижимающий следующие элементы вправо
 	    - <btnKey>: true | Object	-> Одиночная кнопка (наследует пресет из BUTTON_PRESETS по ключу):
 	        - name: string			-> Уникальное имя кнопки (для подписки handlers.button( name, ... ))
 	        - role: string			-> Роль кнопки (data-role, по умолчанию совпадает с ключом)
@@ -1243,8 +1144,7 @@ export { Toolbar };
 	        - title: string			-> Текст кнопки (если layout: 'icon', переносится в tooltip)
 	        - tooltip: string		-> Всплывающая подсказка и заголовок пункта при переносе в меню (⋮)
 	        - badge: string|number	-> Счётчик/бейдж на кнопке
-	        - align: 'left'|'right'	-> Выравнивание в группе (по умолчанию 'right')
-	        - placement: 'main'|'auto'|'menu' -> Режим размещения
+	        - placement: 'main'|'auto'|'menu' -> Режим размещения (по умолчанию 'auto')
 	        - layout: 'link'|'icon'	-> Вид кнопки (если задан 'icon', title не выводится в панели)
 	    - <groupKey>: Object		-> Группа переключателей (конфиг в стиле ToggleButtons):
 	        - type: 'toggleButtons' | 'radio' | 'checkbox'
@@ -1254,7 +1154,7 @@ export { Toolbar };
 	        - itemsAttr: Object		-> Общие атрибуты кнопок группы
 	        - items: Object			-> Кнопки группы (поддерживают isDefault: true)
 
-	ПРИМЕР 1 ( смешанный тулбар таблицы в стиле bobber ):
+	ПРИМЕР 1 ( смешанный тулбар таблицы с разделителем ):
 	let toolbar = new Toolbar( this, {
 		name: 'toolbar',
 		itemsAttr: {
@@ -1263,14 +1163,13 @@ export { Toolbar };
 		items: {
 			add: {
 				title: 'Добавить запись',
-				align: 'left',
 				placement: 'main'
 			},
+			divider: true,
 			export: {
 				role: 'export',
 				icon: 'bi-download',
 				title: 'Экспорт',
-				align: 'right',
 				placement: 'auto'
 			},
 			filtsort: {
@@ -1278,7 +1177,6 @@ export { Toolbar };
 				icon: 'bi-filter',
 				title: 'Фильтры',
 				badge: 3,
-				align: 'right',
 				placement: 'auto'
 			},
 			actionMode: {
@@ -1312,7 +1210,8 @@ export { Toolbar };
 	let taskToolbar = new Toolbar( entityList, {
 		name: `toolbar[${project.id}]`,
 		items: {
-			add: { name: 'tasks-add', title: 'Добавить задачу', align: 'left', placement: 'main' },
+			add: { name: 'tasks-add', title: 'Добавить задачу', placement: 'main' },
+			divider: true,
 			filtsort: { name: 'tasks-filtsort', icon: 'bi-filter', title: 'Фильтры', placement: 'auto' },
 			listMode: {
 				type: 'toggleButtons',

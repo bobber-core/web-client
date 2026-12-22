@@ -702,6 +702,7 @@ class Table extends BaseControl {
 		prop.toolbar ??= prop.readOnly ? {} : {
 			items: {
 				add: true,
+				divider: true,
 				actionMode: {
 					type: 'toggleButtons',
 					allowEmpty: true,
@@ -923,41 +924,6 @@ class Table extends BaseControl {
 
 		}, this, scopeNameClass );
 
-
-		handlers.area( 'toolbar', 'toolbar-button-state-changed', ( area, ctx ) => {
-
-			if( area.closest( '[data-control][data-type="bobber.table"]' ) !== container ) return;
-
-			let { changes, states } = ctx.originalEvent.detail;
-
-			if( !( 'move' in changes ) && !( 'delete' in changes ) ) return;
-
-			let nextMode = states.move ? 'move' : ( states.delete ? 'delete' : '' );
-
-			cellEditor.runAfterBlur( () => this.setActionMode( nextMode ) );
-
-		}, this, scopeNameClass );
-
-
-
-
-
-		handlers.button( 'toggle-move___delete', 'click', btn => {
-
-			if( btn.closest( '[data-control][data-type="bobber.table"]' ) !== container ) return;
-			cellEditor.runAfterBlur( () => this.toggleActionMode( 'move' ) );
-
-		}, this, scopeNameClass );
-
-		handlers.button( 'toggle-delete___delete', 'click', btn => {
-
-			if( btn.closest( '[data-control][data-type="bobber.table"]' ) !== container ) return;
-			cellEditor.runAfterBlur( () => this.toggleActionMode( 'delete' ) );
-
-		}, this, scopeNameClass );
-
-
-
 		handlers.button( 'delete', 'click', btn => {
 
 			if( bobber.elementInstances.get( btn ) !== this ) return;
@@ -1020,6 +986,20 @@ class Table extends BaseControl {
 				restoreGrid();
 
 			}
+
+		}, this, scopeNameClass );
+
+		handlers.button( 'toggle-move', 'click', btn => {
+
+			if( btn.closest( '[data-control][data-type="bobber.table"]' ) !== container ) return;
+			cellEditor.runAfterBlur( () => this.toggleActionMode( 'move' ) );
+
+		}, this, scopeNameClass );
+
+		handlers.button( 'toggle-delete', 'click', btn => {
+
+			if( btn.closest( '[data-control][data-type="bobber.table"]' ) !== container ) return;
+			cellEditor.runAfterBlur( () => this.toggleActionMode( 'delete' ) );
 
 		}, this, scopeNameClass );
 
@@ -1370,12 +1350,13 @@ export { Table };
 	- readOnly: boolean					-> Запрет редактирования, добавления и удаления
 	- emptyText: string					-> Текст пустой таблицы (по умолчанию 'Добавьте строки в таблицу')
 
-	- toolbar: Object					-> Конфигурация адаптивного Toolbar (по умолчанию { items: { add: true, actionMode: { type: 'toggleButtons', ... } } }):
+	- toolbar: Object					-> Конфигурация адаптивного Toolbar (по умолчанию { items: { add: true, divider: true, actionMode: { type: 'toggleButtons', ... } } }):
 	    - name: string					-> Имя тулбара для пути хранения в localStorage (по умолчанию 'toolbar')
 	    - itemsAttr: Object				-> Общие атрибуты кнопок тулбара
-	    - items: Object					-> Словарь кнопок и групп переключателей:
-	        - add: boolean | Object		-> Кнопка добавления строки (слева, placement: 'main')
-	        - <key>: Object				-> Одиночная кнопка (align: 'left'|'right', placement: 'main'|'auto'|'menu', layout: 'link'|'icon')
+	    - items: Object					-> Словарь элементов тулбара:
+	        - add: boolean | Object		-> Кнопка добавления строки (placement: 'main')
+	        - divider: true | { type: 'divider' } -> Разделитель (<hr>), прижимающий следующие элементы к правому краю
+	        - <key>: Object				-> Одиночная кнопка (placement: 'main'|'auto'|'menu', layout: 'link'|'icon')
 	        - <groupKey>: Object		-> Группа переключателей (type: 'toggleButtons'|'radio'|'checkbox', allowEmpty, title, itemsAttr, items)
 
 	- items: Object | Array				-> Описание колонок:
@@ -1462,7 +1443,8 @@ export { Table };
 		pathData: 'data.records',
 		toolbar: {
 			items: {
-				add: { title: 'Добавить запись', align: 'left', placement: 'main' },
+				add: { title: 'Добавить запись', placement: 'main' },
+				divider: true,
 				export: { role: 'export', icon: 'bi-download', title: 'Экспорт', placement: 'auto' },
 				actionMode: {
 					type: 'toggleButtons',
