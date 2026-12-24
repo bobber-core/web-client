@@ -179,6 +179,9 @@ https://raw.githubusercontent.com/bobber-core/web-client/main/control/dependentC
 * Table (табличный контрол с ленивым редактированием ячеек, поддержкой композитов и ресайзом колонок):
 https://raw.githubusercontent.com/bobber-core/web-client/main/control/table/index.js
 
+* BooleanSwitch (булевый переключатель: чекбокс, тумблер switch, сегментированные кнопки Да/Нет):
+https://raw.githubusercontent.com/bobber-core/web-client/main/control/booleanSwitch/index.js
+
 
 
 

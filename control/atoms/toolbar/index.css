@@ -35,11 +35,19 @@
 		background: transparent;
 		color: var(--control-color, currentColor);
 		flex-shrink: 0;
+		transition: none;
 
-		&:hover,
-		&.active{
+		&:not(.active):hover{
+		   
 
-			background-color: color-mix(in srgb, var(--surface-bg), black 13%);
+			background-color: color-mix(in srgb, var(--surface-bg), black 10%);
+
+		}
+
+		&.active,
+		&.active:hover{
+
+			background-color: var(--surface-bg);
 
 		}
 
@@ -48,7 +56,7 @@
 			align-self: center;
 			color: var(--a-color, #2f69a7);
 
-			&:hover{
+			&:not(.active):hover{
 
 				background-color: transparent;
 				color: color-mix(in srgb, var(--a-color, #2f69a7), black 22%);
@@ -60,10 +68,10 @@
 		&[name="toolbar-more"]{
 
 			:scope:not( :has( > hr ) ) & {
-			
+
 				margin-left: auto;
 				margin-inline-start: auto;
-			
+
 			}
 
 		}

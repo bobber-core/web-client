@@ -42,6 +42,27 @@
 ///////////////////////////////////////////////////////////////////////////////
 { // В РАБОТЕ / СЛЕДУЮЩИЙ ШАГ
 
+
+		## ЗАДАЧА: Новый контрол булевого выбора ( bobber.checkbox )
+
+		-[ ] Спроектировать и реализовать атомарный контрол `bobber.checkbox` (`control/checkbox/index.js` + `index.css`), который всегда хранит булево значение (`true` / `false`) в `opts` по `pathData`.
+
+		-[ ] Поддержать 3 визуальных режима (`variant` / `mode`): классический чекбокс (`checkbox`), современный тумблер-переключатель (`switch`) и группу из двух кнопок (`buttons`, по умолчанию `Да` / `Нет` с возможностью задать свои подписи, например `Вкл` / `Выкл`), а также расположение подписи слева или справа (`labelPosition: 'left' | 'right'`).
+
+
+		## ЗАДАЧА: Новый композитный контрол «Чек + произвольный контрол» ( bobber.checkControl ) и видимость колонок в Table
+
+		-[ ] Реализовать композит `bobber.checkControl` (`control/checkControl/index.js` + `index.css`) на базе `CompositeControl`, объединяющий булевый `bobber.checkbox` (без текста в компактном режиме) и произвольный второй контрол (`bobber.input`, `bobber.refInput`, `bobber.dateInput` и др.).
+
+		-[ ] Перевести диалог настройки колонок `Table` (`openColumnSettingsDialog` в `control/table/index.js`) на композит `bobber.checkControl` (чекбокс видимости колонки + инпут названия) и добавить скрытие/показ колонок с сохранением в `TableColumnLayout` (`uiLocalStateManager`).
+
+
+
+		
+		-[ ] Надо добавить возможность закидывать в элементы тултипа лабел с наименованием. Чтобы использовать например в тулбаре сраницы, там заголовок и кнопки или в тулбаре секции
+
+
+		
 		## ЗАДАЧА: Перевод списков на единый атом Toolbar — Унификация командных панелей
 
 		-[ ] Перевести `EntityList` (`control/entityList/index.js` + `index.css`) на атом `Toolbar` (заменить HTML-шаблоны `ToolbarButtons` и класс `.toolbar` на `[data-area="toolbar"]`; для вложенных списков элементов передавать уникальный `name` с ID сущности, например `name: 'toolbar[uuid]'`, для изоляции состояний в `uiLocalStateManager`).
@@ -53,10 +74,16 @@
 ///////////////////////////////////////////////////////////////////////////////
 { // ЛОГ ВНЕДРЕНИЙ ( ПОСЛЕДНИЕ ФИКСЫ )
 
+	## 2026-12-24 -[x] Настройка порядка и заголовков колонок в Table через Dialog
+	- В `Table` (`control/table/index.js`) добавлена кнопка `columnSettings` (`Настройка колонок`) в дефолтный `prop.toolbar` (раздел меню).
+	- Реализован метод `openColumnSettingsDialog()`, открывающий модальный `Dialog` со вложенным `bobber.table` в режиме перетаскивания строк (`move`), редактированием отображаемого заголовка колонки и кнопкой «Сбросить» (возвращает исходные названия и порядок внутри диалога без закрытия).
+	- В `TableColumnLayout` добавлено сохранение и применение пользовательского порядка (`order`) и названий (`titles`) колонок через `uiLocalStateManager`.
+
 
 	## 2026-12-22 -[x] Единая плоская панель Toolbar с разделителем divider
 	- В `Toolbar` (`control/atoms/toolbar/index.js` + `index.css`) удалены обёртки `[data-area="btn-group"][data-align="left" | "right"]` — кнопки рендерятся напрямую в `[data-area="toolbar"]`.
 	- Добавлен пресет `divider: { type: 'divider' }` (`divider: true` / `divider`), рендерящий `<hr>` с `margin-inline-end: auto` для сдвига последующих кнопок вправо; при отсутствии `<hr>` кнопка `button[name="toolbar-more"]` прижимается вправо через `:not(:has(> hr)) > button[name="toolbar-more"] { margin-inline-start: auto; }`.
+	- В `control/atoms/toolbar/index.css` выровнены состояния кнопок по эталону `EntityList`: отключён `transition` на фоне для мгновенного отклика, добавлен ховер `:not(.active):hover` (`black 10%`) и светлый фон подложки `var(--surface-bg)` для `.active` и `.active:hover`.
 	- Переполнение `placement: 'auto'` в `recalculateLayout()` унифицировано для всех кнопок панели справа налево; обновлены примеры в `control/atoms/toolbar/index.js` и `control/table/index.js`.
 
 

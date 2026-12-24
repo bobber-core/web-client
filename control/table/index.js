@@ -16,7 +16,10 @@ import { Toolbar } from '/lib/bobber/control/atoms/toolbar/index.js';
 
 import { EventHandlers } from '/lib/bobber/utils/eventHandlers.js';
 
+import { ControlContextIsolator } from '/lib/bobber/control/controlContextIsolator.js';
+
 import { uiLocalStateManager } from '/lib/bobber/service/uiLocalStateManager.js';
+
 
 
 
@@ -40,10 +43,11 @@ function normalizeTableItem( key, rawItem ){
 
 	item.name ??= key;
 	item.title ??= '';
+	item.defaultTitle = item.title;
 
 	let rawWidth = Number( item.width );
+
 	item.width = Number.isFinite( rawWidth ) && rawWidth > 0 ? rawWidth : 1;
-	
 
 	if( 'path_data' in item ) item.pathData ??= item.path_data;
 	if( 'autoincrement' in item ) item.autoIncrement ??= item.autoincrement;
@@ -84,7 +88,9 @@ class TableColumnLayout {
 
 	state = {
 		weights: {},
-		scale: 1
+		scale: 1,
+		order: [],
+		titles: {}
 	};
 
 	constructor( hub ){
@@ -100,14 +106,20 @@ class TableColumnLayout {
 
 		return {
 			weights: saved?.weights && typeof saved.weights === 'object' ? saved.weights : {},
-			scale: Number.isFinite( saved?.scale ) && saved.scale >= 1 ? saved.scale : 1
+			scale: Number.isFinite( saved?.scale ) && saved.scale >= 1 ? saved.scale : 1,
+			order: Array.isArray( saved?.order ) ? saved.order.filter( name => typeof name === 'string' ) : [],
+			titles: saved?.titles && typeof saved.titles === 'object' ? saved.titles : {}
 		};
 
 	}
 
 	save(){
 
-		let hasState = Object.keys( this.state.weights ).length > 0 || this.state.scale > 1.001;
+		let hasWeights = Object.keys( this.state.weights ).length > 0;
+		let hasScale = this.state.scale > 1.001;
+		let hasOrder = this.state.order.length > 0;
+		let hasTitles = Object.keys( this.state.titles ).length > 0;
+		let hasState = hasWeights || hasScale || hasOrder || hasTitles;
 
 		uiLocalStateManager.setFilled( this.hub, 'columnLayout', hasState ? this.state : null );
 
@@ -115,8 +127,79 @@ class TableColumnLayout {
 
 	reset(){
 
-		this.state = { weights: {}, scale: 1 };
+		this.state.weights = {};
+		this.state.scale = 1;
 		this.apply();
+		this.save();
+
+	}
+
+	applyColumnsConfig(){
+
+		let { hub } = this;
+		let { order, titles } = this.state;
+
+		if( order.length ){
+
+			let byName = new Map( hub.columns.map( col => [ col.name, col ] ) );
+			let sorted = [];
+
+			for( let name of order ){
+
+				let col = byName.get( name );
+				if( col ){
+
+					sorted.push( col );
+					byName.delete( name );
+
+				}
+
+			}
+
+			for( let col of byName.values() ){
+
+				sorted.push( col );
+
+			}
+
+			hub.columns = sorted;
+
+		}
+
+		for( let col of hub.columns ){
+
+			let customTitle = titles[ col.name ];
+			col.title = typeof customTitle === 'string' && customTitle.trim() !== '' ? customTitle : col.defaultTitle;
+
+		}
+
+	}
+
+	updateColumnsConfig( rows ){
+
+		let nextOrder = [];
+		let nextTitles = {};
+
+		for( let row of rows ){
+
+			nextOrder.push( row.name );
+
+			let title = String( row.title ?? '' ).trim();
+			if( title !== '' && title !== row.defaultTitle ){
+
+				nextTitles[ row.name ] = title;
+
+			}
+
+		}
+
+		let isDefaultOrder = nextOrder.length === this.hub.defaultColumnOrder.length
+			&& nextOrder.every( ( name, idx ) => name === this.hub.defaultColumnOrder[ idx ] );
+
+		this.state.order = isDefaultOrder ? [] : nextOrder;
+		this.state.titles = nextTitles;
+
+		this.applyColumnsConfig();
 		this.save();
 
 	}
@@ -726,15 +809,23 @@ class Table extends BaseControl {
 							placement: 'menu'
 						}
 					}
+				},
+				columnSettings: {
+					role: 'column-settings',
+					icon: 'bi-sliders',
+					title: 'Настройка колонок',
+					placement: 'menu'
 				}
 			}
 		};
 
 		this.columns = this.#parseItems( prop.items ?? prop.columns );
+		this.defaultColumnOrder = this.columns.map( col => col.name );
 
 		controlCore.registerTwilightProp( 'instanceControl', prop, this );
 
 		this.columnLayout = new TableColumnLayout( this );
+		this.columnLayout.applyColumnsConfig();
 
 		this.toolbar = new Toolbar( this, prop.toolbar );
 
@@ -929,6 +1020,13 @@ class Table extends BaseControl {
 			if( bobber.elementInstances.get( btn ) !== this ) return;
 			let tr = btn.closest( '[data-area="tr"]' );
 			if( tr ) this.deleteRow( tr );
+
+		}, this, scopeNameClass );
+
+		handlers.button( 'column-settings', 'click', btn => {
+
+			if( btn.closest( '[data-control][data-type="bobber.table"]' ) !== container ) return;
+			cellEditor.runAfterBlur( () => this.openColumnSettingsDialog() );
 
 		}, this, scopeNameClass );
 
@@ -1237,6 +1335,121 @@ class Table extends BaseControl {
 
 	}
 
+	async openColumnSettingsDialog(){
+
+		await bobber.controls.importPromise( 'bobber.dialog' );
+		let DialogClass = bobber.controls.get( 'bobber.dialog' );
+		if( !DialogClass ) return;
+
+		let buildSettingsRows = () => this.columns.map( col => ({
+			name: col.name,
+			defaultTitle: col.defaultTitle || col.name,
+			title: col.title
+		}) );
+
+		let dialogOpts = {
+			data: {
+				columns: buildSettingsRows()
+			}
+		};
+
+		let items = {
+			columnsTable: {
+				name: 'columnsTable',
+				type: 'bobber.table',
+				showLegend: false,
+				pathData: 'data.columns',
+				toolbar: {},
+				items: {
+					title: {
+						name: 'title',
+						type: 'bobber.input',
+						title: 'Отображаемое название',
+						pathData: 'title',
+						placeholder: 'По умолчанию'
+					}
+				}
+			}
+		};
+
+		let getInnerTable = dialog => dialog.controlsList.find( ctrl => ctrl.prop?.name === 'columnsTable' );
+
+		let dialogProp = {
+			id: `dialogColumnSettings_${this.prop.name}`,
+			title: 'Настройка колонок',
+			backdropLocked: true,
+			footer: {
+				buttons: [
+					{
+						name: 'reset-columns',
+						title: 'Сбросить'
+					}
+				],
+				cancelButton: 'Отмена',
+				confirmButtons: 'Сохранить'
+			}
+		};
+
+		let open = e => {
+
+			let { dialog } = e;
+
+			dialog.displayItems( items, dialogOpts, [ 'columnsTable' ] );
+
+			let innerTable = getInnerTable( dialog );
+			innerTable?.setActionMode( 'move' );
+
+			let handlers = dialog.getParentEventHandlers( dialog.nodes.footer );
+			handlers.button( 'reset-columns', 'click', () => {
+
+				let tableCtrl = getInnerTable( dialog );
+				if( !tableCtrl ) return;
+
+				let defaultRows = this.defaultColumnOrder.map( name => {
+
+					let col = this.columns.find( c => c.name === name );
+					let defTitle = col?.defaultTitle ?? name;
+
+					return {
+						name,
+						defaultTitle: defTitle || name,
+						title: defTitle
+					};
+
+				});
+
+				tableCtrl.setDataValue( defaultRows, true );
+
+			}, dialog, `${scopeNameClass}:columnSettings` );
+
+		};
+
+		let confirm = async e => {
+
+			let { dialog } = e;
+			let innerTable = getInnerTable( dialog );
+
+			if( innerTable?.cellEditor?.activeCell ){
+
+				e.preventStandard();
+				await innerTable.cellEditor.activeCellControl?.wait?.controlLosesFocus?.getWhenReady?.();
+				innerTable.cellEditor.close();
+				dialog.confirm( e.action, e.context, e.originalEvent );
+				return;
+
+			}
+
+			this.columnLayout.updateColumnsConfig( dialogOpts.data.columns );
+
+			this.renderer.renderHeader();
+			this.renderer.renderRows();
+			this.wait.runTrack( 'controlBusy', () => this.syncAllRowsDisplay() );
+
+		};
+
+		DialogClass.show( dialogProp, { open, confirm } );
+
+	}
 
 	emitDataChanged( reason ){
 
@@ -1350,14 +1563,15 @@ export { Table };
 	- readOnly: boolean					-> Запрет редактирования, добавления и удаления
 	- emptyText: string					-> Текст пустой таблицы (по умолчанию 'Добавьте строки в таблицу')
 
-	- toolbar: Object					-> Конфигурация адаптивного Toolbar (по умолчанию { items: { add: true, divider: true, actionMode: { type: 'toggleButtons', ... } } }):
-	    - name: string					-> Имя тулбара для пути хранения в localStorage (по умолчанию 'toolbar')
-	    - itemsAttr: Object				-> Общие атрибуты кнопок тулбара
-	    - items: Object					-> Словарь элементов тулбара:
-	        - add: boolean | Object		-> Кнопка добавления строки (placement: 'main')
-	        - divider: true | { type: 'divider' } -> Разделитель (<hr>), прижимающий следующие элементы к правому краю
-	        - <key>: Object				-> Одиночная кнопка (placement: 'main'|'auto'|'menu', layout: 'link'|'icon')
-	        - <groupKey>: Object		-> Группа переключателей (type: 'toggleButtons'|'radio'|'checkbox', allowEmpty, title, itemsAttr, items)
+	- toolbar: Object								-> Конфигурация адаптивного Toolbar (по умолчанию { items: { add: true, divider: true, actionMode: { type: 'toggleButtons', ... } } }):
+	    - name: string								-> Имя тулбара для пути хранения в localStorage (по умолчанию 'toolbar')
+	    - itemsAttr: Object							-> Общие атрибуты кнопок тулбара
+	    - items: Object								-> Словарь элементов тулбара:
+	        - add: boolean | Object					-> Кнопка добавления строки (placement: 'main')
+	        - divider: true | { type: 'divider' }	-> Разделитель (<hr>), прижимающий следующие элементы к правому краю
+			- columnSettings: boolean | Object		-> Кнопка открытия диалога настройки порядка и заголовков колонок (сохраняется в uiLocalStateManager)
+	        - <key>: Object							-> Одиночная кнопка (placement: 'main'|'auto'|'menu', layout: 'link'|'icon')
+	        - <groupKey>: Object					-> Группа переключателей (type: 'toggleButtons'|'radio'|'checkbox', allowEmpty, title, itemsAttr, items)
 
 	- items: Object | Array				-> Описание колонок:
 	    - name: string					-> Имя поля в объекте строки

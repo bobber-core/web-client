@@ -153,7 +153,7 @@
 
 	&:has( > footer ) > main{
 
-		padding-bottom: 0;
+		padding-bottom: 2px;
 
 	}
 
@@ -229,7 +229,7 @@
 
 	&#dialogPrompt{
 
-		width: 400px;
+		/*width: 400px;*/
 		max-width: calc(100% - 32px);
 
 		section[data-area="value-prompt"]{

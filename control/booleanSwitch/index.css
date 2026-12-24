@@ -1,0 +1,255 @@
+/* /lib/bobber/control/booleanSwitch/index.css */
+
+@scope( [data-control][data-type="bobber.booleanSwitch"] ){
+
+	:scope{
+
+		user-select: none;
+
+		&[readonly]{
+
+			opacity: 0.7;
+			pointer-events: none;
+
+		}
+
+	}
+
+	/* =====================================================================
+	   РЕЖИМЫ CHECKBOX И SWITCH (одна иконка состояния + подпись слева/справа)
+	   ===================================================================== */
+
+	&:is( [data-style="checkbox"], [data-style="switch"] ){
+
+		display: inline-flex;
+		flex-direction: row;
+		align-items: center;
+		width: fit-content;
+		max-width: 100%;
+		gap: 6px;
+		cursor: pointer;
+		border-radius: var( --control-border-radius, 6px );
+
+		&:focus-visible{
+
+			outline: 2px solid var( --control-border-color-focus, #3b82f6 );
+			outline-offset: 2px;
+
+		}
+
+		&[data-label-position="left"]{
+
+			width: 100%;
+			justify-content: space-between;
+
+			> [data-area="legend"]{
+
+				order: 1;
+				flex: 1 1 auto;
+
+			}
+
+			> [data-area="body"]{
+
+				order: 2;
+
+			}
+
+		}
+
+		&[data-label-position="right"]{
+
+			> [data-area="body"]{
+
+				order: 1;
+
+			}
+
+			> [data-area="legend"]{
+
+				order: 2;
+
+			}
+
+		}
+
+		> [data-area="legend"]{
+
+			font-size: var( --control-font-size, 14px );
+			color: var( --control-color, inherit );
+			cursor: pointer;
+
+			> label{
+
+				cursor: pointer;
+
+			}
+
+		}
+
+		> [data-area="body"]{
+
+			display: inline-flex;
+			align-items: center;
+			justify-content: center;
+			width: auto;
+			flex-shrink: 0;
+
+			> button{
+
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				padding: 2px;
+				margin: 0;
+				border: none;
+				background: transparent;
+				color: var( --control-color, inherit );
+				cursor: pointer;
+				line-height: 1;
+				transition: color 0.15s ease, transform 0.1s ease;
+
+				&:not(.active){
+
+					display: none;
+
+				}
+
+				> span{
+
+					display: none;
+
+				}
+
+			}
+
+		}
+
+		&:hover:not([readonly]) > [data-area="body"] > button{
+
+			opacity: 1;
+
+		}
+
+	}
+
+	/* Специфика иконок checkbox */
+	&[data-style="checkbox"]{
+
+		> [data-area="body"] > button > i{
+
+			font-size: 16px;
+
+		}
+
+	}
+
+	/* Специфика иконок switch (тумблер) */
+	&[data-style="switch"]{
+
+		> [data-area="body"] > button > i{
+
+			font-size: 18px;
+			
+			&.bi-toggle-on,
+			&.bi-toggle-off{
+			
+				font-size: 24px;
+			
+			}
+
+		}
+
+	}
+
+	/* =====================================================================
+	   РЕЖИМ TOGGLE (две сегментированные кнопки Да / Нет, Вкл / Выкл)
+	   ===================================================================== */
+
+	&[data-style="toggle"]{
+
+		&[data-layout="inline"],
+		&[data-layout="adaptive"]{
+
+			> [data-area="legend"]{
+
+				flex: 1 1 auto;
+
+			}
+
+			> [data-area="body"]{
+
+				width: auto;
+				flex-shrink: 0;
+
+			}
+
+			@media (max-width: 500px){
+
+				&:is( [data-layout="adaptive"] ){
+
+					> [data-area="legend"]{
+
+						flex: unset;
+
+					}
+
+					> [data-area="body"]{
+
+						width: 100%;
+
+					}
+
+				}
+
+			}
+
+		}
+
+		> [data-area="body"]{
+
+			display: flex;
+			flex-direction: row;
+			gap: 4px;
+			padding: 3px;
+			border-radius: var( --control-border-radius, 6px );
+			background-color: color-mix( in srgb, var( --surface-bg, transparent ), black 5% );
+			border: 1px solid color-mix( in srgb, currentColor 12%, transparent );
+
+			> button{
+
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				gap: 6px;
+				flex: 1 1 0;
+				min-width: 0;
+				padding: 8px 12px;
+				border: none;
+				border-radius: calc( var( --control-border-radius, 6px ) - 2px );
+				background: transparent;
+				color: var( --control-color, inherit );
+				font-size: var( --btn-font-size, 14px );
+				cursor: pointer;
+				transition: background-color 0.15s ease, color 0.15s ease;
+
+				&:hover:not(.active){
+
+					background-color: color-mix( in srgb, var( --surface-bg, transparent ), black 5% );
+
+				}
+
+				&.active{
+
+					background-color: var( --success-bg, #3b82f6 );
+					color: var( --success-color, #fff );
+
+				}
+
+			}
+
+		}
+
+	}
+
+}

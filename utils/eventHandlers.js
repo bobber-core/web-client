@@ -784,6 +784,7 @@ bobber.eventHandlerTypes.register( 'data-changed______удалить', e => { //
 });
 
 
+console.log( '[ EventHandlers:: Инициализация модуля ]' );
 
 export { EventHandlers };
 
