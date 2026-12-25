@@ -43,13 +43,6 @@
 { // В РАБОТЕ / СЛЕДУЮЩИЙ ШАГ
 
 
-		## ЗАДАЧА: Новый контрол булевого выбора ( bobber.checkbox )
-
-		-[ ] Спроектировать и реализовать атомарный контрол `bobber.checkbox` (`control/checkbox/index.js` + `index.css`), который всегда хранит булево значение (`true` / `false`) в `opts` по `pathData`.
-
-		-[ ] Поддержать 3 визуальных режима (`variant` / `mode`): классический чекбокс (`checkbox`), современный тумблер-переключатель (`switch`) и группу из двух кнопок (`buttons`, по умолчанию `Да` / `Нет` с возможностью задать свои подписи, например `Вкл` / `Выкл`), а также расположение подписи слева или справа (`labelPosition: 'left' | 'right'`).
-
-
 		## ЗАДАЧА: Новый композитный контрол «Чек + произвольный контрол» ( bobber.checkControl ) и видимость колонок в Table
 
 		-[ ] Реализовать композит `bobber.checkControl` (`control/checkControl/index.js` + `index.css`) на базе `CompositeControl`, объединяющий булевый `bobber.checkbox` (без текста в компактном режиме) и произвольный второй контрол (`bobber.input`, `bobber.refInput`, `bobber.dateInput` и др.).
@@ -73,6 +66,13 @@
 
 ///////////////////////////////////////////////////////////////////////////////
 { // ЛОГ ВНЕДРЕНИЙ ( ПОСЛЕДНИЕ ФИКСЫ )
+
+	## 2026-12-25 -[x] Реализован атомарный контрол bobber.booleanSwitch
+	- Разработан контрол `bobber.booleanSwitch` (`control/booleanSwitch/index.js` + `index.css`), работающий строго с булевыми значениями (`true` / `false`) в `opts` по `pathData` без отдельного режима редактирования.
+	- Поддержаны 3 режима отображения (`style`: `checkbox`, `switch`, `toggle`), настройка подписей и иконок (`titleOn`, `titleOff`, `iconOn`, `iconOff`), позиционирование подписи (`labelPosition: 'left' | 'right'`), `layout: 'inline'` и режим `readOnly`.
+	- Проверено на тестовом стенде в модальном `Dialog` с изоляцией контекста `ControlContextIsolator` [0.1.2, 0.1.3, 0.1.4].
+
+
 
 	## 2026-12-24 -[x] Настройка порядка и заголовков колонок в Table через Dialog
 	- В `Table` (`control/table/index.js`) добавлена кнопка `columnSettings` (`Настройка колонок`) в дефолтный `prop.toolbar` (раздел меню).
