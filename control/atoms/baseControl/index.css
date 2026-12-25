@@ -243,6 +243,8 @@
 
 					width: 100%;
 					min-width: 0;
+					font: inherit;
+					color: inherit;
 					line-height: 1.42857143;
 					padding: 4px 12px;
 					margin: 0;

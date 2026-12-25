@@ -182,6 +182,10 @@ https://raw.githubusercontent.com/bobber-core/web-client/main/control/table/inde
 * BooleanSwitch (булевый переключатель: чекбокс, тумблер switch, сегментированные кнопки Да/Нет):
 https://raw.githubusercontent.com/bobber-core/web-client/main/control/booleanSwitch/index.js
 
+* SwitchableControl (составной отключаемый контрол: булевый переключатель + произвольный контрол):
+https://raw.githubusercontent.com/bobber-core/web-client/main/control/switchableControl/index.js
+
+
 
 
 

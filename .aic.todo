@@ -43,12 +43,9 @@
 { // В РАБОТЕ / СЛЕДУЮЩИЙ ШАГ
 
 
-		## ЗАДАЧА: Новый композитный контрол «Чек + произвольный контрол» ( bobber.checkControl ) и видимость колонок в Table
+		## ЗАДАЧА: Видимость колонок в Table через bobber.switchableControl
 
-		-[ ] Реализовать композит `bobber.checkControl` (`control/checkControl/index.js` + `index.css`) на базе `CompositeControl`, объединяющий булевый `bobber.checkbox` (без текста в компактном режиме) и произвольный второй контрол (`bobber.input`, `bobber.refInput`, `bobber.dateInput` и др.).
-
-		-[ ] Перевести диалог настройки колонок `Table` (`openColumnSettingsDialog` в `control/table/index.js`) на композит `bobber.checkControl` (чекбокс видимости колонки + инпут названия) и добавить скрытие/показ колонок с сохранением в `TableColumnLayout` (`uiLocalStateManager`).
-
+		-[ ] Перевести диалог настройки колонок `Table` (`openColumnSettingsDialog` в `control/table/index.js`) на композит `bobber.switchableControl` (чекбокс видимости колонки + инпут названия) и добавить скрытие/показ колонок с сохранением в `TableColumnLayout` (`uiLocalStateManager`).
 
 
 		
@@ -67,11 +64,16 @@
 ///////////////////////////////////////////////////////////////////////////////
 { // ЛОГ ВНЕДРЕНИЙ ( ПОСЛЕДНИЕ ФИКСЫ )
 
+	## 2026-12-25 -[x] Реализованы атомарный контрол bobber.booleanSwitch и композит bobber.switchableControl
+	- Разработан атомарный контрол `bobber.booleanSwitch` (`control/booleanSwitch/index.js` + `index.css`) с 3 режимами отображения (`checkbox`, `switch`, `toggle`), настройкой иконок/подписей, позиционированием подписи и строгим булевым значением (`true` / `false`).
+	- Разработан всегда активный композитный контрол `bobber.switchableControl` (`control/switchableControl/index.js` + `index.css` на базе `CompositeControl`), объединяющий `bobber.booleanSwitch` и произвольный второй контрол (`bobber.input`, `bobber.refInput`, `bobber.dateInput` и др.) с автоматической блокировкой (`readOnly`) второго контрола при `false` и записью двух значений в `opts`.
+	- В `BaseControl` (`control/atoms/baseControl/index.css`) добавлено наследование `font: inherit; color: inherit;` в `[data-area="field"] > *` для бесшовного совпадения типографики между `<label>` в режиме покоя и `<input>` при редактировании.
+
+
 	## 2026-12-25 -[x] Реализован атомарный контрол bobber.booleanSwitch
 	- Разработан контрол `bobber.booleanSwitch` (`control/booleanSwitch/index.js` + `index.css`), работающий строго с булевыми значениями (`true` / `false`) в `opts` по `pathData` без отдельного режима редактирования.
 	- Поддержаны 3 режима отображения (`style`: `checkbox`, `switch`, `toggle`), настройка подписей и иконок (`titleOn`, `titleOff`, `iconOn`, `iconOff`), позиционирование подписи (`labelPosition: 'left' | 'right'`), `layout: 'inline'` и режим `readOnly`.
 	- Проверено на тестовом стенде в модальном `Dialog` с изоляцией контекста `ControlContextIsolator` [0.1.2, 0.1.3, 0.1.4].
-
 
 
 	## 2026-12-24 -[x] Настройка порядка и заголовков колонок в Table через Dialog
