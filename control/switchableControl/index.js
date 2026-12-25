@@ -34,6 +34,8 @@ class SwitchableControl extends CompositeControl {
 
 	#isMounted = false;
 
+	#headlessDisplayValue = '';
+
 	constructor( prop, opts, parent ){
 
 		prop.atomic = false;
@@ -55,8 +57,29 @@ class SwitchableControl extends CompositeControl {
 		let { prop } = this;
 
 		let basePath = prop.pathData !== undefined ? prop.pathData : prop.name;
-		let pathSwitch = prop.pathSwitch ?? ( basePath ? `${basePath}.enabled` : 'enabled' );
-		let pathControl = prop.pathControl ?? ( basePath ? `${basePath}.value` : 'value' );
+		let resolveChildPath = ( rawPath, fallbackKey ) => {
+
+			if( rawPath === undefined ){
+
+				return basePath ? `${basePath}.${fallbackKey}` : fallbackKey;
+
+			}
+
+			if( !rawPath ) return basePath || fallbackKey;
+
+			if( basePath && !/^(data|enums|rootData)\b/.test( rawPath ) && !rawPath.startsWith( `${basePath}.` ) ){
+
+				return `${basePath}.${rawPath}`;
+
+			}
+
+			return rawPath;
+
+		};
+
+		let pathSwitch = resolveChildPath( prop.pathSwitch, 'enabled' );
+		let pathControl = resolveChildPath( prop.pathControl, 'value' );
+
 
 		let switchConfig = core.isObject( prop.switch ) ? prop.switch : {};
 		let targetConfig = core.isObject( prop.control ) ? prop.control : {};
@@ -167,17 +190,38 @@ class SwitchableControl extends CompositeControl {
 
 		this.initModifiers();
 
-		await Promise.all(
-			( this.controlsList ?? [] ).map( child => child?.wait?.controlReady?.getWhenReady?.() )
-		);
+		if( !this.controlsList?.length ){
 
-		this.syncTargetAvailability();
+			await this.withHeadlessChildren( children => {
+
+				let switchCtrl = children.find( c => c.prop?.name === 'enabled' );
+				let targetCtrl = children.find( c => c.prop?.name === 'value' );
+
+				let targetText = targetCtrl?.displayValue ?? '';
+				let prefix = switchCtrl?.value ? '☑' : '☐';
+
+				this.#headlessDisplayValue = targetText !== '' && targetText !== null && targetText !== undefined
+					? `${prefix} ${targetText}`
+					: ( switchCtrl?.displayValue ?? '' );
+
+			});
+
+		} else {
+
+			await Promise.all(
+				this.controlsList.map( child => child?.wait?.controlReady?.getWhenReady?.() )
+			);
+
+			this.syncTargetAvailability();
+
+		}
 
 		this.wait.controlReady.doneOne();
 
 		await this.wait.controlReady.getWhenReady();
 
 	}
+
 
 	subscribeEventHandlers(){
 
@@ -234,6 +278,24 @@ class SwitchableControl extends CompositeControl {
 
 		}, this, scopeNameClass );
 
+		handlers.area( 'field', 'pointerdown', ( area, ctx ) => {
+
+			let targetCtrl = this.targetControl;
+			if( !targetCtrl?.prop?.readOnly || !targetCtrl.container?.contains( area ) ) return;
+
+			let e = ctx.originalEvent;
+			if( e.button !== 0 ) return;
+
+			e.preventDefault();
+
+			if( !this.container?.contains( document.activeElement ) ){
+
+				this.switchControl?.focus?.();
+
+			}
+
+		}, this, scopeNameClass );
+
 	}
 
 	syncTargetAvailability(){
@@ -255,10 +317,17 @@ class SwitchableControl extends CompositeControl {
 			if( isTargetLocked ){
 
 				targetCtrl.container.setAttribute( 'readonly', '' );
+				targetCtrl.nodes?.field?.removeAttribute( 'tabindex' );
 
 			} else {
 
 				targetCtrl.container.removeAttribute( 'readonly' );
+
+				if( !targetCtrl.isEditing?.() ){
+
+					targetCtrl.nodes?.field?.setAttribute( 'tabindex', '0' );
+
+				}
 
 			}
 
@@ -271,6 +340,7 @@ class SwitchableControl extends CompositeControl {
 		}
 
 	}
+
 
 	activateEditing( detail = {} ){
 
@@ -288,7 +358,7 @@ class SwitchableControl extends CompositeControl {
 
 			if( hitControlNode === switchCtrl?.container ){
 
-				switchCtrl?.toggle?.( 'click' );
+				switchCtrl?.focus?.();
 				return;
 
 			}
@@ -331,7 +401,7 @@ class SwitchableControl extends CompositeControl {
 
 		if( !this.#isMounted ) return false;
 
-		return Boolean( this.targetControl?.isEditing?.() );
+		return Boolean( this.targetControl?.isEditing?.() || this.container?.contains( document.activeElement ) );
 
 	}
 
@@ -361,11 +431,18 @@ class SwitchableControl extends CompositeControl {
 
 	get displayValue(){
 
+		if( !this.controlsList?.length ){
+
+			return this.#headlessDisplayValue;
+
+		}
+
 		let targetText = this.targetControl?.displayValue ?? '';
+		let prefix = this.enabled ? '☑' : '☐';
 
 		if( targetText !== '' && targetText !== null && targetText !== undefined ){
 
-			return String( targetText );
+			return `${prefix} ${targetText}`;
 
 		}
 

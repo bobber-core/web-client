@@ -10,6 +10,8 @@ import valueByPath from '/lib/bobber/utils/valueByPath.js';
 
 import pointerHelper from '/lib/bobber/utils/pointerHelper/index.js';
 
+import toaster from '/lib/bobber/control/toaster/index.js';
+
 import { BaseControl } from '/lib/bobber/control/atoms/baseControl/index.js';
 
 import { Toolbar } from '/lib/bobber/control/atoms/toolbar/index.js';
@@ -19,6 +21,7 @@ import { EventHandlers } from '/lib/bobber/utils/eventHandlers.js';
 import { ControlContextIsolator } from '/lib/bobber/control/controlContextIsolator.js';
 
 import { uiLocalStateManager } from '/lib/bobber/service/uiLocalStateManager.js';
+
 
 
 
@@ -90,7 +93,8 @@ class TableColumnLayout {
 		weights: {},
 		scale: 1,
 		order: [],
-		titles: {}
+		titles: {},
+		hidden: []
 	};
 
 	constructor( hub ){
@@ -108,7 +112,8 @@ class TableColumnLayout {
 			weights: saved?.weights && typeof saved.weights === 'object' ? saved.weights : {},
 			scale: Number.isFinite( saved?.scale ) && saved.scale >= 1 ? saved.scale : 1,
 			order: Array.isArray( saved?.order ) ? saved.order.filter( name => typeof name === 'string' ) : [],
-			titles: saved?.titles && typeof saved.titles === 'object' ? saved.titles : {}
+			titles: saved?.titles && typeof saved.titles === 'object' ? saved.titles : {},
+			hidden: Array.isArray( saved?.hidden ) ? saved.hidden.filter( name => typeof name === 'string' ) : []
 		};
 
 	}
@@ -119,7 +124,8 @@ class TableColumnLayout {
 		let hasScale = this.state.scale > 1.001;
 		let hasOrder = this.state.order.length > 0;
 		let hasTitles = Object.keys( this.state.titles ).length > 0;
-		let hasState = hasWeights || hasScale || hasOrder || hasTitles;
+		let hasHidden = this.state.hidden.length > 0;
+		let hasState = hasWeights || hasScale || hasOrder || hasTitles || hasHidden;
 
 		uiLocalStateManager.setFilled( this.hub, 'columnLayout', hasState ? this.state : null );
 
@@ -137,11 +143,12 @@ class TableColumnLayout {
 	applyColumnsConfig(){
 
 		let { hub } = this;
-		let { order, titles } = this.state;
+		let { order, titles, hidden } = this.state;
+		let allCols = hub.allColumns;
 
 		if( order.length ){
 
-			let byName = new Map( hub.columns.map( col => [ col.name, col ] ) );
+			let byName = new Map( allCols.map( col => [ col.name, col ] ) );
 			let sorted = [];
 
 			for( let name of order ){
@@ -162,27 +169,49 @@ class TableColumnLayout {
 
 			}
 
-			hub.columns = sorted;
+			hub.allColumns = sorted;
 
 		}
 
-		for( let col of hub.columns ){
+		let hiddenSet = new Set( hidden );
+
+		for( let col of hub.allColumns ){
 
 			let customTitle = titles[ col.name ];
 			col.title = typeof customTitle === 'string' && customTitle.trim() !== '' ? customTitle : col.defaultTitle;
+			col.visible = !hiddenSet.has( col.name );
 
 		}
 
+		let visibleCols = hub.allColumns.filter( col => col.visible );
+
+		if( !visibleCols.length && hub.allColumns.length ){
+
+			hub.allColumns[ 0 ].visible = true;
+			visibleCols = [ hub.allColumns[ 0 ] ];
+
+		}
+
+		hub.columns = visibleCols;
+
 	}
+
 
 	updateColumnsConfig( rows ){
 
 		let nextOrder = [];
 		let nextTitles = {};
+		let nextHidden = [];
 
 		for( let row of rows ){
 
 			nextOrder.push( row.name );
+
+			if( row.visible === false ){
+
+				nextHidden.push( row.name );
+
+			}
 
 			let title = String( row.title ?? '' ).trim();
 			if( title !== '' && title !== row.defaultTitle ){
@@ -198,6 +227,7 @@ class TableColumnLayout {
 
 		this.state.order = isDefaultOrder ? [] : nextOrder;
 		this.state.titles = nextTitles;
+		this.state.hidden = nextHidden;
 
 		this.applyColumnsConfig();
 		this.save();
@@ -757,6 +787,8 @@ class Table extends BaseControl {
 
 	toolbar = null;
 
+	allColumns = [];
+
 	columns = [];
 
 	rowMap = new WeakMap();
@@ -819,8 +851,8 @@ class Table extends BaseControl {
 			}
 		};
 
-		this.columns = this.#parseItems( prop.items ?? prop.columns );
-		this.defaultColumnOrder = this.columns.map( col => col.name );
+		this.allColumns = this.#parseItems( prop.items ?? prop.columns );
+		this.defaultColumnOrder = this.allColumns.map( col => col.name );
 
 		controlCore.registerTwilightProp( 'instanceControl', prop, this );
 
@@ -1261,7 +1293,7 @@ class Table extends BaseControl {
 		let rows = this.dataValue;
 		let rowData = { ...initialRow };
 
-		for( let col of this.columns ){
+		for( let col of this.allColumns ){
 
 			if( !( col.name in rowData ) ){
 
@@ -1272,6 +1304,7 @@ class Table extends BaseControl {
 		}
 
 		rows.push( rowData );
+
 
 		let tr = this.renderer.buildRowNode( rowData, rows.length - 1 );
 		tr.dataset.isNew = '1';
@@ -1341,9 +1374,10 @@ class Table extends BaseControl {
 		let DialogClass = bobber.controls.get( 'bobber.dialog' );
 		if( !DialogClass ) return;
 
-		let buildSettingsRows = () => this.columns.map( col => ({
+		let buildSettingsRows = () => this.allColumns.map( col => ({
 			name: col.name,
 			defaultTitle: col.defaultTitle || col.name,
+			visible: col.visible !== false,
 			title: col.title
 		}) );
 
@@ -1361,11 +1395,13 @@ class Table extends BaseControl {
 				pathData: 'data.columns',
 				toolbar: {},
 				items: {
-					title: {
-						name: 'title',
-						type: 'bobber.input',
-						title: 'Отображаемое название',
-						pathData: 'title',
+					columnConfig: {
+						name: 'columnConfig',
+						type: 'bobber.switchableControl',
+						title: 'Отображение и название колонки',
+						pathData: '',
+						pathSwitch: 'visible',
+						pathControl: 'title',
 						placeholder: 'По умолчанию'
 					}
 				}
@@ -1407,12 +1443,13 @@ class Table extends BaseControl {
 
 				let defaultRows = this.defaultColumnOrder.map( name => {
 
-					let col = this.columns.find( c => c.name === name );
+					let col = this.allColumns.find( c => c.name === name );
 					let defTitle = col?.defaultTitle ?? name;
 
 					return {
 						name,
 						defaultTitle: defTitle || name,
+						visible: true,
 						title: defTitle
 					};
 
@@ -1435,6 +1472,16 @@ class Table extends BaseControl {
 				await innerTable.cellEditor.activeCellControl?.wait?.controlLosesFocus?.getWhenReady?.();
 				innerTable.cellEditor.close();
 				dialog.confirm( e.action, e.context, e.originalEvent );
+				return;
+
+			}
+
+			let hasVisible = dialogOpts.data.columns.some( row => row.visible !== false );
+
+			if( !hasVisible ){
+
+				e.preventStandard();
+				toaster.warning( 'Оставьте видимой хотя бы одну колонку' );
 				return;
 
 			}
@@ -1569,7 +1616,7 @@ export { Table };
 	    - items: Object								-> Словарь элементов тулбара:
 	        - add: boolean | Object					-> Кнопка добавления строки (placement: 'main')
 	        - divider: true | { type: 'divider' }	-> Разделитель (<hr>), прижимающий следующие элементы к правому краю
-			- columnSettings: boolean | Object		-> Кнопка открытия диалога настройки порядка и заголовков колонок (сохраняется в uiLocalStateManager)
+			- columnSettings: boolean | Object		-> Кнопка открытия диалога настройки видимости, порядка и заголовков колонок через (сохраняется в uiLocalStateManager)
 	        - <key>: Object							-> Одиночная кнопка (placement: 'main'|'auto'|'menu', layout: 'link'|'icon')
 	        - <groupKey>: Object					-> Группа переключателей (type: 'toggleButtons'|'radio'|'checkbox', allowEmpty, title, itemsAttr, items)
 

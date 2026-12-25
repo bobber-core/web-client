@@ -93,8 +93,10 @@ class BooleanSwitch extends BaseControl {
 		} else if( !isToggle ){
 
 			container.setAttribute( 'role', prop.style === 'switch' ? 'switch' : 'checkbox' );
+			container.setAttribute( 'tabindex', '0' );
 
 		}
+
 
 		if( prop.showLegend && prop.title ){
 
@@ -152,6 +154,20 @@ class BooleanSwitch extends BaseControl {
 
 		let handlers = this.eventHandlers = this.getParentEventHandlers( container );
 
+		handlers.button( 'switch-on', 'pointerdown', ( btn, ctx ) => {
+
+			if( btn.closest( '[data-control][data-type="bobber.booleanSwitch"]' ) !== container || prop.readOnly ) return;
+			ctx.originalEvent.preventDefault();
+
+		}, this, scopeNameClass );
+
+		handlers.button( 'switch-off', 'pointerdown', ( btn, ctx ) => {
+
+			if( btn.closest( '[data-control][data-type="bobber.booleanSwitch"]' ) !== container || prop.readOnly ) return;
+			ctx.originalEvent.preventDefault();
+
+		}, this, scopeNameClass );
+
 		handlers.button( 'switch-on', 'click', btn => {
 
 			if( btn.closest( '[data-control][data-type="bobber.booleanSwitch"]' ) !== container || prop.readOnly ) return;
@@ -165,6 +181,8 @@ class BooleanSwitch extends BaseControl {
 				this.toggle( 'click' );
 
 			}
+
+			this.focus();
 
 		}, this, scopeNameClass );
 
@@ -182,6 +200,8 @@ class BooleanSwitch extends BaseControl {
 
 			}
 
+			this.focus();
+
 		}, this, scopeNameClass );
 
 		handlers.area( 'legend', 'click', area => {
@@ -193,8 +213,19 @@ class BooleanSwitch extends BaseControl {
 
 		}, this, scopeNameClass );
 
-	}
+		handlers.control( `${prop.name}`, 'keydown', ( el, ctx ) => {
 
+			if( el !== container || prop.readOnly || prop.style === 'toggle' ) return;
+
+			let e = ctx.originalEvent;
+			if( e.key !== ' ' && e.key !== 'Enter' ) return;
+
+			e.preventDefault();
+			this.toggle( 'keydown' );
+
+		}, this, scopeNameClass );
+
+	}
 
 	toggle( reason = 'programmatic' ){
 
@@ -265,6 +296,7 @@ class BooleanSwitch extends BaseControl {
 		if( !container ) return;
 
 		let checked = Boolean( this.value );
+		let hadFocusInside = container.contains( document.activeElement );
 
 		container.classList.toggle( 'checked', checked );
 		container.dataset.value = String( checked );
@@ -272,7 +304,23 @@ class BooleanSwitch extends BaseControl {
 		nodes.btnOn?.classList.toggle( 'active', checked );
 		nodes.btnOff?.classList.toggle( 'active', !checked );
 
+		if( hadFocusInside && !prop.readOnly ){
+
+			if( prop.style === 'toggle' ){
+
+				let activeBtn = checked ? nodes.btnOn : nodes.btnOff;
+				activeBtn?.focus?.();
+
+			} else {
+
+				container.focus();
+
+			}
+
+		}
+
 	}
+
 
 	get dataValue(){
 
