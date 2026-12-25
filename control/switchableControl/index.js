@@ -35,6 +35,8 @@ class SwitchableControl extends CompositeControl {
 	#isMounted = false;
 
 	#headlessDisplayValue = '';
+	
+	#headlessDisplayIcon = '';
 
 	constructor( prop, opts, parent ){
 
@@ -198,10 +200,11 @@ class SwitchableControl extends CompositeControl {
 				let targetCtrl = children.find( c => c.prop?.name === 'value' );
 
 				let targetText = targetCtrl?.displayValue ?? '';
-				let prefix = switchCtrl?.value ? '☑' : '☐';
+
+				this.#headlessDisplayIcon = switchCtrl?.displayIcon ?? '';
 
 				this.#headlessDisplayValue = targetText !== '' && targetText !== null && targetText !== undefined
-					? `${prefix} ${targetText}`
+					? String( targetText )
 					: ( switchCtrl?.displayValue ?? '' );
 
 			});
@@ -221,6 +224,7 @@ class SwitchableControl extends CompositeControl {
 		await this.wait.controlReady.getWhenReady();
 
 	}
+
 
 
 	subscribeEventHandlers(){
@@ -429,6 +433,18 @@ class SwitchableControl extends CompositeControl {
 
 	}
 
+	get displayIcon(){
+
+		if( !this.controlsList?.length ){
+
+			return this.#headlessDisplayIcon;
+
+		}
+
+		return this.switchControl?.displayIcon ?? '';
+
+	}
+
 	get displayValue(){
 
 		if( !this.controlsList?.length ){
@@ -438,17 +454,17 @@ class SwitchableControl extends CompositeControl {
 		}
 
 		let targetText = this.targetControl?.displayValue ?? '';
-		let prefix = this.enabled ? '☑' : '☐';
 
 		if( targetText !== '' && targetText !== null && targetText !== undefined ){
 
-			return `${prefix} ${targetText}`;
+			return String( targetText );
 
 		}
 
 		return this.switchControl?.displayValue ?? '';
 
 	}
+
 
 	syncDisplayValue(){
 

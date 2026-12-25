@@ -344,6 +344,12 @@ class BooleanSwitch extends BaseControl {
 
 	}
 
+	get displayIcon(){
+
+		return this.value ? this.prop.iconOn : this.prop.iconOff;
+
+	}
+
 	focus(){
 
 		if( this.prop.style === 'toggle' ){

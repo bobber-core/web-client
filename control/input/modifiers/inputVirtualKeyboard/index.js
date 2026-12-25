@@ -71,7 +71,7 @@ class InputVirtualKeyboardModifier extends BaseModifier {
 		let btn = this.nodes.keyboardBtn = controlCore.buildControlButton({
 			icon: 'bi-keyboard',
 			role: 'virtual-keyboard',
-			title: 'Показать клавиатуру'
+			tooltip: 'Показать клавиатуру'
 		}, this.control );
 
 		btn.hidden = true;

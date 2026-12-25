@@ -415,6 +415,24 @@ class TableRenderer {
 
 	}
 
+	renderCellLabel( label, text, icon = '' ){
+
+		if( !label ) return;
+
+		if( icon ){
+
+			let iconNode = controlCore.getIconNode( icon );
+
+			label.replaceChildren( iconNode, document.createTextNode( ` ${text ?? ''}` ) );
+
+		} else {
+
+			label.textContent = text ?? '';
+
+		}
+
+	}
+
 	renderHeader(){
 
 		let { hub } = this;
@@ -681,6 +699,7 @@ class TableCellEditor {
 		let cellControl = this.activeCellControl;
 
 		let text = cellControl?.displayValue ?? ( rowData && col ? hub.getFastCellDisplay( col, rowData ) : '' );
+		let icon = cellControl?.displayIcon ?? '';
 
 		cellControl?.disconnect?.();
 
@@ -694,9 +713,10 @@ class TableCellEditor {
 
 		let label = document.createElement( 'label' );
 		if( col?.controlType ) label.dataset.type = col.controlType;
-		label.textContent = text;
+		hub.renderer.renderCellLabel( label, text, icon );
 
 		cellNode.replaceChildren( label );
+
 
 		if( tr ){
 
@@ -1022,7 +1042,7 @@ class Table extends BaseControl {
 					for( let ctrl of controls ){
 
 						let label = tr.querySelector( `:scope > [data-area="td"][data-column="${ctrl.prop.name}"] > label` );
-						if( label?.isConnected ) label.textContent = ctrl.displayValue ?? '';
+						if( label?.isConnected ) this.renderer.renderCellLabel( label, ctrl.displayValue ?? '', ctrl.displayIcon ?? '' );
 
 					}
 
