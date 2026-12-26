@@ -863,6 +863,7 @@ class Table extends BaseControl {
 					}
 				},
 				columnSettings: {
+					type: 'button',
 					role: 'column-settings',
 					icon: 'bi-sliders',
 					title: 'Настройка колонок',

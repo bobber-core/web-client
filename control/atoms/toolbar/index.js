@@ -30,6 +30,8 @@ const BUTTON_PRESETS = Object.freeze( {
 
 	add: {
 
+		type: 'button',
+
 		role: 'add',
 
 		icon: 'glyphicon-plus',
@@ -44,6 +46,8 @@ const BUTTON_PRESETS = Object.freeze( {
 
 	filtsort: {
 
+		type: 'button',
+
 		role: 'filtsort',
 
 		icon: 'bi-filter',
@@ -57,6 +61,8 @@ const BUTTON_PRESETS = Object.freeze( {
 	},
 
 	edit: {
+
+		type: 'button',
 
 		role: 'toggle-edit',
 
@@ -74,6 +80,8 @@ const BUTTON_PRESETS = Object.freeze( {
 
 	move: {
 
+		type: 'button',
+
 		role: 'toggle-move',
 
 		mode: 'move',
@@ -90,6 +98,8 @@ const BUTTON_PRESETS = Object.freeze( {
 
 	delete: {
 
+		type: 'button',
+
 		role: 'toggle-delete',
 
 		mode: 'delete',
@@ -105,6 +115,8 @@ const BUTTON_PRESETS = Object.freeze( {
 	},
 
 	setting: {
+
+		type: 'button',
 
 		role: 'setting',
 
@@ -356,14 +368,24 @@ class Toolbar {
 
 	}
 
-	#normalizeButton( key, rawVal, itemsAttr = {}, group = null )
+	#normalizeEntry( key, rawVal, itemsAttr = {}, group = null )
 	{
 
 		let preset = BUTTON_PRESETS[ key ] ?? {};
 
 		let custom = core.isObject( rawVal ) ? rawVal : {};
 
-		if( ( custom.type ?? preset.type ) === 'divider' ){
+		let entryType = custom.type ?? preset.type ?? ( group ? 'button' : null );
+
+		if( !entryType ){
+
+			console.warn( `[Toolbar] Не указан обязательный параметр type для элемента: "${key}"` );
+
+			return null;
+
+		}
+
+		if( entryType === 'divider' ){
 
 			return {
 
@@ -377,9 +399,39 @@ class Toolbar {
 
 		}
 
+		if( entryType === 'label' ){
+
+			let labelItem = { ...itemsAttr, ...custom };
+
+			labelItem.key = key;
+
+			labelItem.type = 'label';
+
+			labelItem.name ??= key;
+
+			labelItem.placement ??= 'main';
+
+			labelItem.node = null;
+
+			labelItem.overflowed = false;
+
+			return labelItem;
+
+		}
+
+		if( entryType !== 'button' ){
+
+			console.warn( `[Toolbar] Неподдерживаемый type "${entryType}" для элемента: "${key}"` );
+
+			return null;
+
+		}
+
 		let item = { ...preset, ...itemsAttr, ...custom };
 
 		item.key = key;
+
+		item.type = 'button';
 
 		item.role ??= key;
 
@@ -401,7 +453,6 @@ class Toolbar {
 
 		item.group = group;
 
-
 		item.node = null;
 
 		item.overflowed = false;
@@ -409,7 +460,6 @@ class Toolbar {
 		return item;
 
 	}
-
 
 	#resolveEntries()
 	{
@@ -463,7 +513,9 @@ class Toolbar {
 
 					if( !itemRaw ) continue;
 
-					let entry = this.#normalizeButton( itemKey, itemRaw, groupItemsAttr, group );
+					let entry = this.#normalizeEntry( itemKey, itemRaw, groupItemsAttr, group );
+
+					if( !entry ) continue;
 
 					if( entry.isDefault && groupMode === 'radio' && group.value === '' ){
 
@@ -493,9 +545,13 @@ class Toolbar {
 
 			} else {
 
-				let entry = this.#normalizeButton( key, rawVal, rootItemsAttr, null );
+				let entry = this.#normalizeEntry( key, rawVal, rootItemsAttr, null );
 
-				this.entries.push( entry );
+				if( entry ){
+
+					this.entries.push( entry );
+
+				}
 
 			}
 
@@ -539,15 +595,68 @@ class Toolbar {
 
 	}
 
+	#buildLabelNode( entry )
+	{
+
+		let labelNode = controlCore.buildControlArea( 'label', 'div', this.owner );
+
+		let { name, icon, title, badge, tooltip, className, visible } = entry;
+
+		if( name ) labelNode.setAttribute( 'name', name );
+
+		if( className ){
+
+			labelNode.classList.add( ...className.trim().split( /\s+/ ) );
+
+		}
+
+		if( tooltip ) labelNode.setAttribute( 'title', tooltip );
+
+		if( visible === false ) labelNode.classList.add( 'hidden' );
+
+		if( icon ){
+
+			labelNode.append( controlCore.getIconNode( icon ) );
+
+		}
+
+		if( title !== undefined && title !== null && title !== '' ){
+
+			let span = document.createElement( 'span' );
+
+			span.textContent = title;
+
+			labelNode.append( span );
+
+		}
+
+		if( badge !== undefined && badge !== null && badge !== '' ){
+
+			let badgeNode = document.createElement( 'span' );
+
+			badgeNode.className = 'badge';
+
+			badgeNode.textContent = badge;
+
+			labelNode.append( badgeNode );
+
+		}
+
+		entry.node = labelNode;
+
+		return labelNode;
+
+	}
+
 	buildNode(){
 
 		this.#resolveEntries();
 
-		let buttonEntries = this.entries.filter( e => e.type !== 'divider' );
+		let contentEntries = this.entries.filter( e => e.type !== 'divider' );
 
-		if( !buttonEntries.length ) return null;
+		if( !contentEntries.length ) return null;
 
-		let hasMoreButton = buttonEntries.some( e => e.placement === 'menu' || e.placement === 'auto' );
+		let hasMoreButton = contentEntries.some( e => e.type === 'button' && ( e.placement === 'menu' || e.placement === 'auto' ) );
 
 		let toolbar = this.nodes.toolbar = controlCore.buildControlArea( 'toolbar', 'div', this.owner );
 
@@ -564,6 +673,18 @@ class Toolbar {
 				let hr = entry.node = document.createElement( 'hr' );
 
 				toolbar.append( hr );
+
+				continue;
+
+			}
+
+			if( entry.type === 'label' ){
+
+				if( entry.placement === 'menu' ) continue;
+
+				let labelNode = this.#buildLabelNode( entry );
+
+				toolbar.append( labelNode );
 
 				continue;
 
@@ -723,7 +844,7 @@ class Toolbar {
 
 			let visibleEntries = this.entries.filter( e => e.type !== 'divider' && e.placement !== 'menu' && e.node );
 
-			let hasFixedMenuItems = this.entries.some( e => e.type !== 'divider' && e.placement === 'menu' );
+			let hasFixedMenuButtons = this.entries.some( e => e.type === 'button' && e.placement === 'menu' );
 
 			for( let entry of visibleEntries ){
 
@@ -781,11 +902,11 @@ class Toolbar {
 
 			let activeAuto = [ ...autoEntries ];
 
-			let overflowCount = 0;
+			let overflowedButtonsCount = 0;
 
 			while( activeAuto.length > 0 ){
 
-				let needMore = hasFixedMenuItems || overflowCount > 0;
+				let needMore = hasFixedMenuButtons || overflowedButtonsCount > 0;
 
 				if( calcUsedWidth( activeAuto, needMore ) <= innerWidth ) break;
 
@@ -795,13 +916,17 @@ class Toolbar {
 
 				hiddenEntry.node.classList.add( 'is-overflowed' );
 
-				overflowCount++;
+				if( hiddenEntry.type === 'button' ){
+
+					overflowedButtonsCount++;
+
+				}
 
 			}
 
 			if( moreButton ){
 
-				let needMenu = hasFixedMenuItems || overflowCount > 0;
+				let needMenu = hasFixedMenuButtons || overflowedButtonsCount > 0;
 
 				moreButton.classList.toggle( 'hidden', !needMenu );
 
@@ -815,14 +940,14 @@ class Toolbar {
 
 	}
 
-
-
 	#buildMenuItems()
 	{
 
-		let menuEntries = this.entries.filter( e => e.type !== 'divider' && ( e.placement === 'menu' || e.overflowed ) );
+		let menuEntries = this.entries.filter( e =>
+			e.type === 'button' && ( e.placement === 'menu' || e.overflowed ) );
 
 		if( !menuEntries.length ) return [];
+
 
 
 		let items = [];
@@ -991,7 +1116,7 @@ class Toolbar {
 
 		for( let entry of this.entries ){
 
-			if( entry.type !== 'divider' && entry.group ){
+			if( entry.type === 'button' && entry.group ){
 
 				result[ entry.key ] = this.#isEntryChecked( entry );
 
@@ -1037,6 +1162,88 @@ class Toolbar {
 		}
 
 		badgeNode.textContent = value;
+
+		this.recalculateLayout();
+
+	}
+
+	setLabel( target, data = {} ){
+
+		let entry = this.entries.find( item => item.type === 'label' && ( item.key === target || item.name === target ) );
+
+		let labelNode = entry?.node ?? this.nodes.toolbar?.querySelector( `[data-area="label"][name="${target}"]` );
+
+		if( !labelNode ) return;
+
+		if( core.isString( data ) ){
+
+			data = { title: data };
+
+		}
+
+		if( 'title' in data ){
+
+			if( entry ) entry.title = data.title;
+
+			let span = labelNode.querySelector( ':scope > span:not(.badge)' );
+
+			if( data.title === undefined || data.title === null || data.title === '' ){
+
+				span?.remove();
+
+			} else {
+
+				if( !span ){
+
+					span = document.createElement( 'span' );
+
+					let badgeNode = labelNode.querySelector( ':scope > .badge' );
+
+					if( badgeNode ){
+
+						labelNode.insertBefore( span, badgeNode );
+
+					} else {
+
+						labelNode.append( span );
+
+					}
+
+				}
+
+				span.textContent = data.title;
+
+			}
+
+		}
+
+		if( 'badge' in data ){
+
+			if( entry ) entry.badge = data.badge;
+
+			let badgeNode = labelNode.querySelector( ':scope > .badge' );
+
+			if( data.badge === undefined || data.badge === null || data.badge === '' ){
+
+				badgeNode?.remove();
+
+			} else {
+
+				if( !badgeNode ){
+
+					badgeNode = document.createElement( 'span' );
+
+					badgeNode.className = 'badge';
+
+					labelNode.append( badgeNode );
+
+				}
+
+				badgeNode.textContent = data.badge;
+
+			}
+
+		}
 
 		this.recalculateLayout();
 
@@ -1134,10 +1341,20 @@ export { Toolbar };
 	- name: string					-> Имя тулбара в пути хранения (по умолчанию 'toolbar')
 	- persist: boolean				-> Сохранять состояния переключателей в localStorage (по умолчанию true)
 	- className: string				-> Дополнительные CSS-классы на [data-area="toolbar"]
-	- itemsAttr: Object				-> Общие атрибуты для кнопок в items
-	- items: Object					-> Словарь элементов панели:
+	- itemsAttr: Object				-> Общие атрибуты для элементов в items
+	- items: Object					-> Словарь элементов панели (type обязателен для всех не-пресетов):
 	    - divider: true | { type: 'divider' } -> Разделитель (<hr>), прижимающий следующие элементы вправо
-	    - <btnKey>: true | Object	-> Одиночная кнопка (наследует пресет из BUTTON_PRESETS по ключу):
+	    - <labelKey>: Object		-> Текстовая метка / заголовок ([data-area="label"]):
+	        - type: 'label'			-> Обязательный тип для метки
+	        - name: string			-> Имя метки (по умолчанию совпадает с ключом)
+	        - title: string			-> Текст метки
+	        - icon: string			-> Класс иконки слева
+	        - badge: string|number	-> Бейдж/версия справа от текста
+	        - tooltip: string		-> Всплывающая подсказка
+	        - className: string		-> Доп. классы (например, 'is-muted' для подзаголовка)
+	        - placement: 'main'|'auto' -> При 'auto' и нехватке ширины скрывается (в меню ⋮ не переносится)
+	    - <btnKey>: true | Object	-> Одиночная кнопка (пресеты наследуют type: 'button'):
+	        - type: 'button'		-> Обязателен для всех кнопок, не входящих в BUTTON_PRESETS
 	        - name: string			-> Уникальное имя кнопки (для подписки handlers.button( name, ... ))
 	        - role: string			-> Роль кнопки (data-role, по умолчанию совпадает с ключом)
 	        - icon: string			-> Класс иконки ('glyphicon-plus', 'bi-filter' и др.)
@@ -1154,77 +1371,151 @@ export { Toolbar };
 	        - itemsAttr: Object		-> Общие атрибуты кнопок группы
 	        - items: Object			-> Кнопки группы (поддерживают isDefault: true)
 
+
+	======================================================================
 	ПРИМЕР 1 ( смешанный тулбар таблицы с разделителем ):
+
 	let toolbar = new Toolbar( this, {
+
 		name: 'toolbar',
+
 		itemsAttr: {
 			layout: 'link'
 		},
+
 		items: {
+
 			add: {
 				title: 'Добавить запись',
+				type: 'button',
 				placement: 'main'
 			},
+
 			divider: true,
+
 			export: {
+				type: 'button',
 				role: 'export',
 				icon: 'bi-download',
 				title: 'Экспорт',
 				placement: 'auto'
 			},
+
 			filtsort: {
+				type: 'button',
 				role: 'filtsort',
 				icon: 'bi-filter',
 				title: 'Фильтры',
 				badge: 3,
 				placement: 'auto'
 			},
+
 			actionMode: {
+
 				type: 'toggleButtons',
 				allowEmpty: true,
 				title: 'Действия со строками',
+
 				itemsAttr: {
 					layout: 'icon'
 				},
+
 				items: {
+
 					move: {
+						type: 'button',
 						role: 'toggle-move',
 						value: 'move',
 						icon: 'glyphicon-sort',
 						tooltip: 'Переместить строки',
 						placement: 'main'
 					},
+
 					delete: {
+						type: 'button',
 						role: 'toggle-delete',
 						value: 'delete',
 						icon: 'glyphicon-trash',
 						tooltip: 'Удалить строки',
 						placement: 'menu'
 					}
+
 				}
+
 			}
+
 		}
+
 	});
 
+	======================================================================
 	ПРИМЕР 2 ( тулбар вложенного списка внутри элемента EntityList с изоляцией по ID ):
+	
 	let taskToolbar = new Toolbar( entityList, {
+
 		name: `toolbar[${project.id}]`,
-		items: {
-			add: { name: 'tasks-add', title: 'Добавить задачу', placement: 'main' },
+
+		items:{
+
+			add:{
+				type: 'button', 
+				name: 'tasks-add',
+				title: 'Добавить задачу',
+				placement: 'main'
+			},
+
 			divider: true,
-			filtsort: { name: 'tasks-filtsort', icon: 'bi-filter', title: 'Фильтры', placement: 'auto' },
-			listMode: {
+
+			filtsort:{
+				type: 'button', 
+				name: 'tasks-filtsort',
+				icon: 'bi-filter',
+				title: 'Фильтры',
+				placement: 'auto'
+			},
+
+			listMode:{
+
 				type: 'toggleButtons',
 				allowEmpty: true,
 				title: 'Режим списка',
 				itemsAttr: { layout: 'icon' },
-				items: {
-					edit:   { role: 'task-mode-edit',   value: 'edit',   icon: 'bi-pencil', tooltip: 'Редактировать', placement: 'auto' },
-					move:   { role: 'task-mode-move',   value: 'move',   icon: 'bi-arrows-move', tooltip: 'Переместить', placement: 'auto' },
-					delete: { role: 'task-mode-delete', value: 'delete', icon: 'bi-trash', tooltip: 'Удалить', placement: 'menu' }
+
+				items:{
+
+					edit:{
+						type: 'button',
+						role: 'task-mode-edit',
+						value: 'edit',
+						icon: 'bi-pencil',
+						tooltip: 'Редактировать',
+						placement: 'auto'
+					},
+
+					move:{
+						type: 'button',
+						role: 'task-mode-move',
+						value: 'move',
+						icon: 'bi-arrows-move',
+						tooltip: 'Переместить',
+						placement: 'auto'
+					},
+
+					delete:{
+						type: 'button',
+						role: 'task-mode-delete',
+						value: 'delete',
+						icon: 'bi-trash',
+						tooltip: 'Удалить',
+						placement: 'menu'
+					}
+
 				}
+
 			}
+
 		}
+
 	});
 
 */

@@ -27,7 +27,51 @@
 
 	}
 
+	> [data-area="label"]{
+
+		display: inline-flex;
+		align-items: center;
+		gap: 0.45rem;
+		min-width: min(70px, 100%);
+		min-width: 0;
+		padding: 4px 6px;
+		font-size: var( --btn-font-size, 14px );
+		font-weight: 600;
+		color: var( --control-color, currentColor );
+		white-space: nowrap;
+
+		> span{
+
+			overflow: hidden;
+			text-overflow: ellipsis;
+
+		}
+
+		> .badge{
+
+			flex-shrink: 0;
+			font-weight: 500;
+
+		}
+
+		&.is-muted{
+
+			font-weight: 400;
+			opacity: 0.7;
+
+		}
+
+		&.is-overflowed,
+		&.hidden{
+
+			display: none;
+
+		}
+
+	}
+
 	> button{
+
 
 		font-size: var( --btn-font-size, 14px );
 		padding: 6px 8px !important;
