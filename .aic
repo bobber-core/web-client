@@ -185,6 +185,8 @@ https://raw.githubusercontent.com/bobber-core/web-client/main/control/booleanSwi
 * SwitchableControl (составной отключаемый контрол: булевый переключатель + произвольный контрол):
 https://raw.githubusercontent.com/bobber-core/web-client/main/control/switchableControl/index.js
 
+* Textarea (многострочный текстовый ввод с автоподстройкой высоты):
+https://raw.githubusercontent.com/bobber-core/web-client/main/control/textarea/index.js
 
 
 

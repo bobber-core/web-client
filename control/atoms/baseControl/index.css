@@ -245,7 +245,7 @@
 					min-width: 0;
 					font: inherit;
 					color: inherit;
-					line-height: 1.42857143;
+					line-height: var( --control-line-height );
 					padding: 4px 12px;
 					margin: 0;
 

@@ -159,7 +159,7 @@
 			padding: 10px 12px;
 			margin: 0;
 			font-size: 14px;
-			line-height: 1.42857143;
+			line-height: var( --control-line-height );
 			white-space: nowrap;
 			overflow: hidden;
 			text-overflow: ellipsis;
@@ -221,4 +221,45 @@
 			}
 		}
 	}
+
+	&.has-cell-wrap [data-area="td"]{
+
+		--cell-max-height: calc( 1em * var( --control-line-height ) * var( --table-cell-max-lines ) + 20px );
+
+		height: auto;
+		min-height: 40px;
+
+		&:not(.is-action-cell){
+			align-items: flex-start;
+			max-height: var( --cell-max-height );
+
+			> label{
+				white-space: pre-wrap;
+				word-break: break-word;
+				overflow-wrap: anywhere;
+				text-overflow: unset;
+				overflow: hidden;
+				max-height: var( --cell-max-height );
+			}
+
+			&.focus{
+				max-height: none;
+
+				> [data-control]{
+					display: flex;
+					flex-direction: column;
+					justify-content: flex-start;
+					height: 100%;
+
+					[data-area="field-group"]{
+						box-shadow: none;
+					}
+				}
+			}
+		}
+
+	}
+
+
+
 }

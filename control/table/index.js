@@ -86,6 +86,21 @@ function resolveRowPath( path ){
 
 }
 
+function applyCellMaxHeight( node, maxCellHeight ){
+
+	if( !node ) return;
+
+	let lines = Number( maxCellHeight );
+
+	if( !Number.isFinite( lines ) || lines <= 0 ) return;
+
+	node.classList.add( 'has-cell-wrap' );
+
+	node.style.setProperty( '--table-cell-max-lines', String( lines ) );
+
+}
+
+
 
 class TableColumnLayout {
 
@@ -367,6 +382,8 @@ class TableRenderer {
 		if( prop.layout ) container.setAttribute( 'data-layout', prop.layout );
 		if( prop.readOnly ) container.setAttribute( 'readonly', '' );
 
+		applyCellMaxHeight( container, prop.maxCellHeight );
+
 		if( prop.showLegend && prop.title ){
 
 			let legend = nodes.legend = controlCore.buildControlArea( 'legend', 'div' );
@@ -518,6 +535,7 @@ class TableRenderer {
 	buildCellNode( col, rowData, rowIndex ){
 
 		let { hub } = this;
+		
 		let td = controlCore.buildControlArea( 'td', 'div' );
 		td.dataset.column = col.name;
 		if( col.className ) td.classList.add( ...col.className.split( /\s+/ ) );
@@ -955,13 +973,23 @@ class Table extends BaseControl {
 
 	buildCellControlProp( column ){
 
+		let cellMaxLines = Number( this.prop.maxCellHeight );
+
 		let cellProp = {
 			...column,
 			showLegend: false,
 			layout: 'stacked',
-			buttons: column.buttons ?? { clear: false },
-			pathData: resolveRowPath( column.pathData )
+			buttons: column.buttons ?? {},
+			pathData: resolveRowPath( column.pathData ),
+			rows: column.rows ?? 1,
+			resize: column.resize ?? 'none'
 		};
+
+		if( Number.isFinite( cellMaxLines ) && cellMaxLines > 0 ){
+
+			cellProp.maxRows ??= cellMaxLines;
+
+		}
 
 		if( this.prop.readOnly ) cellProp.readOnly = true;
 
@@ -1629,6 +1657,7 @@ export { Table };
 	- title: string						-> Заголовок в легенде
 	- pathData: string					-> Путь к массиву строк в opts (по умолчанию prop.name)
 	- readOnly: boolean					-> Запрет редактирования, добавления и удаления
+	- maxCellHeight: number				-> Максимальная высота ячеек в строках (1, 2, 3...); включает перенос строк вместо «...»
 	- emptyText: string					-> Текст пустой таблицы (по умолчанию 'Добавьте строки в таблицу')
 
 	- toolbar: Object								-> Конфигурация адаптивного Toolbar (по умолчанию { items: { add: true, divider: true, actionMode: { type: 'toggleButtons', ... } } }):

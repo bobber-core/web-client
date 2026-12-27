@@ -48,7 +48,7 @@
 				margin: 0;
 
 				font-size: 14px;
-				line-height: 1.42857143;
+				line-height: var( --control-line-height );
 
 				color: var(--control-color);
 				background: var(--control-bg-color);

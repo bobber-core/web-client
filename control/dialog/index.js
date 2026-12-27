@@ -845,7 +845,7 @@ class Dialog extends BaseControl {
 			'string':   {},
 			'number':   { controlType: "number" },
 			'date-day':     { type: "dateinput", content: "day", btn: { choice: true } },
-			'textarea': { type: "textarea" }
+			'textarea': { type: "bobber.textarea" }
 		};
 
 		let typeConfig = typeof type === 'object' ? type : typesMap[type];

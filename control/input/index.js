@@ -383,7 +383,7 @@ class Input extends BaseControl{
 		fieldGroupNode.append( fieldNode );
 
 
-		if( 'clear'  in buttons ) fieldGroupNode.append( controlCore.buildControlButton( { role: 'clear', text: "✖" }, this ) );
+		if( 'clear'  in buttons ) fieldGroupNode.append( controlCore.buildControlButton( { role: 'clear', title: "✖" }, this ) );
 
 
         bodyNode.append( fieldGroupNode );
