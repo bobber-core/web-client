@@ -188,6 +188,8 @@ https://raw.githubusercontent.com/bobber-core/web-client/main/control/switchable
 * Textarea (многострочный текстовый ввод с автоподстройкой высоты):
 https://raw.githubusercontent.com/bobber-core/web-client/main/control/textarea/index.js
 
+* LabelList (список выбора с чекбоксами/радио-кнопками, пресетами и массовыми действиями):
+https://raw.githubusercontent.com/bobber-core/web-client/main/control/labelList/index.js
 
 
 

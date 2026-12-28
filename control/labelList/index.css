@@ -1,0 +1,159 @@
+/* /lib/bobber/control/labelList/index.css */
+
+@scope( [data-control][data-type="bobber.labelList"] ){
+
+	:scope{
+
+		user-select: none;
+
+	}
+
+	> [data-area="body"]{
+
+		display: flex;
+		flex-direction: column;
+		overflow: hidden;
+		background-color: var( --control-bg-color );
+		border: 1px solid var( --control-border-color );
+		border-radius: var( --control-border-radius );
+		color: var( --control-color );
+
+		:scope[readonly] &{
+
+			background-color: var( --control-bg-color-disabled );
+			opacity: 0.8;
+			pointer-events: none;
+
+		}
+
+		> [data-area="toolbar"]{
+
+			border-radius: 0;
+			border-bottom: 1px solid var( --control-border-color );
+
+			button[data-role="preset-item"]{
+
+				border-radius: var( --btn-radius, 4px );
+				background-color: color-mix( in srgb, var( --surface-bg, transparent ), black 6% );
+
+				&.is-partial{
+
+					box-shadow: inset 0 -2px 0 var( --primary-bg, #3b82f6 );
+
+				}
+
+				&.active{
+
+					background-color: var( --primary-bg, #3b82f6 );
+					color: var( --primary-color, #fff );
+
+				}
+
+			}
+
+		}
+
+		> [data-area="list"]{
+
+			display: grid;
+			grid-template-columns: repeat( var( --label-list-columns, auto-fill ), minmax( 11rem, 1fr ) );
+			gap: 2px 1rem;
+			padding: 6px;
+			overflow-x: hidden;
+			overflow-y: auto;
+
+			&[data-columns="1"]{
+
+				grid-template-columns: 1fr;
+
+			}
+
+			&::-webkit-scrollbar{
+
+				width: 6px;
+				background-color: var( --mist-bg );
+
+			}
+
+			&::-webkit-scrollbar-thumb{
+
+				background-color: rgba( 0, 0, 0, 0.25 );
+				border-radius: 2px;
+
+			}
+
+			> button[data-role="label-item"]{
+
+				display: flex;
+				align-items: center;
+				gap: 0.55rem;
+				width: 100%;
+				min-width: 0;
+				padding: 5px 8px;
+				margin: 0;
+				border: none;
+				border-radius: var( --btn-radius, 4px );
+				background: transparent;
+				color: inherit;
+				font: inherit;
+				font-size: var( --control-font-size, 14px );
+				text-align: left;
+				cursor: pointer;
+				transition: background-color 0.12s ease;
+
+				&:hover:not([disabled]){
+
+					background-color: color-mix( in srgb, var( --surface-bg, transparent ), black 6% );
+
+				}
+
+				&[disabled]{
+
+					opacity: 0.45;
+					cursor: default;
+
+				}
+
+				> i{
+
+					flex-shrink: 0;
+					font-size: 16px;
+					opacity: 0.65;
+
+				}
+
+				&.active > i{
+
+					color: var( --primary-bg, #3b82f6 );
+					opacity: 1;
+
+				}
+
+				> span:not(.badge){
+
+					flex: 1 1 auto;
+					min-width: 0;
+					overflow: hidden;
+					text-overflow: ellipsis;
+					white-space: nowrap;
+
+				}
+
+				> .badge{
+
+					flex-shrink: 0;
+					margin-left: auto;
+					background: transparent;
+					color: inherit;
+					opacity: 0.6;
+					font-weight: 400;
+
+				}
+
+			}
+
+		}
+
+	}
+
+}
