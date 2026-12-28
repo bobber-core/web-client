@@ -420,17 +420,34 @@ class EntityList extends atomControls.BaseControl {
 
 		let newButtonHtml = RowButtons?.[ listMode ]?.( name ) ?? '';
 
-		list.querySelectorAll( `:scope > [data-entity="${name}"]` ).forEach( elemNode => {
+		// <<--2026-12-28
+		//- 
+		//- list.querySelectorAll( `:scope > [data-entity="${name}"]` ).forEach( elemNode => {
+		//- 
+		//- 	elemNode.querySelector( 'button[data-role=list-mode]' )?.remove();
+		//- 
+		//- 	if( newButtonHtml ){
+		//- 
+		//- 		elemNode.insertAdjacentHTML( 'beforeend', newButtonHtml );
+		//- 
+		//- 	}
+		//- 
+		//- });
+		// -->> 2026-12-28
 
-			elemNode.querySelector( 'button[data-role=list-mode]' )?.remove();
+		// <<++2026-12-28
+		list.querySelectorAll( `:scope > [data-entity="${name}"] > [data-area="list-mode"]` ).forEach( areaListMode => {
 
-			if(newButtonHtml){
+			areaListMode.replaceChildren();
 
-				elemNode.insertAdjacentHTML( 'beforeend', newButtonHtml );
+			if( newButtonHtml ){
+
+				areaListMode.insertAdjacentHTML( 'beforeend', newButtonHtml );
 
 			}
 
 		});
+		// ++>> 2026-12-28
 
     }
 
@@ -474,11 +491,17 @@ class EntityList extends atomControls.BaseControl {
 
 		elemNode.innerHTML = render( elem ) ?? '';
 
-		if( RowButtons?.[ listMode ] ) {
+		let newButtonHtml = RowButtons?.[ listMode ]?.( name ) ?? '';
 
-			elemNode.insertAdjacentHTML( 'beforeend', RowButtons[listMode]( name ) );
+		if( newButtonHtml ) {
 
-		}
+		 	let areaListMode = elemNode.querySelector( '[data-area="list-mode"]' );
+
+			areaListMode?.replaceChildren();
+
+			areaListMode?.insertAdjacentHTML( 'beforeend', newButtonHtml );
+
+		 }
 
 		return elemNode;
 
