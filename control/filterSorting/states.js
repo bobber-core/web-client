@@ -11,7 +11,11 @@ import { Dialog } from '/lib/bobber/control/dialog/index.js';
 
 import { ContextMenu } from '/lib/bobber/control/contextMenu/index.js';
 
+import { ControlContextIsolator } from '/lib/bobber/control/controlContextIsolator.js';
+
 import { EventHandlers } from '/lib/bobber/utils/eventHandlers.js';
+
+
 
 import sheet from './states.css' with { type: 'css' };
 
@@ -293,8 +297,7 @@ factories[ 'filterLabelList' ] = {
 
 		let pathData = factories.filter.pathData( prop, filter );
 
-		
-		let dialogProp = { // prop
+		let dialogProp = {
 			id: `dialogFilterLabelList${pascalKey}`,
 			title: filter.title,
 			backdropLocked: true,
@@ -312,29 +315,25 @@ factories[ 'filterLabelList' ] = {
 
 				filter: {
 
-					name: "filter",
-					type: "labellist",
-					control_type: "checkbox",
-					title: "",
-					dataAs: filter.dataAs,
-					path_list: filter.pathList
+					name: 'filter',
+					type: 'bobber.labelList',
+					controlType: filter.controlType ?? 'checkbox',
+					dataAs: filter.dataAs ?? 'value',
+					pathList: filter.pathList,
+					pathData,
+					presetPath: filter.presetPath,
+					presetCount: filter.presetCount ?? true,
+					actions: filter.actions,
+					columns: filter.columns ?? 'auto',
+					maxHeight: filter.maxHeight
 
 				}
 
 			};
 
-			let dialogOpts = {};
+			dialog.displayItems( items, opts, imap );
 
-
-			valueByPath.copy( opts, dialogOpts, filter.pathList, [] );
-
-
-			let data = valueByPath.get( opts, pathData, [] );
-
-			valueByPath.set( dialogOpts, 'filter', data );
-
-
-			dialog.displayItems( items, dialogOpts, imap );
+			dialog.contextIsolator = new ControlContextIsolator( dialog.controlsList, opts );
 
 		};
 
@@ -344,9 +343,9 @@ factories[ 'filterLabelList' ] = {
 
 			e.preventStandard();
 
-			let { dialogOpts } = dialog;
+			dialog.contextIsolator.commit();
 
-			let { filter: value = [] } = dialogOpts;
+			let value = valueByPath.get( opts, pathData, [] );
 
 			factories.filter.emitСhange( target, filter, value, context );
 
@@ -398,7 +397,7 @@ factories[ 'filterLabelList' ] = {
 
 			else { // value
 
-				let ref = list.find( f => f.id === value );
+				let ref = list.find( f => f.id === s );
 
 				if( ref?.title ){
 
@@ -457,25 +456,31 @@ factories[ 'filterPresetSet' ] = {
 
 			let { dialog } = e;
 
-			let imap = { fieldset: ['filter'] };
+			let imap = { fieldset: [ 'filter' ] };
 
 			let items = {
+
 				filter: {
-					name: "filter",
-					type: "labellist",
-					control_type: filter.controlType ?? 'checkbox',
+
+					name: 'filter',
+					type: 'bobber.labelList',
+					controlType: filter.controlType ?? 'checkbox',
 					dataAs: 'value',
-					list: filter.list
+					list: filter.list,
+					pathData,
+					presetPath: filter.presetPath,
+					presetCount: filter.presetCount ?? true,
+					actions: filter.actions,
+					columns: filter.columns ?? 1,
+					maxHeight: filter.maxHeight
+
 				}
+
 			};
 
-			let dialogOpts = {};
+			dialog.displayItems( items, opts, imap );
 
-			let data = valueByPath.get( opts, pathData, [] );
-
-			valueByPath.set( dialogOpts, 'filter', data );
-
-			dialog.displayItems( items, dialogOpts, imap );
+			dialog.contextIsolator = new ControlContextIsolator( dialog.controlsList, opts );
 
 		};
 
@@ -485,9 +490,9 @@ factories[ 'filterPresetSet' ] = {
 
 			e.preventStandard();
 
-			let { dialogOpts } = dialog;
+			dialog.contextIsolator.commit();
 
-			let { filter: value = [] } = dialogOpts;
+			let value = valueByPath.get( opts, pathData, [] );
 
 			factories.filter.emitСhange( target, filter, value, context );
 

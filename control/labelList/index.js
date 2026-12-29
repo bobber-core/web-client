@@ -10,8 +10,6 @@ import valueByPath from '/lib/bobber/utils/valueByPath.js';
 
 import { BaseControl } from '/lib/bobber/control/atoms/baseControl/index.js';
 
-import { Toolbar } from '/lib/bobber/control/atoms/toolbar/index.js';
-
 import { EventHandlers } from '/lib/bobber/utils/eventHandlers.js';
 
 
@@ -30,11 +28,9 @@ class LabelList extends BaseControl {
 	nodes = {
 		legend: null,
 		body: null,
-		toolbar: null,
+		presets: null,
 		list: null
 	};
-
-	toolbarInstance = null;
 
 	items = [];
 
@@ -53,6 +49,7 @@ class LabelList extends BaseControl {
 		prop.valueInList ??= 'id';
 		prop.titleInList ??= 'title';
 		prop.countInList ??= 'count';
+		prop.presetCount ??= true;
 		prop.pathData ??= prop.name;
 		prop.pathRef ??= `${prop.pathData}Ref`;
 		prop.layout ??= 'stacked'; // 'stacked' | 'inline' | 'adaptive'
@@ -60,9 +57,16 @@ class LabelList extends BaseControl {
 		prop.readOnly ??= false;
 		prop.showLegend ??= Boolean( prop?.title );
 
+
+		this.iconOn = prop.controlType === 'radio' ? 'bi-record-circle' : 'bi-check-square-fill';
+
+		this.iconOff = prop.controlType === 'radio' ? 'bi-circle' : 'bi-square';
+
+
 		controlCore.registerTwilightProp( 'instanceControl', prop, this );
 
 	}
+
 
 	#resolveSourceList()
 	{
@@ -153,106 +157,6 @@ class LabelList extends BaseControl {
 
 	}
 
-	#buildToolbarConfig()
-	{
-
-		let { prop } = this;
-
-		let items = {};
-
-		let hasItems = false;
-
-		let hasPresets = this.presets.length > 0 && prop.controlType === 'checkbox';
-
-		if( hasPresets ){
-
-			for( let preset of this.presets ){
-
-				items[ `preset_${preset.key}` ] = {
-					type: 'button',
-					role: 'preset-item',
-					mode: preset.key,
-					title: preset.title,
-					placement: 'auto'
-				};
-
-				hasItems = true;
-
-			}
-
-		}
-
-		if( core.isObject( prop.actions ) && prop.controlType === 'checkbox' ){
-
-			if( hasPresets ){
-
-				items.divider = true;
-
-			}
-
-			if( prop.actions.selectAll ){
-
-				items.selectAll = {
-					type: 'button',
-					role: 'select-all',
-					icon: 'bi-check2-all',
-					title: 'Выделить всё',
-					layout: 'icon',
-					placement: 'auto'
-				};
-
-				hasItems = true;
-
-			}
-
-			if( prop.actions.clearAll ){
-
-				items.clearAll = {
-					type: 'button',
-					role: 'clear-all',
-					icon: 'bi-x-lg',
-					title: 'Снять всё',
-					layout: 'icon',
-					placement: 'auto'
-				};
-
-				hasItems = true;
-
-			}
-
-			if( prop.actions.invert ){
-
-				items.invert = {
-					type: 'button',
-					role: 'invert-all',
-					icon: 'bi-arrow-repeat',
-					title: 'Инвертировать',
-					layout: 'icon',
-					placement: 'menu'
-				};
-
-				hasItems = true;
-
-			}
-
-		}
-
-		if( core.isObject( prop.toolbar ) ){
-
-			return {
-				persist: false,
-				...prop.toolbar,
-				items: {
-					...items,
-					...( prop.toolbar.items ?? {} )
-				}
-			};
-
-		}
-
-		return hasItems ? { persist: false, items } : null;
-
-	}
 
 	buildContainerNodes(){
 
@@ -296,19 +200,82 @@ class LabelList extends BaseControl {
 
 		let bodyNode = nodes.body = controlCore.buildControlArea( 'body', 'div', this );
 
-		let toolbarConfig = this.#buildToolbarConfig();
+		let isCheckbox = prop.controlType === 'checkbox';
 
-		if( toolbarConfig && !prop.readOnly ){
+		let hasSelectAll = isCheckbox && !prop.readOnly && Boolean( prop.actions?.selectAll );
 
-			this.toolbarInstance = new Toolbar( this, toolbarConfig );
+		let hasClearAll = isCheckbox && !prop.readOnly && Boolean( prop.actions?.clearAll );
 
-			let toolbarNode = nodes.toolbar = this.toolbarInstance.buildNode();
+		let hasPresets = isCheckbox && this.presets.length > 0;
 
-			if( toolbarNode ){
+		if( hasSelectAll || hasPresets || hasClearAll ){
 
-				bodyNode.append( toolbarNode );
+			let presetsNode = nodes.presets = controlCore.buildControlArea( 'presets', 'div', this );
+
+			if( hasSelectAll ){
+
+				let selectAllCfg = core.isObject( prop.actions.selectAll ) ? prop.actions.selectAll : {};
+
+				let allBtn = controlCore.buildControlButton( {
+					role: 'select-all',
+					title: selectAllCfg.title ?? 'Все'
+				}, this );
+
+				if( prop.presetCount ){
+
+					let countSpan = document.createElement( 'span' );
+
+					countSpan.textContent = String( this.items.length );
+
+					allBtn.append( countSpan );
+
+				}
+
+				presetsNode.append( allBtn );
 
 			}
+
+			if( hasPresets ){
+
+				for( let preset of this.presets ){
+
+					let chipBtn = controlCore.buildControlButton( {
+						role: 'preset-item',
+						mode: preset.key,
+						title: preset.title
+					}, this );
+
+					if( prop.presetCount ){
+
+						let countSpan = document.createElement( 'span' );
+
+						countSpan.textContent = String( preset.items.length );
+
+						chipBtn.append( countSpan );
+
+					}
+
+					presetsNode.append( chipBtn );
+
+				}
+
+			}
+
+			if( hasClearAll ){
+
+				let clearCfg = core.isObject( prop.actions.clearAll ) ? prop.actions.clearAll : {};
+
+				let clearBtn = controlCore.buildControlButton( {
+					role: 'clear-all',
+					icon: clearCfg.icon ?? 'bi-x',
+					tooltip: clearCfg.title ?? 'Снять выделение'
+				}, this );
+
+				presetsNode.append( clearBtn );
+
+			}
+
+			bodyNode.append( presetsNode );
 
 		}
 
@@ -328,13 +295,11 @@ class LabelList extends BaseControl {
 
 		}
 
-		let iconOff = prop.controlType === 'radio' ? 'bi-circle' : 'bi-square';
-
 		for( let item of this.items ){
 
 			let btn = controlCore.buildControlButton( {
 				role: 'label-item',
-				icon: iconOff,
+				icon: this.iconOff,
 				title: item.title,
 				badge: item.count
 			}, this );
@@ -413,7 +378,21 @@ class LabelList extends BaseControl {
 
 			if( !isOwnButton( btn ) ) return;
 
-			this.selectAll( 'action' );
+			let enabledItems = this.items.filter( s => !s.disabled );
+
+			let selected = this.#getSelectedSet();
+
+			let isAllSelected = enabledItems.length > 0 && enabledItems.every( s => selected.has( String( s.dataValue ) ) );
+
+			if( isAllSelected ){
+
+				this.clear( 'action' );
+
+			} else {
+
+				this.selectAll( 'action' );
+
+			}
 
 		}, this, scopeNameClass );
 
@@ -422,14 +401,6 @@ class LabelList extends BaseControl {
 			if( !isOwnButton( btn ) ) return;
 
 			this.clear( 'action' );
-
-		}, this, scopeNameClass );
-
-		handlers.button( 'invert-all', 'click', btn => {
-
-			if( !isOwnButton( btn ) ) return;
-
-			this.invertAll( 'action' );
 
 		}, this, scopeNameClass );
 
@@ -542,38 +513,6 @@ class LabelList extends BaseControl {
 
 	}
 
-	invertAll( reason = 'programmatic' ){
-
-		if( this.prop.controlType !== 'checkbox' ) return;
-
-		let selected = this.#getSelectedSet();
-
-		for( let item of this.items ){
-
-			if( item.disabled ) continue;
-
-			let valKey = String( item.dataValue );
-
-			if( selected.has( valKey ) ){
-
-				selected.delete( valKey );
-
-			} else {
-
-				selected.add( valKey );
-
-			}
-
-		}
-
-		let nextArr = this.items
-			.filter( s => selected.has( String( s.dataValue ) ) )
-			.map( s => s.dataValue );
-
-		this.commitValue( nextArr, reason );
-
-	}
-
 	clear( reason = 'clear' ){
 
 		if( this.prop.readOnly ) return;
@@ -670,15 +609,11 @@ class LabelList extends BaseControl {
 
 	syncDisplayValue(){
 
-		let { container, prop } = this;
+		let { container, prop, iconOn, iconOff } = this;
 
 		if( !container ) return;
 
 		let selected = this.#getSelectedSet();
-
-		let iconOn = prop.controlType === 'radio' ? 'bi-record-circle' : 'bi-check-square';
-
-		let iconOff = prop.controlType === 'radio' ? 'bi-circle' : 'bi-square';
 
 		for( let item of this.items ){
 
@@ -698,11 +633,51 @@ class LabelList extends BaseControl {
 
 		}
 
-		if( this.nodes.toolbar && this.presets.length > 0 ){
+		if( this.nodes.presets ){
+
+			let enabledAll = this.items.filter( s => !s.disabled );
+
+			let selectedAllCount = enabledAll.filter( s => selected.has( String( s.dataValue ) ) ).length;
+
+			let allBtn = this.nodes.presets.querySelector( 'button[data-role="select-all"]' );
+
+			if( allBtn ){
+
+				let isAllFull = enabledAll.length > 0 && selectedAllCount === enabledAll.length;
+
+				let isAllPartial = selectedAllCount > 0 && selectedAllCount < enabledAll.length;
+
+				allBtn.classList.toggle( 'active', isAllFull );
+
+				allBtn.classList.toggle( 'is-partial', isAllPartial );
+
+				if( prop.presetCount ){
+
+					let countSpan = allBtn.querySelector( ':scope > span:not(.badge)' );
+
+					if( countSpan ){
+
+						countSpan.textContent = selectedAllCount > 0 && !isAllFull
+							? `${selectedAllCount}/${this.items.length}`
+							: String( this.items.length );
+
+					}
+
+				}
+
+			}
+
+			let clearBtn = this.nodes.presets.querySelector( 'button[data-role="clear-all"]' );
+
+			if( clearBtn ){
+
+				clearBtn.disabled = selectedAllCount === 0;
+
+			}
 
 			for( let preset of this.presets ){
 
-				let presetBtn = this.nodes.toolbar.querySelector( `button[data-role="preset-item"][data-mode="${CSS.escape( preset.key )}"]` );
+				let presetBtn = this.nodes.presets.querySelector( `button[data-role="preset-item"][data-mode="${CSS.escape( preset.key )}"]` );
 
 				if( !presetBtn ) continue;
 
@@ -717,6 +692,20 @@ class LabelList extends BaseControl {
 				presetBtn.classList.toggle( 'active', isFull );
 
 				presetBtn.classList.toggle( 'is-partial', isPartial );
+
+				if( prop.presetCount ){
+
+					let countSpan = presetBtn.querySelector( ':scope > span:not(.badge)' );
+
+					if( countSpan ){
+
+						countSpan.textContent = selectedCount > 0 && !isFull
+							? `${selectedCount}/${preset.items.length}`
+							: String( preset.items.length );
+
+					}
+
+				}
 
 			}
 
@@ -779,10 +768,6 @@ class LabelList extends BaseControl {
 
 	disconnect(){
 
-		this.toolbarInstance?.disconnect?.();
-
-		this.toolbarInstance = null;
-
 		this.items = [];
 
 		this.presets = [];
@@ -809,12 +794,12 @@ export { LabelList };
 	=============================================================================
 	Контрол выбора одного (radio) или нескольких (checkbox) значений из списка
 	плашек/меток без отдельного режима редактирования. Поддерживает плоские
-	массивы значений и массивы объектов/шортов, автоматические пресеты по
-	presetPath, массовые действия (Выделить всё / Снять всё / Инвертировать)
-	через атом Toolbar и ограничение высоты с многоколоночной раскладкой.
+	массивы значений и массивы объектов/шортов, полосу чипсов пресетов по
+	presetPath сверху внутри белого body (с чипсом «Все», счётчиками или без
+	и кнопкой сброса «×») и ограничение высоты с многоколоночной раскладкой.
 
-	Если не заданы presetPath, actions и toolbar, контрол рендерит лёгкий
-	контейнер без командной панели.
+	Если не заданы presetPath и actions, контрол рендерит лёгкий контейнер
+	без верхней панели чипсов.
 
 	ОСНОВНЫЕ СВОЙСТВА PROP:
 	- name: string						-> Имя контрола
@@ -828,10 +813,10 @@ export { LabelList };
 	- pathRef: string					-> Путь для записи шортов объектов (по умолчанию pathData + 'Ref')
 	- valueInList: string				-> Ключ значения в объекте списка (по умолчанию 'id')
 	- titleInList: string				-> Ключ подписи в объекте списка (по умолчанию 'title')
-	- countInList: string				-> Ключ счётчика справа (по умолчанию 'count')
-	- presetPath: string				-> Путь к ключу группы внутри элемента списка для авто-пресетов в Toolbar
-	- actions: Object					-> Массовые кнопки в Toolbar: { selectAll: true, clearAll: true, invert: true }
-	- toolbar: Object					-> Дополнительная конфигурация Toolbar
+	- countInList: string				-> Ключ счётчика справа у элементов (по умолчанию 'count')
+	- presetPath: string				-> Путь к ключу группы внутри элемента списка для чипсов пресетов сверху в body
+	- presetCount: boolean				-> Показывать ли счётчик элементов на чипсах пресетов (по умолчанию true)
+	- actions: Object					-> Кнопки в полосе пресетов: { selectAll: true | Object, clearAll: true | Object }
 	- columns: 'auto' | number			-> Число колонок списка (по умолчанию 'auto')
 	- maxHeight: number | string		-> Максимальная высота контейнера списка с прокруткой (например, 220 или '240px')
 	- layout: string					-> Раскладка легенды: 'stacked' (по умолчанию) | 'inline' | 'adaptive'
@@ -839,7 +824,7 @@ export { LabelList };
 	- readOnly: boolean					-> Только просмотр
 
 
-	ПРИМЕР 1 ( Лёгкий фильтр по тегам из pathList без тулбара ):
+	ПРИМЕР 1 ( Лёгкий фильтр по тегам из pathList без панели пресетов ):
 	tagsFilter: {
 		name: 'tagsFilter',
 		type: 'bobber.labelList',
@@ -849,7 +834,7 @@ export { LabelList };
 		columns: 3
 	}
 
-	ПРИМЕР 2 ( Выбор годов по pathList с авто-пресетами десятилетий, счётчиками и maxHeight ):
+	ПРИМЕР 2 ( Выбор годов по pathList с чипсами «Все», пресетами десятилетий, сбросом и maxHeight ):
 	yearsFilter: {
 		name: 'yearsFilter',
 		type: 'bobber.labelList',
@@ -857,15 +842,27 @@ export { LabelList };
 		pathList: 'enums.years',
 		pathData: 'data.years',
 		presetPath: 'decade',
+		presetCount: true,
 		actions: {
 			selectAll: true,
-			clearAll: true,
-			invert: true
+			clearAll: true
 		},
 		maxHeight: 220
 	}
 
-	ПРИМЕР 3 ( Одиночный выбор radio из встроенного плоского списка ):
+	ПРИМЕР 3 ( Пресеты-чипсы без цифр presetCount: false ):
+	rolesFilter: {
+		name: 'rolesFilter',
+		type: 'bobber.labelList',
+		title: 'Права доступа',
+		pathList: 'enums.roles',
+		pathData: 'data.roles',
+		presetPath: 'group',
+		presetCount: false,
+		columns: 2
+	}
+
+	ПРИМЕР 4 ( Одиночный выбор radio из встроенного плоского списка ):
 	sortOrder: {
 		name: 'sortOrder',
 		type: 'bobber.labelList',
@@ -877,5 +874,3 @@ export { LabelList };
 	}
 
 */
-
-

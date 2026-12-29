@@ -3,6 +3,7 @@
 @scope( dialog ){
 
 	--dialog-pad: 2rem;
+	--surface-bg: var(--body-bg);
 
 	:scope{
 
@@ -13,6 +14,11 @@
 		}
 		
 	}
+
+	font-family: var(--body-family);
+    font-size: var(--body-font-size);
+    line-height: var(--body-line-height);
+
 
 	border: none;
 	

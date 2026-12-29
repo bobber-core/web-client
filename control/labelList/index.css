@@ -26,27 +26,123 @@
 
 		}
 
-		> [data-area="toolbar"]{
+		> [data-area="presets"]{
 
-			border-radius: 0;
-			border-bottom: 1px solid var( --control-border-color );
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 5px;
+			padding: 8px;
+			background-color: var( --mist-bg, #f8fafc );
+			
 
-			button[data-role="preset-item"]{
+			> button:is( [data-role="select-all"], [data-role="preset-item"] ){
 
+				display: inline-flex;
+				align-items: center;
+				gap: 6px;
+				padding: 4px 10px;
+				margin: 0;
+				font: inherit;
+				font-size: calc( var( --control-font-size, 14px ) * 0.9 );
+				line-height: 1.3;
+				color: var( --control-color, #334155 );
+				background-color: var( --control-bg-color, #ffffff );
+				border: 1px solid #cbd5e1;
 				border-radius: var( --btn-radius, 4px );
-				background-color: color-mix( in srgb, var( --surface-bg, transparent ), black 6% );
+				white-space: nowrap;
+				cursor: pointer;
+				transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
+
+				&:hover{
+
+					border-color: color-mix( in srgb, var( --primary-bg, #3b82f6 ), transparent 35% );
+					background-color: color-mix( in srgb, var( --primary-bg, #3b82f6 ), var( --control-bg-color, #ffffff ) 94% );
+
+				}
+
+				> span{
+
+					font-size: 11px;
+					padding: 0 5px;
+					border-radius: 10px;
+					flex-shrink: 0;
+					background-color: rgba( 0, 0, 0, 0.06 );
+					color: inherit;
+					opacity: 0.75;
+
+				}
 
 				&.is-partial{
 
-					box-shadow: inset 0 -2px 0 var( --primary-bg, #3b82f6 );
+					border-color: var( --primary-bg, #3b82f6 );
+					color: var( --primary-bg, #3b82f6 );
+
+					> span{
+
+						background-color: color-mix( in srgb, var( --primary-bg, #3b82f6 ), transparent 86% );
+						color: var( --primary-bg, #3b82f6 );
+						opacity: 1;
+
+					}
 
 				}
 
 				&.active{
 
 					background-color: var( --primary-bg, #3b82f6 );
+					border-color: var( --primary-bg, #3b82f6 );
+					color: var( --primary-color, #ffffff );
 
-					color: var( --primary-color, #fff );
+					&:hover{
+
+						background-color: color-mix( in srgb, var( --primary-bg, #3b82f6 ), black 10% );
+						border-color: color-mix( in srgb, var( --primary-bg, #3b82f6 ), black 10% );
+
+					}
+
+					> span{
+
+						background-color: rgba( 255, 255, 255, 0.22 );
+						color: var( --primary-color, #ffffff );
+						opacity: 1;
+
+					}
+
+				}
+
+			}
+
+			> button[data-role="clear-all"]{
+
+				display: inline-flex;
+				align-items: center;
+				justify-content: center;
+				width: 26px;
+				height: 26px;
+				padding: 0;
+				margin: 0;
+				font-size: 16px;
+				line-height: 1;
+				color: var( --control-color, #334155 );
+				background-color: var( --control-bg-color, #ffffff );
+				border: 1px solid #cbd5e1;
+				border-radius: var( --btn-radius, 4px );
+				cursor: pointer;
+				transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+
+				&:hover:not(:disabled){
+
+					border-color: var( --control-border-color-danger, #dc3545 );
+					color: var( --control-border-color-danger, #dc3545 );
+					background-color: color-mix( in srgb, var( --control-border-color-danger, #dc3545 ), var( --control-bg-color, #ffffff ) 94% );
+
+				}
+
+				&:disabled{
+
+					opacity: 0.35;
+					cursor: default;
 
 				}
 
@@ -57,7 +153,8 @@
 		> [data-area="list"]{
 
 			display: grid;
-			grid-template-columns: repeat( var( --label-list-columns, auto-fill ), minmax( 11rem, 1fr ) );
+			grid-template-columns: repeat( var( --label-list-columns, auto-fill ), minmax( 15rem, 1fr ) );
+			align-items: start;
 			gap: 2px 1rem;
 			padding: 6px;
 			overflow-x: hidden;
@@ -86,7 +183,7 @@
 			> button[data-role="label-item"]{
 
 				display: flex;
-				align-items: center;
+				align-items: flex-start;
 				gap: 0.55rem;
 				width: 100%;
 				min-width: 0;
@@ -98,6 +195,7 @@
 				color: inherit;
 				font: inherit;
 				font-size: var( --control-font-size, 14px );
+				line-height: 1.3;
 				text-align: left;
 				cursor: pointer;
 				transition: background-color 0.12s ease;
@@ -118,7 +216,9 @@
 				> i{
 
 					flex-shrink: 0;
+                    translate: 0 3px;
 					font-size: 16px;
+					line-height: 1;
 					opacity: 0.65;
 
 				}
@@ -134,9 +234,8 @@
 
 					flex: 1 1 auto;
 					min-width: 0;
-					overflow: hidden;
-					text-overflow: ellipsis;
-					white-space: nowrap;
+					white-space: normal;
+					word-break: break-word;
 
 				}
 
