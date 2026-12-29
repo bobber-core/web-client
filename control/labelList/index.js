@@ -48,14 +48,6 @@ class LabelList extends BaseControl {
 
 		this.wait.controlReady.incOne();
 
-		if( 'path_data' in prop ) prop.pathData ??= prop.path_data;
-		if( 'path_ref' in prop ) prop.pathRef ??= prop.path_ref;
-		if( 'path_list' in prop ) prop.pathList ??= prop.path_list;
-		if( 'control_type' in prop ) prop.controlType ??= prop.control_type;
-		if( 'value_in_list' in prop ) prop.valueInList ??= prop.value_in_list;
-		if( 'title_in_list' in prop ) prop.titleInList ??= prop.title_in_list;
-		if( 'readonly' in prop ) prop.readOnly ??= prop.readonly;
-
 		prop.controlType ??= 'checkbox'; // 'checkbox' | 'radio'
 		prop.dataAs ??= 'value'; // 'value' | 'title'
 		prop.valueInList ??= 'id';

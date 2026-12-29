@@ -45,6 +45,7 @@
 				&.active{
 
 					background-color: var( --primary-bg, #3b82f6 );
+
 					color: var( --primary-color, #fff );
 
 				}
@@ -103,7 +104,7 @@
 
 				&:hover:not([disabled]){
 
-					background-color: color-mix( in srgb, var( --surface-bg, transparent ), black 6% );
+					background-color: rgba(from var(--control-bg-color-active) r g b / 0.5);
 
 				}
 

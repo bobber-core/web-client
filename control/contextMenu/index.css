@@ -71,9 +71,15 @@
 
 	header{
 
-		display: block;
 		text-align: left;
-		padding: 1rem 1.6rem 0.7rem 1.6rem;
+		
+	}
+
+	header {
+
+		display: flex;
+		align-items: center;
+		padding: 1rem 1.6rem;
 		font-size: 0.9em;
 		font-weight: 600;
 		text-transform: uppercase;
@@ -81,9 +87,17 @@
 		color: var(--light-color);
 		pointer-events: none; /* Чтобы заголовок не реагировал на клики и ховер */
 		user-select: none;
-		min-height: 38px;
 		text-shadow: none;
-		opacity: .7;        
+		opacity: .7;
+		
+		margin-top: .5rem;
+
+		hr + &{
+
+			margin-top: 0rem;
+			
+		}
+		
 	}
 
 	hr{
@@ -108,8 +122,14 @@
 		gap: 1rem;
 		text-align: justify;
 		justify-content: flex-start;
-
 		min-height: 4rem; 
+		margin-inline: 4px;
+		  
+		&:not(:first-child){
+
+			margin-top: 4px;
+			
+		}
 
 		&:hover{
 
