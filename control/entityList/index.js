@@ -17,7 +17,7 @@ import { Dialog } from '/lib/bobber/control/dialog/index.js';
 import { MediaEvents } from '/lib/bobber/utils/mediaEvents.js';
 
 
-import filterSortingStates from '/lib/bobber/control/filterSorting/states.js';
+import filterSortingStates from '/lib/bobber/control/filterSorting/index.js';
 
 import objectMatchHelper from '/lib/bobber/control/filterSorting/objectMatchHelper.js';
 

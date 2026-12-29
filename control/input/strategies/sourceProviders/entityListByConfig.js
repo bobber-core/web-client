@@ -4,8 +4,6 @@
 
 import bobber from '/lib/bobber/bobber.js';
 
-import filterFields from '/lib/bobber/control/filterSorting/filterFields.js';
-
 import { SourceProviderStrategy } from './index.js';
 
 
@@ -21,8 +19,6 @@ class EntityListByConfigSourceProviderStrategy extends SourceProviderStrategy {
 		config.dataAs ??= config.valueInList;
 
 		config.searchFields ??= config.titleInList;
-
-		this.searchFieldList = filterFields.parseList( config.searchFields );
 
     }
 

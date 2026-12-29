@@ -1,5 +1,5 @@
 
-// import filterSortingStates from '/lib/bobber/control/filterSorting/states.js';
+// import filterSortingStates from '/lib/bobber/control/filterSorting/index.js';
 
 import bobber from '/lib/bobber/bobber.js';
 
@@ -17,7 +17,7 @@ import { EventHandlers } from '/lib/bobber/utils/eventHandlers.js';
 
 
 
-import sheet from './states.css' with { type: 'css' };
+import sheet from './index.css' with { type: 'css' };
 
 document.adoptedStyleSheets = [ ...document.adoptedStyleSheets, sheet ];
 
