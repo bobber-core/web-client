@@ -231,8 +231,13 @@ https://raw.githubusercontent.com/bobber-core/web-client/main/control/contextMen
 * EntityList (списки сущностей с фильтрами, сортировкой и шаблонами):
 https://raw.githubusercontent.com/bobber-core/web-client/main/control/entityList/index.js
 
-* FilterSorting (движок фильтрации и сортировки):
-https://raw.githubusercontent.com/bobber-core/web-client/main/control/filterSorting/index.js
+* FilterSorting (движок фильтрации и сортировки: UI-состояния, DSL полей, память и SQLite):
+  * https://raw.githubusercontent.com/bobber-core/web-client/main/control/filterSorting/index.js
+  * https://raw.githubusercontent.com/bobber-core/web-client/main/control/filterSorting/index.css
+  * https://raw.githubusercontent.com/bobber-core/web-client/main/control/filterSorting/filterFields.js
+  * https://raw.githubusercontent.com/bobber-core/web-client/main/control/filterSorting/objectMatchHelper.js
+  * https://raw.githubusercontent.com/bobber-core/web-client/main/control/filterSorting/SQLiteWhereHelper.js
+
 
 * Toaster (уведомления и логгер):
 https://raw.githubusercontent.com/bobber-core/web-client/main/control/toaster/index.js

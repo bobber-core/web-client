@@ -477,4 +477,30 @@ let SQLiteWhereHelper = {
 
 };
 
+
 export default SQLiteWhereHelper;
+
+/*
+	===============================================================================
+	МОДУЛЬ: SQLiteWhereHelper (Генератор параметризованных SQL WHERE для SQLite)
+	===============================================================================
+
+	Назначение:
+	Транслирует конфигурацию фильтров `prop.filters` и пользовательские значения
+	в безопасные параметризованные SQL-условия (`?` + массив `bind`) для SQLite / OPFS,
+	полностью зеркалируя логику `objectMatchHelper`.
+
+	Особенности генерации SQL:
+	- Текстовый поиск (`processor_search`) использует `CUSTOM_LOWER(...) LIKE ?` для регистронезависимого
+	  поиска по кириллице и латинице, разбивая запрос на слова через `AND`.
+	- Для JSON-полей (`flat_array`, `object`, `array_of_objects`) генерирует запросы с `json_each(...)`
+	  и `json_extract(...)`.
+	- Булевы значения в `presetSet` приводятся к `1` / `0` (`sqlValue`).
+
+	Публичные методы:
+	- `getConditions( filter, value, bind )` — возвращает массив SQL-строк условий для одного фильтра
+	  и наполняет переданный массив `bind`.
+	- `getPresetSetCountsQuery( filter, filters, data, tableName )` — формирует агрегирующий SQL-запрос
+	  `SELECT SUM(CASE WHEN ... THEN 1 ELSE 0 END) as [presetId] FROM tableName WHERE ...`
+	  для подсчёта фасетной статистики пресетов с учётом остальных активных фильтров.
+*/

@@ -217,7 +217,7 @@ factories[ 'filter' ] = {
 
 	},
 
-	emitСhange( target, filter, value, context ){
+	emitChange( target, filter, value, context ){
 
 		let { prop, opts } = context;
 
@@ -251,7 +251,7 @@ factories[ 'filterSearch' ] = {
 
 			if( value !== curValue ){
 
-				factories.filter.emitСhange( target, filter, value, context );
+				factories.filter.emitChange( target, filter, value, context );
 
 			}
 
@@ -347,7 +347,7 @@ factories[ 'filterLabelList' ] = {
 
 			let value = valueByPath.get( opts, pathData, [] );
 
-			factories.filter.emitСhange( target, filter, value, context );
+			factories.filter.emitChange( target, filter, value, context );
 
 			dialog.close();
 
@@ -494,7 +494,7 @@ factories[ 'filterPresetSet' ] = {
 
 			let value = valueByPath.get( opts, pathData, [] );
 
-			factories.filter.emitСhange( target, filter, value, context );
+			factories.filter.emitChange( target, filter, value, context );
 
 			dialog.close();
 
@@ -524,7 +524,7 @@ factories[ 'filterPresetSet' ] = {
 
 		*/
 
-		factories.filter.emitСhange( target, filter, value, context );
+		factories.filter.emitChange( target, filter, value, context );
 
 	},
 
@@ -878,7 +878,7 @@ let filterSortingStates = {
 
 	renderFilters( context ){
 
-		let { filters, opts } = context.prop;
+		let { filters } = context.prop;
 
 		for( let filter of filters.items ){
 
@@ -921,3 +921,221 @@ bobber.eventHandlerTypes.register( 'filter-changed', e => { // Изменени�
 
 
 export default filterSortingStates;
+
+
+/* Описание, Примеры, Examples
+
+	=============================================================================
+	МОДУЛЬ: filterSortingStates (Движок фильтрации, модальных диалогов и плашек состояний)
+	=============================================================================
+
+	Назначение:
+	1. Открывает контекстное меню выбора фильтров при клике на кнопку фильтрации (`attach`).
+	2. Показывает модальные окна ввода/выбора значений на базе нативных контролов `bobber` (`bobber.input`, `bobber.labelList`).
+	3. Рендерит активные плашки и интерактивные чипсы состояний в контейнер `` (`renderFilters`).
+	4. Генерирует делегированное событие `entity:filter-changed[entityName]`.
+
+
+	=============================================================================
+	1. Полная конфигурация filters и sorts в prop сущности / списка
+	=============================================================================
+
+	filters: {
+
+		pathData: 'data.todo.filters.states',		// -> Путь в opts, куда записываются выбранные значения фильтров по ключу `filter.key`
+		pathStats: 'data.todo.filters.stats',		// -> Путь в opts с фасетными счётчиками для `presetSet` (формат: `{ [filterKey]: { [presetId]: count } }`)
+
+		items: [
+
+			// -----------------------------------------------------------------
+			// Вариант 1.1: Текстовый поиск (type: 'search')
+			// Открывает Dialog.prompt со строковым полем ввода.
+			// Слова, разделённые пробелом, ищутся по логике AND; разные поля в `fields` — по OR.
+			// -----------------------------------------------------------------
+			{
+				key: 'search',						// -> Уникальный ключ фильтра (имя свойства в `pathData`)
+				title: 'Поиск по тексту',			// -> Заголовок пункта меню и модального окна
+				badge: 'Поиск',						// -> Подпись на плашке активного фильтра в `.entity-states`
+				icon: 'bi-search',					// -> Иконка в меню выбора фильтров
+				type: 'search',						// -> Тип фильтра
+				fields: 'title, tasks[{title}]',	// -> Поля поиска (поддерживает DSL: `col`, `arr[]`, `obj{k}`, `arr[{k}]`)
+				ifFilled: true						// -> Не применять фильтр, если значение пустое (`''`, `null`, `[]`)
+			},
+
+			// -----------------------------------------------------------------
+			// Вариант 1.2: Выбор из справочника / списка (type: 'labelList')
+			// Открывает модальный Dialog с `bobber.labelList` и `ControlContextIsolator`.
+			// -----------------------------------------------------------------
+			{
+				key: 'tags',
+				title: 'Фильтр по тегам',
+				badge: 'Теги',
+				icon: 'bi-tags',
+				type: 'labelList',					// -> Тип фильтра: множественный или одиночный выбор из списка
+				controlType: 'checkbox',			// -> Варианты: 'checkbox' | 'radio'. default: 'checkbox'
+				comparison: '=',					// -> Оператор сравнения: '=' | '!=' | '<' | '>' | '<=' | '>='. default: '='
+				fields: 'tags[]',					// -> Поле сущности (здесь плоский массив строк/чисел)
+				pathList: 'enums.tags',				// -> Путь к справочнику элементов `{ id, title, ... }` в opts
+				dataAs: 'title',					// -> Что писать в значение фильтра: 'value' (id) | 'title'. default: 'value'
+				presetPath: undefined,				// -> Необязательное поле группировки пресетов внутри `bobber.labelList`
+				presetCount: true,					// -> Показывать счётчики на чипсах пресетов в модалке. default: true
+				actions: {							// -> Кнопки массовых действий в модалке
+					selectAll: true,
+					clearAll: true
+				},
+				columns: 'auto',					// -> Количество колонок списка в модалке. default: 'auto'
+				maxHeight: undefined,				// -> Максимальная высота списка в px (включает скролл)
+				ifFilled: true
+			},
+
+			// -----------------------------------------------------------------
+			// Вариант 1.3: Набор пресетов со сложными условиями (type: 'presetSet')
+			// Поддерживает декларативные правила `AND` / `OR`, инлайн-чипсы и фасетные счётчики.
+			// -----------------------------------------------------------------
+			{
+				key: 'status',
+				title: 'Статусы проекта',
+				badge: 'Статусы',
+				icon: 'bi-list-check',
+				type: 'presetSet',					// -> Тип фильтра: набор пресетов с правилами `set`
+				controlType: 'checkbox',			// -> Варианты: 'checkbox' | 'radio'. default: 'checkbox'
+				useChips: 'selected',				// -> Режим чипсов в `.entity-states`: 'all' (все) | 'selected' (выбранные и с > 0 совпадений) | false (текстом)
+				columns: 1,							// -> Количество колонок в диалоге. default: 1
+				list: [
+					{
+						id: 'new',					// -> Идентификатор пресета (сохраняется в `pathData`)
+						title: 'Новый',				// -> Отображаемое название пресета
+						set: {						// -> Плоский объект: все условия объединяются через AND
+							isStarted: false,
+							isCompleted: false,
+							isStopped: false
+						}
+					},
+					{
+						id: 'work',
+						title: 'В работе',
+						set: [						// -> Массив условий (по умолчанию AND; `{ _isGroup: 'OR' }` переключает группу в OR)
+							[
+								{ _isGroup: 'OR' },
+								{ isStarted: true },
+								[ 'progress', '>', 0 ]	// -> Тройка `[ поле, оператор, значение ]`
+							],
+							{ isCompleted: false },
+							[ 'isStopped', '!=', 1 ]
+						]
+					},
+					{
+						id: 'success',
+						title: 'Завершен успешно',
+						set: { isCompleted: true, hasProblem: false }
+					}
+				],
+				ifFilled: true
+			}
+
+		]
+
+	},
+
+	sorts: {
+		default: 'name',							// -> Ключ сортировки по умолчанию
+		pathData: 'data.todo.sorts',				// -> Путь в opts для хранения текущей сортировки
+		items: [
+			{
+				key: 'name',
+				title: 'По наименованию',
+				icon: 'bi-sort-down-alt',
+				fields: 'title, '
+			},
+			{
+				key: 'prty',
+				title: 'По приоритету',
+				icon: 'bi-sort-down-alt',
+				fields: 'priority, '
+			}
+		]
+	}
+
+
+	=============================================================================
+	2. Подключение UI-оркестратора к кнопке и секции состояний
+	=============================================================================
+
+	import filterSortingStates from '/lib/bobber/control/filterSorting/index.js';
+
+	let button = toolbar.querySelector( 'button[name="projects-filtsort"]' );
+	let section = container.querySelector( ':scope > .entity-states' );
+
+	let context = { section, prop, opts };
+
+	// 1. Привязываем открытие меню фильтров к кнопке
+	filterSortingStates.attach( button, context );
+
+	// 2. Отрисовываем плашки активных фильтров (например, после гидратации UI-стейтов)
+	filterSortingStates.renderFilters( context );
+
+	// 3. Подписываемся на событие изменения фильтров на корневом [data-entity]
+	handlers.entity( 'todo-list', 'filter-changed', ( entity, ctx ) => {
+
+		let { filter, value } = ctx.originalEvent.detail;
+
+		// Обновляем список и сохраняем состояние фильтров
+		refreshList();
+
+	}, this, scopeNameClass );
+
+
+	=============================================================================
+	3. Фильтрация списка в памяти (objectMatchHelper)
+	=============================================================================
+
+	import objectMatchHelper from '/lib/bobber/control/filterSorting/objectMatchHelper.js';
+
+	// Проверка одного объекта на соответствие всем активным фильтрам
+	let visibleItems = allItems.filter( item => {
+		return objectMatchHelper.isFilterListMatch( prop.filters, opts, item );
+	});
+
+	// Пересчёт фасетных счётчиков для пресетов (presetSet)
+	let stats = {};
+	for( let filter of prop.filters.items ){
+		let facet = objectMatchHelper.getStatsFilterFacets( filter, prop.filters, opts, allItems );
+		if( facet ) stats[ filter.key ] = facet;
+	}
+	valueByPath.set( opts, prop.filters.pathStats, stats );
+
+
+	=============================================================================
+	4. Генерация SQL WHERE для SQLite / OPFS (SQLiteWhereHelper)
+	=============================================================================
+
+	import SQLiteWhereHelper from '/lib/bobber/control/filterSorting/SQLiteWhereHelper.js';
+
+	let whereParts = [];
+	let bind = [];
+
+	for( let filter of prop.filters.items ){
+
+		let pathData = `${prop.filters.pathData}.${filter.key}`;
+		let value = valueByPath.get( opts, pathData, '' );
+
+		let conditions = SQLiteWhereHelper.getConditions( filter, value, bind );
+		if( conditions.length ){
+			whereParts.push( ...conditions );
+		}
+
+	}
+
+	let whereSql = whereParts.length ? `WHERE ${whereParts.join( ' AND ' )}` : '';
+	let sql = `SELECT * FROM projects ${whereSql}`;
+
+	// Генерация запроса для подсчёта фасетной статистики пресетов в SQLite
+	let presetFilter = prop.filters.items.find( f => f.type === 'presetSet' );
+	let { query, bind: countBind } = SQLiteWhereHelper.getPresetSetCountsQuery(
+		presetFilter,
+		prop.filters,
+		opts,
+		'projects'
+	);
+
+*/

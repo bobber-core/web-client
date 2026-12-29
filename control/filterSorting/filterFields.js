@@ -118,10 +118,37 @@ let filterFields = {
 		return  value === undefined || 
 				value === null || 
 				value === '' || 
-				( Array.isArray( value ) && value .length === 0 );
+				( Array.isArray( value ) && value.length === 0 );
 
 	}
 
 }
 
 export default filterFields;
+
+/*
+	===============================================================================
+	МОДУЛЬ: filterFields (Парсер DSL-путей полей для фильтрации)
+	===============================================================================
+
+	Назначение:
+	Разбирает строковое описание полей `filter.fields` в структурированные токены,
+	одинаково используемые как для фильтрации массивов в памяти (`objectMatchHelper`),
+	так и для генерации SQL-условий (`SQLiteWhereHelper`).
+
+	Поддерживаемый синтаксис `fields`:
+	- `title`                 -> `{ column: 'title', structure: 'column', keys: [] }` (обычное поле / колонка)
+	- `tags[]`                -> `{ column: 'tags', structure: 'flat_array', keys: [] }` (плоский JSON-массив примитивов)
+	- `status{ id, code }`    -> `{ column: 'status', structure: 'object', keys: ['id', 'code'] }` (ключи внутри JSON-объекта)
+	- `status{}`              -> `{ column: 'status', structure: 'object', keys: [] }` (все значения JSON-объекта)
+	- `tasks[{ title, desc }]`-> `{ column: 'tasks', structure: 'array_of_objects', keys: ['title', 'desc'] }` (ключи внутри элементов массива объектов)
+	- `tasks[{}]`             -> `{ column: 'tasks', structure: 'array_of_objects', keys: [] }` (все поля элементов массива объектов)
+	- Несколько полей перечисляются через запятую с учётом вложенности скобок:
+	  `fields: 'title, tasks[{title, desc}], tags[]'`
+
+	Публичные методы:
+	- `parseList( fields )`  — разбивает строку `fields` на массив отдельных выражений верхнего уровня.
+	- `parseToken( fieldStr )` — разбирает одно выражение в объект `{ column, structure, keys }`.
+	- `isEmpty( value )`     — проверяет пустое значение фильтра (`undefined`, `null`, `''`, `[]`).
+
+*/
