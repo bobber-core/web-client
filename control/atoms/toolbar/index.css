@@ -70,6 +70,99 @@
 
 	}
 
+	> [data-area="search"]{
+
+		display: inline-flex;
+		align-items: center;
+		flex-shrink: 0;
+
+		&.is-expanded{
+
+			width: clamp( 160px, 24vw, 260px );
+			flex-shrink: 1;
+			/*min-width: 120px;*/
+			translate: 0 1px;
+
+		}
+
+		> button{
+
+			font-size: var( --btn-font-size, 14px );
+			padding: 6px 8px !important;
+			border: none;
+			background: transparent;
+			color: var( --control-color, currentColor );
+			transition: none;
+
+			&:hover{
+
+				background-color: color-mix( in srgb, var( --surface-bg ), black 10% );
+
+			}
+
+			&.hidden{
+
+				display: none;
+
+			}
+
+		}
+
+		> [data-control]{
+
+			width: 100%;
+			min-width: 0;
+			margin: 0;
+			padding: 0;
+			border: none;
+			box-shadow: none;
+			background: transparent;
+
+			[data-area="field-group"]{
+
+				padding: 0;
+				background-color: var( --control-bg-color, #fff );
+
+				> button:first-child{
+
+					padding: 4px 8px;
+					border-right: none;
+
+					> i{
+
+						font-size: 12px;
+
+					}
+
+				}
+
+				> button[data-role="clear"]{
+
+					padding: 4px 8px 4px 2px;
+					margin-bottom: 0;
+
+				}
+
+				> [data-area="field"] > *{
+
+					padding: 3px 6px 3px 0;
+					background-color: transparent;
+
+				}
+
+			}
+
+		}
+
+		&.is-overflowed,
+		&.hidden{
+
+			display: none;
+
+		}
+
+	}
+
 	> button{
 
 

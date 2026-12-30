@@ -62,7 +62,12 @@
 		display: contents;
 	}
 
-	[data-area="tbody"]:empty{
+	[data-area="tr"].is-filtered-out{
+		display: none;
+	}
+
+	[data-area="tbody"]:empty,
+	[data-area="tbody"].is-empty-search{
 		display: flex;
 		grid-column: 1 / -1;
 		align-items: center;

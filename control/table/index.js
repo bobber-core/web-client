@@ -101,6 +101,53 @@ function applyCellMaxHeight( node, maxCellHeight ){
 }
 
 
+const TABLE_TOOLBAR_PRESETS = Object.freeze({
+
+	columnSettings: {
+		type: 'button',
+		role: 'column-settings',
+		icon: 'bi-sliders',
+		title: 'Настройка колонок',
+		placement: 'menu'
+	}
+
+});
+
+function resolveTableToolbar( rawToolbar ){
+
+	if( !core.isObject( rawToolbar ) ) return {};
+
+	let toolbarConfig = { ...rawToolbar };
+
+	if( core.isObject( toolbarConfig.items ) ){
+
+		let nextItems = {};
+
+		for( let [ key, val ] of Object.entries( toolbarConfig.items ) ){
+
+			let preset = TABLE_TOOLBAR_PRESETS[ key ];
+
+			if( preset && val ){
+
+				nextItems[ key ] = core.isObject( val ) ? { ...preset, ...val } : { ...preset };
+
+			} else {
+
+				nextItems[ key ] = val;
+
+			}
+
+		}
+
+		toolbarConfig.items = nextItems;
+
+	}
+
+	return toolbarConfig;
+
+}
+
+
 
 class TableColumnLayout {
 
@@ -507,6 +554,8 @@ class TableRenderer {
 
 		});
 
+		this.applySearchFilter();
+
 	}
 
 	buildRowNode( rowData, rowIndex ){
@@ -621,6 +670,53 @@ class TableRenderer {
 			}
 
 		});
+
+	}
+
+	applySearchFilter(){
+
+		let { hub } = this;
+		let { tbody } = hub.nodes;
+		if( !tbody ) return;
+
+		let query = hub.searchQuery;
+		let trList = Array.from( tbody.children );
+		let visibleCount = 0;
+
+		for( let tr of trList ){
+
+			if( !query ){
+
+				tr.classList.remove( 'is-filtered-out' );
+				visibleCount++;
+				continue;
+
+			}
+
+			let labels = tr.querySelectorAll( ':scope > [data-area="td"]:not(.is-action-cell) > label' );
+			let matched = false;
+
+			for( let label of labels ){
+
+				if( label.textContent.toLowerCase().includes( query ) ){
+
+					matched = true;
+					break;
+
+				}
+
+			}
+
+			tr.classList.toggle( 'is-filtered-out', !matched );
+
+			if( matched ) visibleCount++;
+
+		}
+
+		let isEmptySearch = Boolean( query ) && trList.length > 0 && visibleCount === 0;
+
+		tbody.classList.toggle( 'is-empty-search', isEmptySearch );
+		tbody.dataset.emptyText = isEmptySearch ? hub.prop.emptySearchText : hub.prop.emptyText;
 
 	}
 
@@ -833,6 +929,8 @@ class Table extends BaseControl {
 
 	actionMode = '';
 
+	searchQuery = '';
+
 	#lastPointerDownEvent = null;
 
 	constructor( prop, opts, parent ){
@@ -849,6 +947,7 @@ class Table extends BaseControl {
 		prop.showLegend ??= true;
 		prop.pathData ??= prop.name;
 		prop.emptyText ??= 'Добавьте строки в таблицу';
+		prop.emptySearchText ??= 'Ничего не найдено';
 
 		this.actionMode = '';
 
@@ -880,13 +979,7 @@ class Table extends BaseControl {
 						}
 					}
 				},
-				columnSettings: {
-					type: 'button',
-					role: 'column-settings',
-					icon: 'bi-sliders',
-					title: 'Настройка колонок',
-					placement: 'menu'
-				}
+				columnSettings: true
 			}
 		};
 
@@ -898,7 +991,8 @@ class Table extends BaseControl {
 		this.columnLayout = new TableColumnLayout( this );
 		this.columnLayout.applyColumnsConfig();
 
-		this.toolbar = new Toolbar( this, prop.toolbar );
+		this.toolbar = new Toolbar( this, resolveTableToolbar( prop.toolbar ), this.opts );
+
 
 		this.renderer = new TableRenderer( this );
 
@@ -1080,6 +1174,8 @@ class Table extends BaseControl {
 			})
 
 		);
+
+		this.renderer.applySearchFilter();
 
 	}
 
@@ -1333,6 +1429,14 @@ class Table extends BaseControl {
 
 		}, this, scopeNameClass );
 
+
+		this.toolbar?.onSearch( handlers, value => {
+
+			this.setSearchQuery( value )
+
+		}, this, scopeNameClass );
+
+
 	}
 
 	addRow( initialRow = {} ){
@@ -1387,7 +1491,11 @@ class Table extends BaseControl {
 		if( index !== -1 ) this.dataValue.splice( index, 1 );
 
 		tr.remove();
+
+		this.renderer.applySearchFilter();
+
 		this.renderer.refreshAutoIncrement();
+
 		this.emitDataChanged( 'deleteRow' );
 
 	}
@@ -1414,6 +1522,19 @@ class Table extends BaseControl {
 		let nextMode = this.actionMode !== mode ? mode : '';
 
 		this.setActionMode( nextMode );
+
+	}
+
+	setSearchQuery( query = '' ){
+
+		let nextQuery = String( query ?? '' ).trim().toLowerCase();
+
+		if( this.searchQuery === nextQuery ) return;
+
+		this.searchQuery = nextQuery;
+
+		this.cellEditor.close();
+		this.renderer.applySearchFilter();
 
 	}
 
@@ -1610,9 +1731,16 @@ class Table extends BaseControl {
 
 		}
 
-		applyCallbacks.push( () => this.setDataValue( clonedRows, true ) );
+		applyCallbacks.push( () => {
+
+			this.toolbar?.switchOpts?.( newOpts );
+
+			this.setDataValue( clonedRows, true );
+
+		});
 
 		super.switchOpts( newOpts, withDependencies, applyCallbacks );
+
 
 	}
 
@@ -1627,8 +1755,6 @@ class Table extends BaseControl {
 		super.disconnect();
 
 	}
-
-
 
 }
 
@@ -1659,6 +1785,7 @@ export { Table };
 	- readOnly: boolean					-> Запрет редактирования, добавления и удаления
 	- maxCellHeight: number				-> Максимальная высота ячеек в строках (1, 2, 3...); включает перенос строк вместо «...»
 	- emptyText: string					-> Текст пустой таблицы (по умолчанию 'Добавьте строки в таблицу')
+	- emptySearchText: string			-> Текст заглушки при отсутствии совпадений в поиске (по умолчанию 'Ничего не найдено')
 
 	- toolbar: Object								-> Конфигурация адаптивного Toolbar (по умолчанию { items: { add: true, divider: true, actionMode: { type: 'toggleButtons', ... } } }):
 	    - name: string								-> Имя тулбара для пути хранения в localStorage (по умолчанию 'toolbar')
@@ -1666,6 +1793,7 @@ export { Table };
 	    - items: Object								-> Словарь элементов тулбара:
 	        - add: boolean | Object					-> Кнопка добавления строки (placement: 'main')
 	        - divider: true | { type: 'divider' }	-> Разделитель (<hr>), прижимающий следующие элементы к правому краю
+	        - search: boolean | Object				-> Поле поиска в тулбаре (по умолчанию mode: 'expand'; фильтрует строки таблицы по содержимому ячеек)
 			- columnSettings: boolean | Object		-> Кнопка открытия диалога настройки видимости, порядка и заголовков колонок через (сохраняется в uiLocalStateManager)
 	        - <key>: Object							-> Одиночная кнопка (placement: 'main'|'auto'|'menu', layout: 'link'|'icon')
 	        - <groupKey>: Object					-> Группа переключателей (type: 'toggleButtons'|'radio'|'checkbox', allowEmpty, title, itemsAttr, items)

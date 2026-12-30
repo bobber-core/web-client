@@ -8,6 +8,10 @@ import controlCore from '/lib/bobber/control/controlCore.js';
 
 import { ContextMenu } from '/lib/bobber/control/contextMenu/index.js';
 
+import { Input } from '/lib/bobber/control/input/index.js';
+
+import valueByPath from '/lib/bobber/utils/valueByPath.js';
+
 import { uiLocalStateManager } from '/lib/bobber/service/uiLocalStateManager.js';
 
 
@@ -18,6 +22,9 @@ document.adoptedStyleSheets = [ ...document.adoptedStyleSheets, sheet ];
 
 
 "use strict";
+
+
+let scopeNameClass = 'Toolbar';
 
 
 const BUTTON_PRESETS = Object.freeze( {
@@ -127,6 +134,26 @@ const BUTTON_PRESETS = Object.freeze( {
 		tooltip: 'Настройки',
 
 		placement: 'auto'
+
+	},
+
+	search: {
+
+		type: 'search',
+
+		role: 'search',
+
+		icon: 'bi-search',
+
+		title: 'Поиск',
+
+		tooltip: 'Поиск',
+
+		placeholder: 'Поиск...',
+
+		mode: 'expand',
+
+		placement: 'main'
 
 	}
 
@@ -251,12 +278,319 @@ class ToolbarRegistry {
 
 }
 
+class ToolbarSearch {
+
+	constructor( hub ){
+
+		this.hub = hub;
+
+	}
+
+	#getOpts( entry )
+	{
+
+		if( entry.pathData ){
+
+			return this.hub.opts;
+
+		}
+
+		entry.localOpts ??= {
+			[ entry.name ]: entry.value ?? ''
+		};
+
+		return entry.localOpts;
+
+	}
+
+	getValue( entry ){
+
+		let opts = this.#getOpts( entry );
+
+		let path = entry.pathData || entry.name;
+
+		return String( valueByPath.get( opts, path, '' ) ?? '' );
+
+	}
+
+	#syncValue( entry, value )
+	{
+
+		let val = String( value ?? '' ).trim();
+
+		entry.value = val;
+
+		if( entry.rawConfig ){
+
+			entry.rawConfig.value = val;
+
+		}
+
+		return val;
+
+	}
+
+	buildNode( entry ){
+
+		let { owner } = this.hub;
+
+		let wrap = controlCore.buildControlArea( 'search', 'div', owner );
+
+		entry.node = wrap;
+
+		if( entry.mode === 'button' ){
+
+			let btn = this.hub.buildButtonNode( entry );
+
+			entry.buttonNode = btn;
+
+			entry.node = btn;
+
+			return btn;
+
+		}
+
+		let initialVal = this.getValue( entry );
+
+		if( entry.mode === 'input' ){
+
+			wrap.classList.add( 'is-expanded' );
+
+			this.mountInput( entry, false );
+
+			return wrap;
+
+		}
+
+		let btnConfig = {
+			...entry,
+			type: 'button',
+			layout: entry.layout ?? 'icon',
+			title: entry.layout === 'link' ? entry.title : ''
+		};
+
+		let btn = entry.buttonNode = controlCore.buildControlButton( btnConfig, owner );
+
+		wrap.append( btn );
+
+		if( initialVal !== '' ){
+
+			btn.classList.add( 'hidden' );
+
+			wrap.classList.add( 'is-expanded' );
+
+			this.mountInput( entry, false );
+
+		}
+
+		return wrap;
+
+	}
+
+	mountInput( entry, autoFocus = false ){
+
+		if( entry.inputControl ) return entry.inputControl;
+
+		let { owner, nodes } = this.hub;
+
+		let searchOpts = this.#getOpts( entry );
+
+		let pathData = entry.pathData || entry.name;
+
+		let inputProp = {
+			name: entry.name,
+			type: 'bobber.input',
+			placeholder: entry.placeholder,
+			icon: entry.icon,
+			buttons: { clear: true },
+			layout: 'stacked',
+			showLegend: false,
+			readOnly: Boolean( owner?.prop?.readOnly ),
+			pathData
+		};
+
+		let inputControl = new Input( inputProp, searchOpts, owner );
+
+		let inputNode = inputControl.getContainer();
+
+		entry.inputControl = inputControl;
+
+		entry.inputContainer = inputNode;
+
+		entry.node.append( inputNode );
+
+		let handlers = owner?.getParentEventHandlers?.( nodes.toolbar );
+
+		if( handlers ){
+
+			handlers.control( entry.name, 'data-changed', ( el, ctx ) => {
+
+				let detail = ctx.originalEvent?.detail;
+
+				if( detail?.control !== entry.inputControl ) return;
+
+				let val = this.#syncValue( entry, detail.finalValue );
+
+				if( entry.mode === 'expand' && val === '' && !entry.inputControl.isEditing() ){
+
+					core.queueMacrotask( () => {
+
+						if( !entry.inputControl || entry.inputControl.isEditing() ) return;
+
+						if( this.getValue( entry ) === '' ){
+
+							this.collapse( entry );
+
+						}
+
+					});
+
+				}
+
+			}, inputControl, scopeNameClass );
+
+			handlers.control( entry.name, 'focusout', ( el, ctx ) => {
+
+				if( el !== inputNode || entry.mode !== 'expand' ) return;
+
+				let { relatedTarget } = ctx.originalEvent;
+
+				if( relatedTarget && inputNode.contains( relatedTarget ) ) return;
+
+				core.queueMacrotask( () => {
+
+					if( !entry.inputControl || entry.inputControl.isEditing() ) return;
+
+					if( this.getValue( entry ) === '' ){
+
+						this.collapse( entry );
+
+					}
+
+				}, 30 );
+
+			}, inputControl, scopeNameClass );
+
+		}
+
+		if( autoFocus ){
+
+			core.queueMacrotask( () => inputControl.focus() );
+
+		}
+
+		return inputControl;
+
+	}
+
+	expand( entry ){
+
+		if( entry?.type !== 'search' || entry.mode !== 'expand' || entry.inputControl ) return false;
+
+		entry.buttonNode?.classList.add( 'hidden' );
+
+		entry.node.classList.add( 'is-expanded' );
+
+		this.mountInput( entry, true );
+
+		this.hub.recalculateLayout();
+
+		return true;
+
+	}
+
+	collapse( entry ){
+
+		if( entry.mode !== 'expand' || !entry.inputControl ) return;
+
+		entry.inputControl.disconnect();
+
+		entry.inputControl = null;
+
+		entry.inputContainer?.remove();
+
+		entry.inputContainer = null;
+
+		entry.node.classList.remove( 'is-expanded' );
+
+		entry.buttonNode?.classList.remove( 'hidden' );
+
+		this.hub.recalculateLayout();
+
+	}
+
+	switchOpts( newOpts ){
+
+		for( let entry of this.hub.entries ){
+
+			if( entry.type !== 'search' ) continue;
+
+			if( entry.pathData && entry.inputControl ){
+
+				entry.inputControl.switchOpts?.( newOpts, false );
+
+			}
+
+		}
+
+	}
+
+	onSearch( handlers, callback, owner = this.hub.owner, scope = scopeNameClass ){
+
+		if( !handlers || typeof callback !== 'function' ) return false;
+
+		let searchEntries = this.hub.entries.filter( e => e.type === 'search' && e.mode !== 'button' );
+
+		if( !searchEntries.length ) return false;
+
+		for( let entry of searchEntries ){
+
+			handlers.control( entry.name, 'data-changed', ( el, ctx ) => {
+
+				if( !this.hub.nodes.toolbar?.contains( el ) ) return;
+
+				let detail = ctx.originalEvent?.detail;
+				if( !detail ) return;
+
+				ctx.stop();
+				callback( detail.finalValue ?? '', detail, ctx );
+
+			}, owner, scope );
+
+		}
+
+		return true;
+
+	}
+
+	disconnect(){
+
+		for( let entry of this.hub.entries ){
+
+			if( entry.type !== 'search' ) continue;
+
+			entry.inputControl?.disconnect?.();
+
+			entry.inputControl = null;
+
+			entry.inputContainer = null;
+
+		}
+
+	}
+
+}
+
 
 class Toolbar {
 
 	owner = null;
 
 	config = {};
+
+	opts = {};
+
+	search = null;
 
 	entries = [];
 
@@ -292,11 +626,13 @@ class Toolbar {
 
 	}
 
-	constructor( owner, config = {} ){
+	constructor( owner, config = {}, opts = null  ){
 
 		this.owner = owner;
 
 		this.config = core.isObject( config ) ? config : {};
+
+		this.opts = opts ?? owner?.opts ?? {};
 
 	}
 
@@ -397,7 +733,7 @@ class Toolbar {
 
 			};
 
-		}
+		}  else
 
 		if( entryType === 'label' ){
 
@@ -416,6 +752,42 @@ class Toolbar {
 			labelItem.overflowed = false;
 
 			return labelItem;
+
+		} else
+
+		if( entryType === 'search' ){
+
+			let item = { ...preset, ...itemsAttr, ...custom };
+
+			item.key = key;
+
+			item.type = 'search';
+
+			item.name ??= key;
+
+			item.role ??= key;
+
+			item.mode ??= 'expand';
+
+			item.placement ??= 'main';
+
+			item.placeholder ??= 'Поиск...';
+
+			item.value ??= '';
+
+			item.rawConfig = core.isObject( rawVal ) ? rawVal : null;
+
+			item.inputControl = null;
+
+			item.node = null;
+
+			item.buttonNode = null;
+
+			item.inputContainer = null;
+
+			item.overflowed = false;
+
+			return item;
 
 		}
 
@@ -576,7 +948,7 @@ class Toolbar {
 
 	}
 
-	#buildButtonNode( entry )
+	buildButtonNode( entry )
 	{
 
 		let config = {
@@ -690,9 +1062,24 @@ class Toolbar {
 
 			}
 
+			if( entry.type === 'search' ){
+
+				if( entry.placement === 'menu' ) continue;
+
+				this.search ??= new ToolbarSearch( this );
+
+				let searchNode = this.search.buildNode( entry );
+
+				toolbar.append( searchNode );
+
+				continue;
+
+			}
+
 			if( entry.placement === 'menu' ) continue;
 
-			let btnNode = this.#buildButtonNode( entry );
+
+			let btnNode = this.buildButtonNode( entry );
 
 			toolbar.append( btnNode );
 
@@ -726,7 +1113,9 @@ class Toolbar {
 
 	handleButtonClick( btn, originalEvent = null ){
 
-		let entry = this.entries.find( item => item.node === btn );
+		let entry = this.entries.find( item => item.node === btn || item.buttonNode === btn );
+
+		if( this.search?.expand( entry ) ) return;
 
 		if( entry?.group ){
 
@@ -735,6 +1124,7 @@ class Toolbar {
 		}
 
 	}
+
 
 	#handleEntryActivate( entry, originalEvent = null )
 	{
@@ -1128,6 +1518,11 @@ class Toolbar {
 
 	}
 
+	onSearch( handlers, callback, owner = this.owner, scope = scopeNameClass ){
+
+		return this.search?.onSearch( handlers, callback, owner, scope ) ?? false;
+
+	}
 
 	setBadge( target, value ){
 
@@ -1279,9 +1674,18 @@ class Toolbar {
 
 	}
 
+
+
+
+
 	disconnect(){
 
 		this.closeMoreMenu();
+
+		this.search?.disconnect();
+		
+		this.search = null;
+
 
 		if( this.nodes.toolbar ){
 
@@ -1289,7 +1693,9 @@ class Toolbar {
 
 		}
 
+
 		this.entries = [];
+
 
 		this.groups.clear();
 
@@ -1322,6 +1728,12 @@ export { Toolbar };
 	margin-inline-end: auto. При нехватке ширины кнопки с placement: 'auto'
 	уходят в выпадающее меню (⋮) справа налево.
 
+	СИГНАТУРА КОНСТРУКТОРА:
+	new Toolbar( owner, config, opts )
+	- owner: BaseControl | Object	-> Контрол-владелец панели (для иерархии событий и путей localStorage)
+	- config: Object				-> Декларативная конфигурация тулбара (name, persist, className, itemsAttr, items)
+	- opts: Object					-> Контекст данных контрола (если не передан, берётся из owner.opts)
+
 	Использует единый глобальный реестр слушателей ToolbarRegistry (один
 	ResizeObserver и один делегированный click на документ с автоочисткой
 	при удалении последнего тулбара со страницы; для ручного удаления доступен
@@ -1337,6 +1749,13 @@ export { Toolbar };
 	- Отключить сохранение для конкретного тулбара можно через persist: false
 	  (также отключается автоматически при owner.prop.readOnly === true).
 
+	ПУБЛИЧНЫЕ МЕТОДЫ TOOLBAR:
+	- toolbar.onSearch( handlers, callback, owner, scope ) -> Подписывает владельца на изменение строки поиска (если элемент search отсутствует в конфиге тулбара — безопасно игнорируется и возвращает false):
+	    - handlers: EventHandlers	-> Экземпляр шины событий владельца (this.eventHandlers)
+	    - callback: Function		-> Обработчик ( value, detail, ctx ) => { ... }
+	    - owner: Object				-> Контрол-владелец подписки (для автоочистки при disconnect)
+	    - scope: string				-> Имя скоупа обработчика (например, 'Table')
+
 	СВОЙСТВА КОНФИГУРАЦИИ TOOLBAR:
 	- name: string					-> Имя тулбара в пути хранения (по умолчанию 'toolbar')
 	- persist: boolean				-> Сохранять состояния переключателей в localStorage (по умолчанию true)
@@ -1344,6 +1763,13 @@ export { Toolbar };
 	- itemsAttr: Object				-> Общие атрибуты для элементов в items
 	- items: Object					-> Словарь элементов панели (type обязателен для всех не-пресетов):
 	    - divider: true | { type: 'divider' } -> Разделитель (<hr>), прижимающий следующие элементы вправо
+	    - search: true | Object		-> Поле поиска (ToolbarSearch на базе bobber.input, эмитит стандартный control:data-changed[name]):
+	        - type: 'search'		-> Наследуется из пресета search
+	        - name: string			-> Имя инпута для подписки handlers.control( name, 'data-changed', ... ) (по умолчанию 'search')
+	        - mode: 'expand'|'input'|'button' -> 'expand' (кнопка лупы, раскрывающая инпут при клике; по умолчанию), 'input' (сразу смонтированный инпут), 'button' (только кнопка для кастомного диалога)
+	        - placeholder: string	-> Подсказка в поле ввода (по умолчанию 'Поиск...')
+	        - pathData: string		-> Путь в opts для сохранения строки поиска (если не указан, хранится в prop/конфиге элемента)
+	        - placement: 'main'|'auto'|'menu' -> Режим размещения (по умолчанию 'main')
 	    - <labelKey>: Object		-> Текстовая метка / заголовок ([data-area="label"]):
 	        - type: 'label'			-> Обязательный тип для метки
 	        - name: string			-> Имя метки (по умолчанию совпадает с ключом)
@@ -1373,7 +1799,7 @@ export { Toolbar };
 
 
 	======================================================================
-	ПРИМЕР 1 ( смешанный тулбар таблицы с разделителем ):
+	ПРИМЕР 1 ( смешанный тулбар таблицы с поиском и разделителем ):
 
 	let toolbar = new Toolbar( this, {
 
@@ -1392,6 +1818,8 @@ export { Toolbar };
 			},
 
 			divider: true,
+
+			search: true,
 
 			export: {
 				type: 'button',
@@ -1446,7 +1874,7 @@ export { Toolbar };
 
 		}
 
-	});
+	}, this.opts );
 
 	======================================================================
 	ПРИМЕР 2 ( тулбар вложенного списка внутри элемента EntityList с изоляцией по ID ):
@@ -1466,12 +1894,10 @@ export { Toolbar };
 
 			divider: true,
 
-			filtsort:{
-				type: 'button', 
-				name: 'tasks-filtsort',
-				icon: 'bi-filter',
-				title: 'Фильтры',
-				placement: 'auto'
+			search: {
+				mode: 'input',
+				placeholder: 'Найти задачу...',
+				pathData: `data.search[${project.id}]`
 			},
 
 			listMode:{
@@ -1516,6 +1942,6 @@ export { Toolbar };
 
 		}
 
-	});
+	}, this.opts );
 
 */
