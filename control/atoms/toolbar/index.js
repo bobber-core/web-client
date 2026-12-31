@@ -27,7 +27,7 @@ document.adoptedStyleSheets = [ ...document.adoptedStyleSheets, sheet ];
 let scopeNameClass = 'Toolbar';
 
 
-const BUTTON_PRESETS = Object.freeze( {
+let BASE_PRESETS = Object.freeze( {
 
 	divider: {
 
@@ -62,60 +62,6 @@ const BUTTON_PRESETS = Object.freeze( {
 		title: 'Фильтры',
 
 		tooltip: 'Фильтры и сортировка',
-
-		placement: 'auto'
-
-	},
-
-	edit: {
-
-		type: 'button',
-
-		role: 'toggle-edit',
-
-		mode: 'edit',
-
-		icon: 'glyphicon-pencil',
-
-		title: 'Редактировать',
-
-		tooltip: 'Редактировать записи',
-
-		placement: 'auto'
-
-	},
-
-	move: {
-
-		type: 'button',
-
-		role: 'toggle-move',
-
-		mode: 'move',
-
-		icon: 'glyphicon-sort',
-
-		title: 'Переместить',
-
-		tooltip: 'Переместить строки',
-
-		placement: 'auto'
-
-	},
-
-	delete: {
-
-		type: 'button',
-
-		role: 'toggle-delete',
-
-		mode: 'delete',
-
-		icon: 'glyphicon-trash',
-
-		title: 'Удалить',
-
-		tooltip: 'Удалить строки',
 
 		placement: 'auto'
 
@@ -590,6 +536,8 @@ class Toolbar {
 
 	opts = {};
 
+	presets = {};
+
 	search = null;
 
 	entries = [];
@@ -626,7 +574,7 @@ class Toolbar {
 
 	}
 
-	constructor( owner, config = {}, opts = null  ){
+	constructor( owner, config = {}, opts = null ){
 
 		this.owner = owner;
 
@@ -635,6 +583,19 @@ class Toolbar {
 		this.opts = opts ?? owner?.opts ?? {};
 
 	}
+
+	registerPresets( presets = {} ){
+
+		if( core.isObject( presets ) ){
+
+			Object.assign( this.presets, presets );
+
+		}
+
+		return this;
+
+	}
+
 
 	#getStorageTarget()
 	{
@@ -707,11 +668,12 @@ class Toolbar {
 	#normalizeEntry( key, rawVal, itemsAttr = {}, group = null )
 	{
 
-		let preset = BUTTON_PRESETS[ key ] ?? {};
+		let preset = this.presets[ key ] ?? BASE_PRESETS[ key ] ?? {};
 
 		let custom = core.isObject( rawVal ) ? rawVal : {};
 
 		let entryType = custom.type ?? preset.type ?? ( group ? 'button' : null );
+
 
 		if( !entryType ){
 
@@ -848,13 +810,17 @@ class Toolbar {
 
 			if( !rawVal || key === 'toolbar-more' ) continue;
 
+			let groupTypes = [ 'buttonGroup', 'toggleButtons', 'radio', 'checkbox' ];
+
 			let isGroup = core.isObject( rawVal )
-				&& ( rawVal.type === 'toggleButtons' || rawVal.type === 'radio' || rawVal.type === 'checkbox' )
+				&& groupTypes.includes( rawVal.type )
 				&& core.isObject( rawVal.items );
 
 			if( isGroup ){
 
-				let groupMode = rawVal.type === 'checkbox' ? 'checkbox' : 'radio';
+				let isToggleGroup = rawVal.type !== 'buttonGroup';
+
+				let groupMode = rawVal.type === 'checkbox' ? 'checkbox' : ( isToggleGroup ? 'radio' : 'buttonGroup' );
 
 				let groupItemsAttr = {
 					...rootItemsAttr,
@@ -869,13 +835,13 @@ class Toolbar {
 
 					buttonsLayout: rawVal.buttonsLayout ?? 'inline',
 
-					allowEmpty: rawVal.allowEmpty ?? ( groupMode === 'radio' ),
+					allowEmpty: isToggleGroup ? ( rawVal.allowEmpty ?? ( groupMode === 'radio' ) ) : false,
 
 					title: rawVal.title ?? rawVal.groupTitle ?? '',
 
 					value: groupMode === 'checkbox'
 						? new Set( Array.isArray( rawVal.value ) ? rawVal.value : [] )
-						: ( rawVal.value ?? '' ),
+						: ( isToggleGroup ? ( rawVal.value ?? '' ) : null ),
 
 					items: []
 
@@ -889,13 +855,13 @@ class Toolbar {
 
 					if( !entry ) continue;
 
-					if( entry.isDefault && groupMode === 'radio' && group.value === '' ){
+					if( isToggleGroup && entry.isDefault && groupMode === 'radio' && group.value === '' ){
 
 						group.value = entry.value;
 
 					}
 
-					if( entry.isDefault && groupMode === 'checkbox' ){
+					if( isToggleGroup && entry.isDefault && groupMode === 'checkbox' ){
 
 						group.value.add( entry.value );
 
@@ -907,7 +873,7 @@ class Toolbar {
 
 				}
 
-				if( group.items.length ){
+				if( isToggleGroup && group.items.length ){
 
 					this.#loadGroupState( group );
 
@@ -936,7 +902,7 @@ class Toolbar {
 
 		let { group } = entry;
 
-		if( !group ) return Boolean( entry.check );
+		if( !group || group.type === 'buttonGroup' ) return Boolean( entry.check );
 
 		if( group.type === 'checkbox' ){
 
@@ -1388,7 +1354,7 @@ class Toolbar {
 				}
 			};
 
-			if( entry.group ){
+			if( entry.group && entry.group.type !== 'buttonGroup' ){
 
 				if( entry.group.type === 'checkbox' ){
 
@@ -1683,7 +1649,7 @@ class Toolbar {
 		this.closeMoreMenu();
 
 		this.search?.disconnect();
-		
+
 		this.search = null;
 
 
@@ -1696,6 +1662,7 @@ class Toolbar {
 
 		this.entries = [];
 
+		this.presets = {};
 
 		this.groups.clear();
 
@@ -1750,6 +1717,8 @@ export { Toolbar };
 	  (также отключается автоматически при owner.prop.readOnly === true).
 
 	ПУБЛИЧНЫЕ МЕТОДЫ TOOLBAR:
+	- toolbar.registerPresets( presets ) -> Регистрирует или переопределяет локальные пресеты элементов владельца (возвращает this для цепочного вызова):
+	    - presets: Object			-> Словарь пресетов { [ presetName ]: { type, role, icon, title, ... } }; перекрывает BASE_PRESETS при совпадении имён
 	- toolbar.onSearch( handlers, callback, owner, scope ) -> Подписывает владельца на изменение строки поиска (если элемент search отсутствует в конфиге тулбара — безопасно игнорируется и возвращает false):
 	    - handlers: EventHandlers	-> Экземпляр шины событий владельца (this.eventHandlers)
 	    - callback: Function		-> Обработчик ( value, detail, ctx ) => { ... }
@@ -1779,8 +1748,8 @@ export { Toolbar };
 	        - tooltip: string		-> Всплывающая подсказка
 	        - className: string		-> Доп. классы (например, 'is-muted' для подзаголовка)
 	        - placement: 'main'|'auto' -> При 'auto' и нехватке ширины скрывается (в меню ⋮ не переносится)
-	    - <btnKey>: true | Object	-> Одиночная кнопка (пресеты наследуют type: 'button'):
-	        - type: 'button'		-> Обязателен для всех кнопок, не входящих в BUTTON_PRESETS
+	    - <btnKey>: true | Object	-> Одиночная кнопка (базовые пресеты BASE_PRESETS: add, filtsort, setting; локальные пресеты подключаются через toolbar.registerPresets()):
+	        - type: 'button'		-> Обязателен для всех кнопок, не входящих в BASE_PRESETS или локальные presets
 	        - name: string			-> Уникальное имя кнопки (для подписки handlers.button( name, ... ))
 	        - role: string			-> Роль кнопки (data-role, по умолчанию совпадает с ключом)
 	        - icon: string			-> Класс иконки ('glyphicon-plus', 'bi-filter' и др.)
@@ -1789,13 +1758,14 @@ export { Toolbar };
 	        - badge: string|number	-> Счётчик/бейдж на кнопке
 	        - placement: 'main'|'auto'|'menu' -> Режим размещения (по умолчанию 'auto')
 	        - layout: 'link'|'icon'	-> Вид кнопки (если задан 'icon', title не выводится в панели)
-	    - <groupKey>: Object		-> Группа переключателей (конфиг в стиле ToggleButtons):
-	        - type: 'toggleButtons' | 'radio' | 'checkbox'
+	    - <groupKey>: Object		-> Группа кнопок или переключателей (поддерживает пресеты внутри items: { add: true, delete: { layout: 'icon' } }):
+	        - type: 'buttonGroup' | 'toggleButtons' | 'radio' | 'checkbox' -> 'buttonGroup' — обычная группа кнопок без состояния; остальные — переключатели
 	        - allowEmpty: boolean	-> Разрешить повторным кликом снимать выбор в radio-режиме
 	        - title: string			-> Заголовок группы в выпадающем меню (⋮)
 	        - value: string|Array	-> Активное значение (или массив значений для checkbox)
 	        - itemsAttr: Object		-> Общие атрибуты кнопок группы
-	        - items: Object			-> Кнопки группы (поддерживают isDefault: true)
+	        - items: Object			-> Кнопки группы (поддерживают пресеты и isDefault: true)
+
 
 
 	======================================================================

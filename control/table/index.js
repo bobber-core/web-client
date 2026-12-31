@@ -101,7 +101,37 @@ function applyCellMaxHeight( node, maxCellHeight ){
 }
 
 
-const TABLE_TOOLBAR_PRESETS = Object.freeze({
+let TABLE_TOOLBAR_PRESETS = Object.freeze({
+
+	edit: {
+		type: 'button',
+		role: 'toggle-edit',
+		mode: 'edit',
+		icon: 'glyphicon-pencil',
+		title: 'Редактировать',
+		tooltip: 'Редактировать записи',
+		placement: 'auto'
+	},
+
+	move: {
+		type: 'button',
+		role: 'toggle-move',
+		mode: 'move',
+		icon: 'glyphicon-sort',
+		title: 'Переместить',
+		tooltip: 'Переместить строки',
+		placement: 'auto'
+	},
+
+	delete: {
+		type: 'button',
+		role: 'toggle-delete',
+		mode: 'delete',
+		icon: 'glyphicon-trash',
+		title: 'Удалить',
+		tooltip: 'Удалить строки',
+		placement: 'auto'
+	},
 
 	columnSettings: {
 		type: 'button',
@@ -113,43 +143,9 @@ const TABLE_TOOLBAR_PRESETS = Object.freeze({
 
 });
 
-function resolveTableToolbar( rawToolbar ){
-
-	if( !core.isObject( rawToolbar ) ) return {};
-
-	let toolbarConfig = { ...rawToolbar };
-
-	if( core.isObject( toolbarConfig.items ) ){
-
-		let nextItems = {};
-
-		for( let [ key, val ] of Object.entries( toolbarConfig.items ) ){
-
-			let preset = TABLE_TOOLBAR_PRESETS[ key ];
-
-			if( preset && val ){
-
-				nextItems[ key ] = core.isObject( val ) ? { ...preset, ...val } : { ...preset };
-
-			} else {
-
-				nextItems[ key ] = val;
-
-			}
-
-		}
-
-		toolbarConfig.items = nextItems;
-
-	}
-
-	return toolbarConfig;
-
-}
-
-
 
 class TableColumnLayout {
+
 
 	state = {
 		weights: {},
@@ -963,20 +959,8 @@ class Table extends BaseControl {
 						layout: 'icon'
 					},
 					items: {
-						move: {
-							role: 'toggle-move',
-							value: 'move',
-							icon: 'glyphicon-sort',
-							tooltip: 'Переместить строки',
-							placement: 'menu'
-						},
-						delete: {
-							role: 'toggle-delete',
-							value: 'delete',
-							icon: 'glyphicon-trash',
-							tooltip: 'Удалить строки',
-							placement: 'menu'
-						}
+						move: { placement: 'menu' },
+						delete: { placement: 'menu' }
 					}
 				},
 				columnSettings: true
@@ -991,10 +975,11 @@ class Table extends BaseControl {
 		this.columnLayout = new TableColumnLayout( this );
 		this.columnLayout.applyColumnsConfig();
 
-		this.toolbar = new Toolbar( this, resolveTableToolbar( prop.toolbar ), this.opts );
+		this.toolbar = new Toolbar( this, prop.toolbar, this.opts ).registerPresets( TABLE_TOOLBAR_PRESETS );
 
 
 		this.renderer = new TableRenderer( this );
+
 
 		this.cellEditor = new TableCellEditor( this );
 
@@ -1733,11 +1718,17 @@ class Table extends BaseControl {
 
 		applyCallbacks.push( () => {
 
-			this.toolbar?.switchOpts?.( newOpts );
+			if( this.toolbar ){
+
+				this.toolbar.opts = newOpts;
+				this.toolbar.switchOpts?.( newOpts );
+
+			}
 
 			this.setDataValue( clonedRows, true );
 
 		});
+
 
 		super.switchOpts( newOpts, withDependencies, applyCallbacks );
 
@@ -1787,16 +1778,20 @@ export { Table };
 	- emptyText: string					-> Текст пустой таблицы (по умолчанию 'Добавьте строки в таблицу')
 	- emptySearchText: string			-> Текст заглушки при отсутствии совпадений в поиске (по умолчанию 'Ничего не найдено')
 
-	- toolbar: Object								-> Конфигурация адаптивного Toolbar (по умолчанию { items: { add: true, divider: true, actionMode: { type: 'toggleButtons', ... } } }):
+	- toolbar: Object								-> Конфигурация адаптивного Toolbar (с подключёнными TABLE_TOOLBAR_PRESETS):
 	    - name: string								-> Имя тулбара для пути хранения в localStorage (по умолчанию 'toolbar')
 	    - itemsAttr: Object							-> Общие атрибуты кнопок тулбара
-	    - items: Object								-> Словарь элементов тулбара:
-	        - add: boolean | Object					-> Кнопка добавления строки (placement: 'main')
-	        - divider: true | { type: 'divider' }	-> Разделитель (<hr>), прижимающий следующие элементы к правому краю
-	        - search: boolean | Object				-> Поле поиска в тулбаре (по умолчанию mode: 'expand'; фильтрует строки таблицы по содержимому ячеек)
-			- columnSettings: boolean | Object		-> Кнопка открытия диалога настройки видимости, порядка и заголовков колонок через (сохраняется в uiLocalStateManager)
-	        - <key>: Object							-> Одиночная кнопка (placement: 'main'|'auto'|'menu', layout: 'link'|'icon')
-	        - <groupKey>: Object					-> Группа переключателей (type: 'toggleButtons'|'radio'|'checkbox', allowEmpty, title, itemsAttr, items)
+	    - items: Object								-> Словарь элементов тулбара (поддерживает вызов <preset>: true или <preset>: { ... }):
+	        - add: boolean | Object					-> Базовый пресет: кнопка добавления строки (placement: 'main')
+	        - divider: true | { type: 'divider' }	-> Базовый пресет: разделитель (<hr>), прижимающий следующие элементы к правому краю
+	        - search: boolean | Object				-> Базовый пресет: поле поиска в тулбаре (по умолчанию mode: 'expand')
+	        - edit: boolean | Object				-> Табличный пресет: кнопка режима редактирования (role: 'toggle-edit', mode: 'edit')
+	        - move: boolean | Object				-> Табличный пресет: кнопка режима перетаскивания строк (role: 'toggle-move', mode: 'move')
+	        - delete: boolean | Object				-> Табличный пресет: кнопка режима удаления строк (role: 'toggle-delete', mode: 'delete')
+	        - columnSettings: boolean | Object		-> Табличный пресет: кнопка открытия диалога настройки видимости, порядка и заголовков колонок
+	        - <key>: Object							-> Произвольная кнопка (type: 'button', placement: 'main'|'auto'|'menu', layout: 'link'|'icon')
+	        - <groupKey>: Object					-> Группа кнопок или переключателей (type: 'buttonGroup'|'toggleButtons'|'radio'|'checkbox', items: { move: true, delete: { placement: 'menu' } })
+
 
 	- items: Object | Array				-> Описание колонок:
 	    - name: string					-> Имя поля в объекте строки

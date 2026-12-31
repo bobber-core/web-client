@@ -32,8 +32,7 @@
 		display: inline-flex;
 		align-items: center;
 		gap: 0.45rem;
-		min-width: min(70px, 100%);
-		min-width: 0;
+		min-width: min(40px, 100%);
 		padding: 4px 6px;
 		font-size: var( --btn-font-size, 14px );
 		font-weight: 600;
