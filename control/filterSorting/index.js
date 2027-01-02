@@ -166,7 +166,17 @@ factories[ 'filter' ] = {
 
 		let states = valueByPath.get( opts, prop.filters.pathData, {} );
 
-		return states?.[ filter.key ] ?? {};
+		let raw = states?.[ filter.key ];
+
+		if( raw === undefined ) return {};
+
+		if( !core.isObject( raw ) ){
+
+			return { value: raw, use: true };
+
+		}
+
+		return raw;
 
 	},
 
@@ -180,9 +190,15 @@ factories[ 'filter' ] = {
 
 		let pathState = factories.filter.pathState( prop, filter );
 
-		dialog.contextIsolator = new ControlContextIsolator( dialog.controlsList, opts );
-
 		let state = valueByPath.get( opts, pathState );
+
+		if( state !== undefined && !core.isObject( state ) ){
+
+			valueByPath.set( opts, pathState, { value: state, use: true } );
+
+		}
+
+		dialog.contextIsolator = new ControlContextIsolator( dialog.controlsList, opts );
 
 		if( !state ){
 
