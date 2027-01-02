@@ -111,6 +111,8 @@ factories[ 'filter' ] = {
 
 		let button = document.createElement( 'button' );
 
+		button.dataset.role = 'clear';
+
 		button.setAttribute( 'title', 'Сбросить фильтр' );
 
 		button.insertAdjacentHTML( 'beforeend', '<i class="bi bi-x"></i>' );
@@ -118,6 +120,7 @@ factories[ 'filter' ] = {
 		span.append( button );
 
 		actionNodeRegistry.set( button, { name: 'clearFilter', context } );
+
 
 
 		return span;
@@ -166,7 +169,15 @@ factories[ 'filter' ] = {
 
 			if( node ){   // Обновляем
 
-				node.querySelectorAll( 'span, div' ).forEach( s => s.remove() );
+				let clearBtn = node.querySelector( 'button[data-role="clear"]' );
+
+				node.querySelectorAll( 'span.title, div.chips' ).forEach( s => s.remove() );
+
+				if( clearBtn ){
+
+					node.append( clearBtn );
+
+				}
 
 			} else
 
@@ -197,19 +208,36 @@ factories[ 'filter' ] = {
 
 			span.insertAdjacentElement( 'afterend', div );
 
-			if( typeof represent == 'string' ){
+			if( typeof represent == 'string' || Array.isArray( represent ) ){
 
-				let strong = document.createElement( 'strong' );
+				let values = Array.isArray( represent ) ? represent : [ represent ];
 
-				strong.textContent = represent;
+				for( let val of values ){
 
-				div.insertAdjacentElement( 'afterbegin', strong );
+					let chip = document.createElement( 'span' );
+
+					chip.className = 'chip-value';
+
+					chip.textContent = val;
+
+					div.append( chip );
+
+				}
 
 			}
-			
+
 			else { // fragment
 
 				div.append( represent );
+
+			}
+
+
+			let clearBtn = node.querySelector( 'button[data-role="clear"]' );
+
+			if( clearBtn ){
+
+				div.append( clearBtn );
 
 			}
 
@@ -391,7 +419,7 @@ factories[ 'filterLabelList' ] = {
 
 			if( filter?.dataAs == 'title' ){
 
-				titleList.push( s );
+				if( core.isFilled( s ) ) titleList.push( s );
 
 			}
 
@@ -409,9 +437,15 @@ factories[ 'filterLabelList' ] = {
 
 		}
 
-		let title = titleList.join(', ');
+		// <<-- 2027-01-02 оборачиваю в плашки
+		//let title = titleList.join(', ');
+		//return title;
+		// -->> 2027-01-02
+		
+		// <<++ 2027-01-02 оборачиваю в плашки
+		return titleList.length ? titleList : '';
+		// ++>> 2027-01-02
 
-		return title;
 
 	}
 

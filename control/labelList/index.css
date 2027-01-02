@@ -128,14 +128,14 @@
 				background-color: var( --control-bg-color, #ffffff );
 				border: 1px solid #cbd5e1;
 				border-radius: var( --btn-radius, 4px );
+				opacity: 0.75;
 				cursor: pointer;
-				transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, opacity 0.15s ease;
+				transition: border-color 0.15s ease, opacity 0.15s ease;
 
 				&:hover:not(:disabled){
 
-					border-color: var( --control-border-color-danger, #dc3545 );
-					color: var( --control-border-color-danger, #dc3545 );
-					background-color: color-mix( in srgb, var( --control-border-color-danger, #dc3545 ), var( --control-bg-color, #ffffff ) 94% );
+					opacity: 1;
+					border-color: #94a3b8;
 
 				}
 
@@ -147,6 +147,7 @@
 				}
 
 			}
+
 
 		}
 
