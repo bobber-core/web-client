@@ -43,9 +43,31 @@
 { // В РАБОТЕ / СЛЕДУЮЩИЙ ШАГ
 
 
-		## ЗАДАЧА: Поиск в bobber.labelList — Фильтрация элементов списка по title
-		- [ ] Добавить в `bobber.labelList` (`control/labelList/index.js` + `index.css`) опциональный поиск (кнопка лупы в полосе чипсов/действий внутри `[data-area="body"]`, раскрывающая `bobber.input` по образцу `ToolbarSearch`, без использования `Toolbar`).
-		- [ ] Фильтровать элементы списка по вхождению введённой строки в `title` элемента с отображением заглушки при отсутствии совпадений.
+		## ЗАДАЧА: **Включение / выключение активных фильтров (`disabled`) без сброса значений:**
+		- **Суть задачи:** добавить возможность временно отключать настроенный фильтр в `filterSorting`, чтобы он не удалялся (не приходилось вводить/выбирать значения заново), а просто пропускался при фильтрации и подсчёте статистики.
+		- **Архитектура хранения (строго отдельно от `states`):**
+			- Не смешивать признак отключения (`disabled`) в одном объекте со значениями фильтров (`pathData`, например `filters.states`), чтобы избежать коллизий имён и не ломать плоскую карту значений `states[ key ]`.
+			- Выделить отдельный узел/путь в конфиге `filters` (например, `pathDisabled: 'data.todo.filters.disabled'` или соседний объект `filters.disabled` рядом с `filters.states` в общем контейнере `filters`), где хранится карта `{ [filterKey]: true }` (отсутствие ключа или `false` = фильтр включён).
+			- Обеспечить сохранение этого узла в `UiDbStateManager` (для списка проектов и вложенных списков задач) и передачу в воркер БД (`SEARCH_PROJECTS`, `GET_STATS_FILTER_FACETS`).
+		- **UI плашки в `section.entity-states` (`control/filterSorting/index.js` и `index.css`):**
+			- Заменить декоративный псевдоэлемент индикатора на интерактивную кнопку `<button type="button" data-role="toggle">` в начале `.state.filter`.
+			- По клику на кружок переключать состояние фильтра в `disabled`, вешать/снимать класс `.disabled` на `.state.filter` (серый кружок `#9ca3af` + `opacity` на плашку) и эмитить `filter-changed`.
+			- При полном сбросе фильтра (`clearFilter`) очищать его ключ и из `disabled`.
+		- **UI диалогов редактирования (`filterSearch`, `filterLabelList`, `filterPresetSet`):**
+			- Добавить сверху в диалоге редактирования фильтра тумблер `bobber.booleanSwitch` (`style: 'switch'`, `labelPosition: 'left'`, `title: 'Использовать фильтр'`).
+			- Если фильтр был выключен, а пользователь изменил его значение в диалоге (или переключил чипс), автоматически включать фильтр обратно (`disabled = false`).
+		- **Движок фильтрации и чистая связность модулей:**
+			- Пропускать отключённые фильтры в `objectMatchHelper.js` (`isFilterListMatch` и фасеты), `SQLiteWhereHelper.js` (`getPresetSetCountsQuery`) и `db/dbSchema.js` (`buildFilterConditions`).
+			- **Ограничение по зависимостям:** не тащить лишние импорты (`filterFields` и др.) в `DbSchema` и `control/filterSorting/index.js` — использовать только уже подключённые в этих модулях утилиты (`valueByPath`).
+		https://raw.githubusercontent.com/bobber-core/web-client/main/control/filterSorting/index.js
+		https://raw.githubusercontent.com/bobber-core/web-client/main/control/filterSorting/index.css
+		https://raw.githubusercontent.com/bobber-core/web-client/main/control/filterSorting/objectMatchHelper.js
+		https://raw.githubusercontent.com/bobber-core/web-client/main/control/filterSorting/SQLiteWhereHelper.js
+		https://raw.githubusercontent.com/bobber-core/web-client/main/db/dbSchema.js
+		https://raw.githubusercontent.com/bobber-core/web-client/main/control/entityList/index.js
+
+
+
 
 
 		## ЗАДАЧА: Перевод списков на единый атом Toolbar — Унификация командных панелей

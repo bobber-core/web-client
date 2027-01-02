@@ -147,8 +147,8 @@ export default filterFields;
 	  `fields: 'title, tasks[{title, desc}], tags[]'`
 
 	Публичные методы:
-	- `parseList( fields )`  — разбивает строку `fields` на массив отдельных выражений верхнего уровня.
-	- `parseToken( fieldStr )` — разбирает одно выражение в объект `{ column, structure, keys }`.
-	- `isEmpty( value )`     — проверяет пустое значение фильтра (`undefined`, `null`, `''`, `[]`).
+	- `parseList( fields )`		— разбивает строку `fields` на массив отдельных выражений верхнего уровня.
+	- `parseToken( fieldStr )`	— разбирает одно выражение в объект `{ column, structure, keys }`.
+	- `isEmpty( value )`		— проверяет пустое значение фильтра (`undefined`, `null`, `''`, `[]`).
 
 */
