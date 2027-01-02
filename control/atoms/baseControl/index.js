@@ -325,7 +325,7 @@ class BaseControl{
 		// Если контрол владелец eventHandlers то отписываемся от событий		
 		if( this?.eventHandlers?.isControlOwner( this ) ){
 
-			this.eventHandlers?.eventControl?.abort?.();
+			this.eventHandlers.destroy();
 			this.eventHandlers = null;
 
 		}

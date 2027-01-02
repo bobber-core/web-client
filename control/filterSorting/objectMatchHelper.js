@@ -282,20 +282,21 @@ let objectMatchHelper = {
 
 	},
 
-	isFilterListMatch( filters, data, obj ){ // Проверяет 
+	isFilterListMatch( filters, data, obj ){ // Проверяет
 
 		let filterItems = filters.items ?? [];
 
-        return filterItems.every( filter => {
+		let states = valueByPath.get( data, filters.pathData, {} );
 
-			let pathData = `${filters.pathData}.${filter.key}`;
+		return filterItems.every( filter => {
 
-			let value = valueByPath.get( data, pathData, '' );
+			let { value, use } = states?.[ filter.key ] ?? {};
 
+			if( !use ) return true;
 
 			return this.isFilterMatch( filter, value, obj );
 
-        });
+		});
 
 	},
 
@@ -306,20 +307,21 @@ let objectMatchHelper = {
 
 			if( !!filter.useChips !== true ) return undefined;
 
-			let pathData = `${filters.pathData}.${filter.key}`;
+			let states = valueByPath.get( data, filters.pathData, {} );
 
-			let value = valueByPath.get( data, pathData, undefined );
+			let { value, use } = states?.[ filter.key ] ?? {};
+
+			if( !use ) return undefined;
 
 			let hasActiveChips = Array.isArray( value ) ? value.length > 0 : !!value;
 
 			if( !hasActiveChips ) return undefined;
 
-			let states = {};
+			let facets = {};
 
 			let otherFilters = {
 				pathData: filters.pathData,
 				items: filters.items.filter( s => s.key !== filter.key )
-
 			};
 
 			for( let preset of filter.list ){ // Обход предустановленных значений
@@ -340,15 +342,16 @@ let objectMatchHelper = {
 
 				}, 0 );
 
-				states[ preset.id ] = countMatches;
+				facets[ preset.id ] = countMatches;
 
 			}
 
-			return states;
+			return facets;
 
 		}
 
 	}
+
 
 };
 
@@ -362,8 +365,13 @@ export default objectMatchHelper;
 
 	Назначение:
 	Проверяет соответствие JS-объектов (сущностей из памяти, например `project` или `task`)
-	конфигурации фильтров `prop.filters` и текущим значениям в `opts`. Также рассчитывает
+	конфигурации фильтров `prop.filters` и текущим состояниям в `opts`. Также рассчитывает
 	фасетные счётчики (`getStatsFilterFacets`) для пресетов `presetSet`.
+
+	Формат хранения состояний (`filters.pathData`):
+	`{ [filterKey]: { value: any, use: boolean } }`
+	- Фильтры с `use !== true` (отключённые или не заданные) пропускаются при проверке
+	  `isFilterListMatch` и расчёте фасетов `getStatsFilterFacets` без потери сохранённого `value`.
 
 	Поддерживаемые типы фильтров (`filter.type`):
 	1. `search` (`processor_search`):
@@ -381,7 +389,7 @@ export default objectMatchHelper;
 
 	Публичные методы:
 	- `isFilterMatch( filter, value, obj )` — проверяет один фильтр для объекта `obj`.
-	- `isFilterListMatch( filters, data, obj )` — проверяет все активные фильтры из `filters.items` (логика AND).
+	- `isFilterListMatch( filters, data, obj )` — проверяет все включённые фильтры (`use === true`) из `filters.items` (логика AND).
 	- `getStatsFilterFacets( filter, filters, data, list )` — считает количество совпадений по каждому пресету
-	  с учётом остальных активных фильтров (`otherFilters`).
+	  с учётом остальных включённых фильтров (`otherFilters`).
 */

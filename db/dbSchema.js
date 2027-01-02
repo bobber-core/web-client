@@ -125,12 +125,13 @@ export class DbSchema{
 
 		filters.items ??= [];
 
+		let states = valueByPath.get( data, filters.pathData, {} );
+
 		for( let filter of filters.items ){
 
-			let pathData = `${filters.pathData}.${filter.key}`;
+			let { value, use } = states?.[ filter.key ] ?? {};
 
-			let value = valueByPath.get( data, pathData, '' );
-
+			if( !use ) continue;
 
 			let subConditions = SQLiteWhereHelper.getConditions( filter, value, bind );
 
@@ -154,15 +155,17 @@ export class DbSchema{
 
 		let filterQueries = {};
 
+		let states = valueByPath.get( data, filters.pathData, {} );
+
 		for( let filter of filters.items ){
 
 			if( filter.type != 'presetSet' ) continue;
 
 			if( !!filter.useChips !== true ) continue;
 
-			let pathData = `${filters.pathData}.${filter.key}`;
+			let { value, use } = states?.[ filter.key ] ?? {};
 
-			let value = valueByPath.get( data, pathData, undefined );
+			if( !use ) continue;
 
 			let hasActiveChips = Array.isArray( value ) ? value.length > 0 : !!value;
 

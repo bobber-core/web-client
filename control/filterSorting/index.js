@@ -52,6 +52,28 @@ function getFilterByContext( targetBtn, context ){
 
 }
 
+function bindAutoEnableUse( dialog, controlName ){
+
+	let handlers = dialog.getParentEventHandlers( dialog.container );
+
+	handlers.control( controlName, 'data-changed', ( el, ctx ) => {
+
+		let ctrl = bobber.nodeContexter.get( el );
+
+		if( ctx.originalEvent.detail.control !== ctrl ) return;
+
+		let useSwitch = dialog.controlsList.find( c => c.prop.name === 'use' );
+
+		if( useSwitch && useSwitch.dataValue !== true ){
+
+			useSwitch.setDataValue( true, true );
+
+		}
+
+	}, dialog, 'Dialog:bindAutoEnableUse' );
+
+}
+
 function toggleValueInChipList( value, list ){
 
 	// Добавляет или убирает переданное значение
@@ -103,13 +125,27 @@ factories[ 'filter' ] = {
 
 		span.dataset.for = key;
 
-		span.setAttribute( 'tabindex',  "0" );
+		span.setAttribute( 'tabindex', "0" );
 
 		actionNodeRegistry.set( span, { name: 'showFilter', context } );
 
 
+		let toggleBtn = document.createElement( 'button' );
+
+		toggleBtn.type = 'button';
+
+		toggleBtn.dataset.role = 'toggle-use';
+
+		toggleBtn.setAttribute( 'title', 'Включить / выключить фильтр' );
+
+		span.append( toggleBtn );
+
+		actionNodeRegistry.set( toggleBtn, { name: 'toggleUseFilter', context } );
+
 
 		let button = document.createElement( 'button' );
+
+		button.type = 'button';
 
 		button.dataset.role = 'clear';
 
@@ -122,30 +158,57 @@ factories[ 'filter' ] = {
 		actionNodeRegistry.set( button, { name: 'clearFilter', context } );
 
 
-
 		return span;
 
 	},
 
-	pathData( prop, filter ){
+	getState( prop, opts, filter ){
 
-		let { filters } = prop;
+		let states = valueByPath.get( opts, prop.filters.pathData, {} );
 
-		let pathData = `${filters.pathData}.${filter.key}`;
+		return states?.[ filter.key ] ?? {};
 
-		return pathData;
+	},
+
+	pathState( prop, filter ){
+
+		return `${prop.filters.pathData}.${filter.key}`;
+
+	},
+
+	initDialog( dialog, prop, opts, filter, valueControlName ){
+
+		let pathState = factories.filter.pathState( prop, filter );
+
+		dialog.contextIsolator = new ControlContextIsolator( dialog.controlsList, opts );
+
+		let state = valueByPath.get( opts, pathState );
+
+		if( !state ){
+
+			valueByPath.set( dialog.contextIsolator.shOpts, `${pathState}.use`, true );
+
+			let useSwitch = dialog.controlsList.find( c => c.prop.name === 'use' );
+
+			useSwitch?.setDataValue?.( true, true );
+
+		}
+
+		bindAutoEnableUse( dialog, valueControlName );
 
 	},
 
 	render( context, filter ){
 
-		let { section } = context;
+		let { section, prop, opts } = context;
 
 		if( !section ) return;
 
 		let { key, badge } = filter;
 
-		let node = section.querySelector(`[data-for="${key}"]`);
+		let node = section.querySelector( `[data-for="${key}"]` );
+
+		let { value, use } = factories.filter.getState( prop, opts, filter );
 
 		let represent;
 
@@ -153,7 +216,7 @@ factories[ 'filter' ] = {
 
 			let pascalType = camelToPascalStyle( filter.type );
 
-			represent = factories?.[`filter${pascalType}`]?.represent?.( filter, context );
+			represent = factories?.[`filter${pascalType}`]?.represent?.( filter, context, value );
 
 		}
 
@@ -167,7 +230,7 @@ factories[ 'filter' ] = {
 
 			} else
 
-			if( node ){   // Обновляем
+			if( node ){ // Обновляем
 
 				let clearBtn = node.querySelector( 'button[data-role="clear"]' );
 
@@ -179,9 +242,7 @@ factories[ 'filter' ] = {
 
 				}
 
-			} else
-
-			{ // Создаём новый
+			} else { // Создаём новый
 
 				node = factories.filter.buildFilterNode( context, key );
 
@@ -189,22 +250,34 @@ factories[ 'filter' ] = {
 
 			}
 
+			node.classList.toggle( 'is-disabled', !use );
+
 		}
 
 		{ // Установка значения
 
+			let toggleBtn = node.querySelector( 'button[data-role="toggle-use"]' );
+
 			let span = document.createElement( 'span' );
 
-			span.className = "title";
+			span.className = 'title';
 
-			span.insertAdjacentHTML( 'afterbegin', `${badge}:` );
+			span.textContent = `${badge}:`;
 
-			node.prepend( span );
+			if( toggleBtn ){
+
+				toggleBtn.insertAdjacentElement( 'afterend', span );
+
+			} else {
+
+				node.prepend( span );
+
+			}
 
 
 			let div = document.createElement( 'div' );
 
-			div.className = "chips";
+			div.className = 'chips';
 
 			span.insertAdjacentElement( 'afterend', div );
 
@@ -224,9 +297,7 @@ factories[ 'filter' ] = {
 
 				}
 
-			}
-
-			else { // fragment
+			} else { // fragment
 
 				div.append( represent );
 
@@ -245,21 +316,32 @@ factories[ 'filter' ] = {
 
 	},
 
-	emitChange( target, filter, value, context ){
+	emitChange( target, filter, state, context ){
 
-		let { prop, opts } = context;
+		let { prop, opts, section } = context;
 
-		let pathData = factories.filter.pathData( prop, filter );
+		let pathState = factories.filter.pathState( prop, filter );
 
-		valueByPath.set( opts, pathData, value );
+		let { value, use = true } = state ?? {};
 
-		EventHandlers.emit( target, 'filter-changed', { filter, value } );
+		if( core.isEmpty( value ) ){
+
+			valueByPath.remove( opts, pathState );
+
+		} else {
+
+			valueByPath.set( opts, pathState, { value, use } );
+
+		}
 
 		factories.filter.render( context, filter );
 
+		EventHandlers.emit( section ?? target, 'filter-changed', { filter, value, use } );
+
 	}
 
-}
+
+};
 
 factories[ 'filterSearch' ] = {
 
@@ -267,51 +349,93 @@ factories[ 'filterSearch' ] = {
 
 		let { prop, opts } = context;
 
-		let pathData = factories.filter.pathData( prop, filter );
+		let pascalKey = camelToPascalStyle( filter.key );
 
-		let curValue = valueByPath.get( opts, pathData, '' );
+		let pathState = factories.filter.pathState( prop, filter );
 
-		let dialogOpts = { value: curValue };
+		let dialogProp = {
+			id: `dialogFilterSearch${pascalKey}`,
+			title: filter.title,
+			backdropLocked: true,
+			standardCommands: true,
+			root: target.parentNode
+		};
 
-		Dialog.prompt( filter.title, 'string', ( value = '' ) => {
+		let open = ( e ) => {
 
-			value = value.trim();
+			let { dialog } = e;
 
-			if( value !== curValue ){
+			let imap = { fieldset: [ 'use', 'value' ] };
 
-				factories.filter.emitChange( target, filter, value, context );
+			let items = {
 
-			}
+				use: {
+					name: 'use',
+					type: 'bobber.booleanSwitch',
+					style: 'switch',
+					title: 'Использовать фильтр',
+					pathData: `${pathState}.use`
+				},
 
-		}, dialogOpts );
+				value: {
+					name: 'value',
+					type: 'bobber.input',
+					placeholder: 'Введите текст для поиска',
+					buttons: { clear: true },
+					pathData: `${pathState}.value`
+				}
+
+			};
+
+			dialog.displayItems( items, opts, imap );
+
+			factories.filter.initDialog( dialog, prop, opts, filter, 'value' );
+
+			let valueCtrl = dialog.controlsList.find( c => c.prop.name === 'value' );
+
+			valueCtrl?.wait?.controlReady?.callWhenReady?.( ctrl => ctrl?.focus?.() );
+
+			let handlers = dialog.getParentEventHandlers( dialog.container );
+
+			handlers.control( 'value', 'data-changed', ( el, ctx ) => {
+
+				if( ctx.originalEvent.detail.control !== valueCtrl ) return;
+
+				if( ctx.originalEvent.detail.reason === 'pressEnter' ){
+
+					dialog.confirm( 'pressEnter', valueCtrl, ctx.originalEvent );
+
+				}
+
+			}, dialog, 'Dialog:filterSearch' );
+
+		};
+
+		let confirm = ( e ) => {
+
+			let { dialog } = e;
+
+			e.preventStandard();
+
+			dialog.contextIsolator.commit();
+
+			let { value = '', use = true } = factories.filter.getState( prop, opts, filter );
+
+			factories.filter.emitChange( target, filter, { value: value.trim(), use }, context );
+
+			dialog.close();
+
+		};
+
+		Dialog.show( dialogProp, { open, confirm } );
 
 	},
 
-	represent( filter, context ){
-
-		let { prop, opts } = context;
-
-		let pathData = factories.filter.pathData( prop, filter );
-
-		let value = valueByPath.get( opts, pathData, '' );
+	represent( filter, context, value = '' ){
 
 		return value;
 
 	}
-
-	/* Пример
-
-		{
-			key: 'search',
-			title: "Поиск по тексту",
-			badge: 'Поиск',
-			icon: 'bi-search',
-			type: 'search',
-			fields: 'title, tasks[{title}]',
-			ifFilled: true
-		},
-
-	*/
 
 };
 
@@ -323,7 +447,7 @@ factories[ 'filterLabelList' ] = {
 
 		let pascalKey = camelToPascalStyle( filter.key );
 
-		let pathData = factories.filter.pathData( prop, filter );
+		let pathState = factories.filter.pathState( prop, filter );
 
 		let dialogProp = {
 			id: `dialogFilterLabelList${pascalKey}`,
@@ -337,31 +461,38 @@ factories[ 'filterLabelList' ] = {
 
 			let { dialog } = e;
 
-			let imap = { fieldset: [ 'filter' ] };
+			let imap = { fieldset: [ 'use', 'filter' ] };
 
 			let items = {
 
-				filter: {
+				use: {
+					name: 'use',
+					type: 'bobber.booleanSwitch',
+					style: 'switch',
+					labelPosition: 'right',
+					title: 'Использовать фильтр',
+					pathData: `${pathState}.use`
+				},
 
+				filter: {
 					name: 'filter',
 					type: 'bobber.labelList',
 					controlType: filter.controlType ?? 'checkbox',
 					dataAs: filter.dataAs ?? 'value',
 					pathList: filter.pathList,
-					pathData,
+					pathData: `${pathState}.value`,
 					presetPath: filter.presetPath,
 					presetCount: filter.presetCount ?? true,
 					actions: filter.actions,
 					columns: filter.columns ?? 'auto',
 					maxHeight: filter.maxHeight
-
 				}
 
 			};
 
 			dialog.displayItems( items, opts, imap );
 
-			dialog.contextIsolator = new ControlContextIsolator( dialog.controlsList, opts );
+			factories.filter.initDialog( dialog, prop, opts, filter, 'filter' );
 
 		};
 
@@ -373,9 +504,9 @@ factories[ 'filterLabelList' ] = {
 
 			dialog.contextIsolator.commit();
 
-			let value = valueByPath.get( opts, pathData, [] );
+			let { value = [], use = true } = factories.filter.getState( prop, opts, filter );
 
-			factories.filter.emitChange( target, filter, value, context );
+			factories.filter.emitChange( target, filter, { value, use }, context );
 
 			dialog.close();
 
@@ -385,19 +516,15 @@ factories[ 'filterLabelList' ] = {
 
 	},
 
-	represent( filter, context ){
-		
-		let { prop, opts } = context;
+	represent( filter, context, value = '' ){
+
+		let { opts } = context;
 
 		let { pathList } = filter;
 
-		let pathData = factories.filter.pathData( prop, filter );
-
-		let value = valueByPath.get( opts, pathData, '' );
-
 		let list = valueByPath.get( opts, pathList, [] );
 
-		let valueList = Array.isArray( value )  ? value : [ value ];
+		let valueList = Array.isArray( value ) ? value : [ value ];
 
 		let titleList = [];
 
@@ -409,21 +536,19 @@ factories[ 'filterLabelList' ] = {
 
 					titleList.push( s.title );
 
-				}else{
+				} else {
 
 					continue;
 
 				}
 
-			} else 
+			} else
 
 			if( filter?.dataAs == 'title' ){
 
 				if( core.isFilled( s ) ) titleList.push( s );
 
-			}
-
-			else { // value
+			} else { // value
 
 				let ref = list.find( f => f.id === s );
 
@@ -437,34 +562,9 @@ factories[ 'filterLabelList' ] = {
 
 		}
 
-		// <<-- 2027-01-02 оборачиваю в плашки
-		//let title = titleList.join(', ');
-		//return title;
-		// -->> 2027-01-02
-		
-		// <<++ 2027-01-02 оборачиваю в плашки
 		return titleList.length ? titleList : '';
-		// ++>> 2027-01-02
-
 
 	}
-
-	/* Пример
-
-		{
-			key: 'tags',
-			title: "Фильтр по тегам",
-			badge: 'Теги',
-			icon: 'bi-tags',
-			type: 'labelList',
-			comparison: '=',
-			fields: 'tags[]',
-			pathList: 'enums.tags',
-			dataAs: 'title',
-			ifFilled: true
-		},
-	
-	*/
 
 };
 
@@ -476,7 +576,7 @@ factories[ 'filterPresetSet' ] = {
 
 		let pascalKey = camelToPascalStyle( filter.key );
 
-		let pathData = factories.filter.pathData( prop, filter );
+		let pathState = factories.filter.pathState( prop, filter );
 
 		let dialogProp = {
 			id: `dialogFilterPresetSet${pascalKey}`,
@@ -490,31 +590,38 @@ factories[ 'filterPresetSet' ] = {
 
 			let { dialog } = e;
 
-			let imap = { fieldset: [ 'filter' ] };
+			let imap = { fieldset: [ 'use', 'filter' ] };
 
 			let items = {
 
-				filter: {
+				use: {
+					name: 'use',
+					type: 'bobber.booleanSwitch',
+					style: 'switch',
+					labelPosition: 'right',
+					title: 'Использовать фильтр',
+					pathData: `${pathState}.use`
+				},
 
+				filter: {
 					name: 'filter',
 					type: 'bobber.labelList',
 					controlType: filter.controlType ?? 'checkbox',
 					dataAs: 'value',
 					list: filter.list,
-					pathData,
+					pathData: `${pathState}.value`,
 					presetPath: filter.presetPath,
 					presetCount: filter.presetCount ?? true,
 					actions: filter.actions,
 					columns: filter.columns ?? 1,
 					maxHeight: filter.maxHeight
-
 				}
 
 			};
 
 			dialog.displayItems( items, opts, imap );
 
-			dialog.contextIsolator = new ControlContextIsolator( dialog.controlsList, opts );
+			factories.filter.initDialog( dialog, prop, opts, filter, 'filter' );
 
 		};
 
@@ -526,9 +633,9 @@ factories[ 'filterPresetSet' ] = {
 
 			dialog.contextIsolator.commit();
 
-			let value = valueByPath.get( opts, pathData, [] );
+			let { value = [], use = true } = factories.filter.getState( prop, opts, filter );
 
-			factories.filter.emitChange( target, filter, value, context );
+			factories.filter.emitChange( target, filter, { value, use }, context );
 
 			dialog.close();
 
@@ -540,37 +647,17 @@ factories[ 'filterPresetSet' ] = {
 
 	setChip( filter, target, context ){
 
-		let { opts, prop, chip: { id: value = [] } } = context;
+		let { chip: { id: value = [] } } = context;
 
-		let { controlType } = filter;
-
-		/* Пока пробуем радиостиль переключения для checkbox тоже
-
-		if( controlType == 'checkbox' ){
-
-			let pathData = factories.filter.pathData( prop, filter );
-
-			let data = valueByPath.get( opts, pathData, [] );
-
-			value = toggleValueInChipList( value, data );
-
-		}
-
-		*/
-
-		factories.filter.emitChange( target, filter, value, context );
+		factories.filter.emitChange( target, filter, { value, use: true }, context );
 
 	},
 
-	represent( filter, context ){
+	represent( filter, context, value = [] ){
 
 		let { prop, opts } = context;
 
-		let pathData = factories.filter.pathData( prop, filter );
-
 		let facetsStats = valueByPath.get( opts, prop.filters.pathStats, {} );
-
-		let value = valueByPath.get( opts, pathData, [] );
 
 		let valueList = Array.isArray( value ) ? value : [ value ];
 
@@ -609,7 +696,7 @@ factories[ 'filterPresetSet' ] = {
 
 				}
 
-				let displayChip = filter.useChips == 'all' || (  filter.useChips == 'selected' && isActive );
+				let displayChip = filter.useChips == 'all' || ( filter.useChips == 'selected' && isActive );
 
 				if( displayChip || chipStats ){
 
@@ -623,12 +710,12 @@ factories[ 'filterPresetSet' ] = {
 
 			return hasActive ? fragment : '';
 
-		}
+		};
 
 		handlers.title = () => {
 
 			let titleList = [];
- 
+
 			for( let id of valueList ){
 
 				let item = filter.list?.find( s => s.id === id );
@@ -641,65 +728,15 @@ factories[ 'filterPresetSet' ] = {
 
 			}
 
-			return titleList.join(', ');
+			return titleList.join( ', ' );
 
-		}
+		};
 
 		let handler = filter.useChips ? 'chips' : 'title';
 
 		return handlers?.[ handler ]?.() || '';
 
 	}
-
-	/* Пример
-
-		{
-			key: 'status',
-			title: "Статусы проекта",
-			badge: 'Статусы',
-			icon: 'bi-list-check',
-			type: 'presetSet',
-			controlType: 'checkbox', // checkbox, radio
-
-			list: [
-				{
-					id: "new", 
-					title: "Новый",
-					set: { isStarted: false, isCompleted: false } 
-				},
-				{
-					id: "work", 
-					title: "В работе",
-					set: [
-						[
-							{ _isGroup: 'OR' },
-							{ isStarted: true },
-							[ 'progress', '>', 0 ]
-						],
-						{ isCompleted: false },
-						[ 'isStopped', "!=", 1 ]
-					]
-				},
-				{
-					id: "worked", 
-					title: "Отработан", 
-					set: { isCompleted: true } 
-				},
-				{
-					id: "success", 
-					title: "Завершен успешно", 
-					set: { isCompleted: true, hasProblem: false } 
-				},
-				{
-					id: "paused", 
-					title: "Приостановлен", 
-					set: { isStopped: true, isCompleted: false } 
-				}
-			],
-			ifFilled: true
-		}
-
-	*/
 
 };
 
@@ -861,12 +898,23 @@ let filterSortingStates = {
 
 	},
 
-	clearFilter( targetBtn, context ){
+	toggleUseFilter( targetBtn, context ){
 
 		let { prop, opts } = context;
 
-		let { filters } = prop;
+		let filter = getFilterByContext( targetBtn, context );
 
+		if( !filter ) return;
+
+		let { value, use } = factories.filter.getState( prop, opts, filter );
+
+		factories.filter.emitChange( targetBtn, filter, { value, use: !use }, context );
+
+	},
+
+	clearFilter( targetBtn, context ){
+
+		let { prop, opts } = context;
 
 		let node = targetBtn.closest( '.state.filter' );
 
@@ -874,23 +922,17 @@ let filterSortingStates = {
 
 		let parentNode = node.parentNode;
 
-		let key = node.dataset.for;
-
-
-
-		let filter = filters.items.find( f => f.key === key );
+		let filter = getFilterByContext( targetBtn, context );
 
 		if( filter ){
 
-			let pathData = factories.filter.pathData( prop, filter );
+			let pathState = factories.filter.pathState( prop, filter );
 
-			valueByPath.remove( opts, pathData );
+			valueByPath.remove( opts, pathState );
 
 		}
 
-
 		node.remove();
-
 
 		EventHandlers.emit( parentNode, 'filter-changed', { filter } );
 
@@ -912,11 +954,35 @@ let filterSortingStates = {
 
 	renderFilters( context ){
 
-		let { filters } = context.prop;
+		let { prop, opts } = context;
+
+		let { filters } = prop;
+
+		let states = valueByPath.get( opts, filters.pathData, {} );
+
+		let renderedKeys = new Set();
+
+		for( let key of Object.keys( states ) ){
+
+			let filter = filters.items.find( f => f.key === key );
+
+			if( filter ){
+
+				factories.filter.render( context, filter );
+
+				renderedKeys.add( key );
+
+			}
+
+		}
 
 		for( let filter of filters.items ){
 
-			factories.filter.render( context, filter );
+			if( !renderedKeys.has( filter.key ) ){
+
+				factories.filter.render( context, filter );
+
+			}
 
 		}
 
@@ -976,7 +1042,7 @@ export default filterSortingStates;
 
 	filters: {
 
-		pathData: 'data.todo.filters.states',		// -> Путь в opts, куда записываются выбранные значения фильтров по ключу `filter.key`
+		pathData: 'data.todo.filters.states',		// -> Путь в opts с картой состояний `{ [filter.key]: { value, use } }` в порядке добавления
 		pathStats: 'data.todo.filters.stats',		// -> Путь в opts с фасетными счётчиками для `presetSet` (формат: `{ [filterKey]: { [presetId]: count } }`)
 
 		items: [
@@ -1147,11 +1213,12 @@ export default filterSortingStates;
 
 	let whereParts = [];
 	let bind = [];
+	let states = valueByPath.get( opts, prop.filters.pathData, {} );
 
 	for( let filter of prop.filters.items ){
 
-		let pathData = `${prop.filters.pathData}.${filter.key}`;
-		let value = valueByPath.get( opts, pathData, '' );
+		let { value, use } = states?.[ filter.key ] ?? {};
+		if( !use ) continue;
 
 		let conditions = SQLiteWhereHelper.getConditions( filter, value, bind );
 		if( conditions.length ){

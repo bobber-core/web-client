@@ -245,6 +245,17 @@ class EventHandlers{
 
 	}
 
+	destroy(){
+
+		this.eventControl?.abort?.();
+
+		EventHandlers.removeNodeHandlers( this.container );
+
+		this.container = null;
+		this.owner = null;
+
+	}
+
 	static getComand( elen, name, event ){
 		
 		return `${elen}:${event}[${name}]`;
@@ -254,6 +265,18 @@ class EventHandlers{
 	static getNodeHandlers( container ){
 
 		return nodeHandlers.get( container );;
+
+	}
+
+	static removeNodeHandlers( container ){
+
+		if( !container || !nodeHandlers.has( container ) ) return;
+
+		let entry = nodeHandlers.get( container );
+
+		entry?.control?.eventControl?.abort?.();
+
+		nodeHandlers.delete( container );
 
 	}
 
@@ -705,84 +728,6 @@ bobber.eventHandlerTypes.register( 'data-changed', async e => { // Измене�
 	}
 
 });
-
-
-bobber.eventHandlerTypes.register( 'data-changing______удалить', e => { // При изменении данных. Есть возможность отменить
-
-	let { currentTarget, target } = e;
-
-	let element = target.closest( '[data-control], [data-entity]' );
-
-	if( !element ) return;
-
-	let elem, name, type = "data-changing";
-
-	if( element.matches( '[data-control]' ) ){
-
-		elem = 'control';
-
-		name = element?.dataset?.control;
-
-	} 
-
-	else if( element.matches( '[data-entity]' ) ){
-
-		elem = 'entity';
-
-		name = element?.dataset?.entity;
-
-	}
-
-	//console.log( ' [ EventHandlers.addListenerType ] ', { elem, type, name }, {e} );
-
-	if( name ){
-
-		let command = `${elem}:${type}[${name}]`;
-
-		return EventHandlers.triggerNodeHandlers( currentTarget, command, element, e );
-
-	}
-
-});
-
-bobber.eventHandlerTypes.register( 'data-changed______удалить', e => { // Изменение данных. Происходит после фиксации изменения
-
-	let { currentTarget, target } = e;
-
-	let element = target.closest( '[data-control], [data-entity]' );
-
-	if( !element ) return;
-
-	let elem, name, type = "data-changed";
-
-	if( element.matches( '[data-control]' ) ){
-
-		elem = 'control';
-
-		name = element?.dataset?.control;
-
-	} 
-
-	else if( element.matches( '[data-entity]' ) ){
-
-		elem = 'entity';
-
-		name = element?.dataset?.entity;
-
-	}
-
-	//console.log( ' [ EventHandlers.addListenerType ] ', { elem, type, name }, {e} );
-
-	if( name ){
-
-		let command = `${elem}:${type}[${name}]`;
-
-		return EventHandlers.triggerNodeHandlers( currentTarget, command, element, e );
-
-	}
-
-});
-
 
 console.log( '[ EventHandlers:: Инициализация модуля ]' );
 

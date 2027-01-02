@@ -430,40 +430,29 @@ let SQLiteWhereHelper = {
 		// 1. Собираем часть SELECT с условной агрегацией (SUM(CASE WHEN ...))
 		let selectParts = filter.list.map( item => {
 
-			// Формируем внутреннее SQL-условие для конкретного чипса/пресета.
-			// Так как структура item.set идентична обычному фильтру, 
-			// мы можем прогнать её через твои же процессоры или сделать для них мини-транслятор:
-
 			let sqlCondition = presetSetParseGroupe( item.set, bind );
 
 			return `SUM(CASE WHEN ${sqlCondition} THEN 1 ELSE 0 END) as [${item.id}]`;
 
 		});
 
-		// 2. Строим WHERE на основе ОСТАЛЬНЫХ фильтров страницы (исключая текущий)
+		// 2. Строим WHERE на основе ОСТАЛЬНЫХ включённых фильтров страницы (исключая текущий)
 		let whereParts = [];
+
+		let states = valueByPath.get( data, filters.pathData, {} );
 
 		filters.items.forEach( item => {
 
 			// Пропускаем текущий фильтр, чтобы он не обрезал сам себя
 			if( item.key === filter.key ) return;
 
-			let pathData = `${filters.pathData}.${item.key}`;
+			let { value, use } = states?.[ item.key ] ?? {};
 
-			let userValue = valueByPath.get( data, pathData, '' );
+			if( !use ) return;
 
-			// Если пользователь что-то ввел/выбрал в этом фильтре
-			if( userValue !== undefined && userValue !== null && userValue !== '' ){
+			let condition = this.getConditions( item, value, bind );
 
-				// Используем твой родной метод для генерации условий и наполнения bind-массива
-				let condition = this.getConditions( item, userValue, bind );
-
-				// << 2026-09-15 Косяпор, если в нутри condition массив он соедениться через запятую
-				//if( condition ) whereParts.push( condition );
-				if( condition && condition.length ) whereParts.push( ...condition );
-				// >> 2026-09-15
-
-			}
+			if( condition && condition.length ) whereParts.push( ...condition );
 
 		});
 
@@ -486,9 +475,14 @@ export default SQLiteWhereHelper;
 	===============================================================================
 
 	Назначение:
-	Транслирует конфигурацию фильтров `prop.filters` и пользовательские значения
+	Транслирует конфигурацию фильтров `prop.filters` и пользовательские состояния
 	в безопасные параметризованные SQL-условия (`?` + массив `bind`) для SQLite / OPFS,
 	полностью зеркалируя логику `objectMatchHelper`.
+
+	Формат хранения состояний (`filters.pathData`):
+	`{ [filterKey]: { value: any, use: boolean } }`
+	- В `getPresetSetCountsQuery` учитываются только включённые фильтры (`use === true`),
+	  отключённые фильтры пропускаются без сброса их сохранённого `value`.
 
 	Особенности генерации SQL:
 	- Текстовый поиск (`processor_search`) использует `CUSTOM_LOWER(...) LIKE ?` для регистронезависимого
@@ -502,5 +496,5 @@ export default SQLiteWhereHelper;
 	  и наполняет переданный массив `bind`.
 	- `getPresetSetCountsQuery( filter, filters, data, tableName )` — формирует агрегирующий SQL-запрос
 	  `SELECT SUM(CASE WHEN ... THEN 1 ELSE 0 END) as [presetId] FROM tableName WHERE ...`
-	  для подсчёта фасетной статистики пресетов с учётом остальных активных фильтров.
+	  для подсчёта фасетной статистики пресетов с учётом остальных включённых фильтров.
 */
